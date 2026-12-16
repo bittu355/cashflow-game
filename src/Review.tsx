@@ -15,7 +15,6 @@ import {
   creditCost,
   finances,
   goal,
-  jobs,
   loanRate,
   money,
   net,
@@ -25,7 +24,7 @@ import {
 } from './game'
 import type { Game, Holding, Player } from './game'
 import { incomeScenario, purchasePreview, salePreview, stories } from './investments'
-import { EntryPreview } from './Worksheet'
+import { EntryPreview, Worksheet } from './Worksheet'
 import './review.css'
 
 type Decision = { label: string; run: () => void }
@@ -169,7 +168,7 @@ function Investment({ asset: a }: { asset: Holding }) {
       {a.mortgage > 0 && (
         <>
           <Line label="Cash down payment">{money(a.price)}</Line>
-          <Line label="Mortgage principal">{money(a.mortgage)}</Line>
+          <Line label="Mortgage owed">{money(a.mortgage)}</Line>
         </>
       )}
       <div className="math">
@@ -260,7 +259,11 @@ export function Offer({
           <Change label="Cash" before={p.cash} after={cash} />
           <Change label="Monthly cashflow" before={f.flow} after={after.flow} />
           <Change label="Total debt" before={f.liabilities} after={after.liabilities} />
-          <Change label="Net passive income" before={f.passive} after={after.passive} />
+          <Change
+            label="Investment income after mortgage interest"
+            before={f.passive}
+            after={after.passive}
+          />
           <p className="note">
             {p.freeAt === null
               ? after.passive >= after.base
@@ -312,7 +315,7 @@ export function HoldingReview({
         <>
           <h3>Today’s offer</h3>
           <p>
-            Buyers pay {game.market}% of your original cash stake
+            Buyers pay {game.market}% of the cash you put in
             {saleRate(game) !== game.market ? ' plus 25 percentage points for landing on Market' : ''}.
           </p>
           <Line label={`${money(a.price)} × ${saleRate(game)}%`}>{money(trade.proceeds)}</Line>
@@ -337,7 +340,6 @@ export function HoldingReview({
 }
 
 export function MoneyGuide({ player }: { player: Player }) {
-  const j = jobs[player.job]
   const f = finances(player)
   return (
     <Review
@@ -349,15 +351,7 @@ export function MoneyGuide({ player }: { player: Player }) {
         </>
       }
     >
-      <h3>What lands in your account?</h3>
-      <Line label="Salary">{money(j.salary)}</Line>
-      <Line label="Investment income">{money(f.income)}</Line>
-      <Line label="All expenses">{money(-f.expenses)}</Line>
-      <Line label="Cashflow per payday">{money(f.flow)}</Line>
-      <p>
-        A payday adds this amount to your cash. One-time bills, windfalls and workshop bonuses are
-        separate.
-      </p>
+      <Worksheet player={player} guide />
       <h3>Could you live without a salary?</h3>
       <Line label="Investment income">{money(f.income)}</Line>
       <Line label="All expenses, including interest">{money(-f.expenses)}</Line>
@@ -375,14 +369,6 @@ export function MoneyGuide({ player }: { player: Player }) {
           {money(player.freeAt)} at entry plus {money(goal)}. You can also win by funding your dream.
         </p>
       )}
-      <h3>What do you own after debts?</h3>
-      <Line label="Cash and holdings at cost">{money(f.assets)}</Line>
-      <Line label="Outstanding balances">{money(-f.liabilities || 0)}</Line>
-      <Line label="Net worth">{money(f.worth)}</Line>
-      <p>
-        Buying exchanges cash for an asset. Borrowing adds cash and an equal debt. Neither makes you
-        richer immediately. Market prices only affect net worth here when you sell.
-      </p>
     </Review>
   )
 }
@@ -399,7 +385,7 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
     Family: r.childAdded
       ? `Childcare +${money(childCost)}/month. Next payday ${money(-childCost)}.`
       : 'No extra cost. Your family is already at the limit.',
-    Market: `Buyers offer ${saleRate(game)}% of your cash stake this turn.`,
+    Market: `Buyers offer ${saleRate(game)}% of the cash you put in this turn.`,
     Community: 'Sponsor a workshop for two payday bonuses, or pass.',
   }[space]
   return (
@@ -474,8 +460,8 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
       )}
       {space === 'Market' && (
         <p>
-          Resale offers rise from {game.market}% to {saleRate(game)}% of your cash stake until the end of
-          this turn. Open Finances to review a sale.
+          Resale offers rise from {game.market}% to {saleRate(game)}% of the cash you invested until the
+          end of this turn. Open Finances to review a sale.
         </p>
       )}
       {space === 'Community' && (

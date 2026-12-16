@@ -75,7 +75,7 @@ function Circuit({ game }: { game: Game }) {
     Payday: 'Collect your cashflow and see new deals.',
     Life: 'A surprise bill or windfall.',
     Community: 'Sponsor a project for two bonuses.',
-    Market: 'Sell equity for 25 points more.',
+    Market: 'Get a higher price if you sell this turn.',
     Family: 'Add $240 per month, up to three children.',
   }
   return (
@@ -153,28 +153,20 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
   const p = game.players[seat]
   return (
     <>
-      <div className="book-links" role="group" aria-label="Jump to">
-        <button onClick={() => document.getElementById('book-income')?.scrollIntoView()}>Income</button>
-        <button onClick={() => document.getElementById('book-assets')?.scrollIntoView()}>
-          Balance sheet
-        </button>
-        <button onClick={() => document.getElementById('holdings')?.scrollIntoView()}>
-          Investments
-        </button>
-      </div>
       <Worksheet key={seat} player={p} />
       <MoneyGuide player={p} />
-      <h3 id="holdings">Investments ({p.assets.length})</h3>
+      <h3>Investments ({p.assets.length})</h3>
       {!p.assets.length && <p>Find investments on Deal and Payday spaces.</p>}
       <div className="holdings">
         {p.assets.map((a, i) => (
           <div key={i} className="holding">
             <b>{a.name}</b>
             <small>
-              {a.kind} · +{money(net(a))}/mo net
+              {a.kind} · You keep {money(net(a))} each month
             </small>
             <small>
-              Equity {money(a.price)} · Mortgage {money(a.mortgage)}
+              Purchase price {money(a.price + a.mortgage)}
+              {a.mortgage > 0 && ` · Mortgage owed ${money(a.mortgage)}`}
             </small>
             <HoldingReview
               game={game}
@@ -197,8 +189,8 @@ function Bank({ player: p, move, initial }: { player: Player; move?: Action; ini
   return (
     <>
       <h3>Bank credit</h3>
-      <Row title="Outstanding" value={p.credit} />
-      <Row title="Available" value={p.freeAt === null ? limit : 0} />
+      <Row title="You owe" value={p.credit} />
+      <Row title="You can borrow" value={p.freeAt === null ? limit : 0} />
       {p.freeAt !== null ? (
         <p>New credit is closed in the Harbor Club.</p>
       ) : (

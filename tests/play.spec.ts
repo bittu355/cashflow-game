@@ -3,6 +3,36 @@ import type { Page } from '@playwright/test'
 import { createGame, play } from '../src/game.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+test('the board guide and Finances show the same four labelled totals without scrolling', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByText('Play solo').click()
+  await button(page, 'Start game').click()
+  await button(page, 'How are these numbers calculated?').click()
+  for (const guide of [true, false]) {
+    const sheet = page.locator('.worksheet')
+    for (const [heading, value] of Object.entries({
+      Income: '$5,400',
+      Expenses: '$3,330',
+      Assets: '$3,700',
+      Liabilities: '$14,000',
+    })) {
+      const section = sheet.getByRole('region', { name: heading, exact: true })
+      await expect(section.getByRole('heading', { name: heading, exact: true })).toBeInViewport()
+      await expect(section.locator('.account-total b')).toHaveText(value)
+    }
+    await expect(page.locator('body')).not.toContainText(/holdings at cost/i)
+    if (guide) {
+      await button(page, 'Done').click()
+      await button(page, 'Finances').click()
+    }
+  }
+  const details = button(page, 'Show assets and liabilities')
+  if (await details.isVisible()) await details.click()
+  await expect(page.getByText('Student loan', { exact: true })).toBeVisible()
+  await expect(page.getByText('Vehicle loan', { exact: true })).toBeVisible()
+})
 test('solo game reconciles bank interest, persists and resumes mid-turn', async ({ page }) => {
   await page.goto('/')
   await page.getByText('Play solo').click()
@@ -50,11 +80,16 @@ test('a deal preview is reversible, separates debt from price and confirms a sal
   await expect(button(page, 'Review loan · $3,000')).toBeVisible()
   await button(page, 'Board').click()
   await flat.click()
-  await preview.getByText('Where does this go on my sheets?').click()
+  await preview.getByText('What changes on my statements?').click()
   await expect(preview.locator('.entry-preview')).toContainText('Garden flat mortgage')
   await button(page, 'Buy for $2,700').click()
   await expect(page.getByText('$1,000')).toBeVisible()
   await page.getByText('View statement changes').click()
+  for (const label of ['Show income and expenses', 'Show assets and liabilities']) {
+    if (await button(page, label).isVisible()) await button(page, label).click()
+  }
+  await expect(page.locator('.income .posted')).toBeVisible()
+  await expect(page.locator('.liabilities .posted')).toBeVisible()
   await expect(page.locator('.income .posted')).toContainText('Garden flat rent')
   await expect(page.locator('.expenses .posted')).toContainText('Garden flat interest')
   await expect(page.locator('.assets .posted').filter({ hasText: 'Garden flat' })).toContainText(

@@ -280,8 +280,9 @@ function Guide({ close }: { close: () => void }) {
         your turn. You can also keep your cash.
       </p>
       <p>
-        Open Finances to review statements and sell investments. Market spaces add 25 percentage points
-        to resale prices. Every four rounds, prices change for everyone.
+        Open Finances to see your monthly Income and Expenses, then compare what you own (Assets) with
+        what you owe (Liabilities). Market spaces add 25 percentage points to resale prices. Every four
+        rounds, prices change for everyone.
       </p>
       <p>
         Family adds $240 a month per child, up to three. Life brings bills or windfalls. Community
@@ -294,7 +295,7 @@ function Guide({ close }: { close: () => void }) {
       </p>
       <p>
         Select “See what changed” for a receipt, or open the calculation guide on Board or Finances. Loan
-        payments are interest only until you repay the principal in full.
+        payments cover interest only. The amount you owe stays the same until you pay off the loan.
       </p>
       <h3>Game vs. real life</h3>
       <p>

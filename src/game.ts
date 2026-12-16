@@ -451,7 +451,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     g.roll = 0
     if ((g.turn - 1) % (4 * g.players.length) === 0) {
       g.market = [75, 90, 100, 115, 135][rng(5)]
-      g.log.unshift(`Market update: resale prices now ${g.market}% of equity.`)
+      g.log.unshift(`Market update: buyers now offer ${g.market}% of the cash you invested.`)
     }
   }
   return g

@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   ArrowDownLeft,
   ArrowUpRight,
   BookOpen,
   ChevronRight,
-  CircleHelp,
+  ChevronDown,
   Landmark,
   Wallet,
 } from 'lucide-react'
@@ -17,25 +17,25 @@ const sides = {
     name: 'Income',
     hint: 'Money coming in',
     icon: ArrowDownLeft,
-    help: 'Salary, rent, dividends and business payouts come in every payday. Borrowing is not income: you owe that money back.',
+    help: 'Salary and investment payments count here. Borrowed cash does not.',
   },
   expenses: {
     name: 'Expenses',
     hint: 'Money going out',
     icon: ArrowUpRight,
-    help: 'These are recurring bills. Interest is the cost of borrowing, not a payment toward the loan balance. One-time bills reduce cash instead.',
+    help: 'Monthly bills and loan interest. One-time bills come out of cash instead.',
   },
   assets: {
     name: 'Assets',
     hint: 'What you own',
     icon: Wallet,
-    help: 'Cash plus your investments at their full purchase prices. Buying a property trades cash for an asset. The part you borrowed appears under liabilities.',
+    help: 'Cash and each investment at its full purchase price, not today’s sale price.',
   },
   liabilities: {
     name: 'Liabilities',
     hint: 'What you owe',
     icon: Landmark,
-    help: 'These balances are still owed. Repaying a loan reduces cash and debt equally. Selling a property removes its mortgage and the interest expense.',
+    help: 'The amount left to repay on each loan. Monthly interest goes under Expenses.',
   },
 }
 
@@ -47,7 +47,7 @@ const pages = [
     left: 'income',
     right: 'expenses',
     result: 'Monthly cashflow',
-    meaning: 'What you keep each payday',
+    meaning: 'Left each payday',
   },
   {
     title: 'Balance sheet',
@@ -55,7 +55,7 @@ const pages = [
     left: 'assets',
     right: 'liabilities',
     result: 'Net worth',
-    meaning: 'What you own after debts',
+    meaning: 'Left after debts',
   },
 ] as const
 
@@ -64,25 +64,26 @@ function signed(n: number) {
 }
 
 function Column({ side, rows, delta }: { side: Side; rows: Accounts; delta?: Accounts }) {
-  const { name, icon: Icon, hint, help } = sides[side]
+  const { name, icon: Icon, hint } = sides[side]
   const values = rows[side]
   const changed = delta?.[side] ?? {}
+  const change = total(changed)
   const labels = Object.keys({ ...values, ...changed }).filter(
     (label) => values[label] || changed[label] || label === 'Cash',
   )
   return (
     <section className={`account ${side}`} aria-label={name}>
-      <details>
-        <summary>
-          <Icon size={18} />
-          <span>
-            {name}
-            <small>{hint}</small>
-          </span>
-          <CircleHelp size={15} />
-        </summary>
-        <p>{help}</p>
-      </details>
+      <div className="account-title">
+        <h4>
+          <Icon size={20} aria-hidden="true" />
+          {name}
+        </h4>
+        <small>{hint}</small>
+        <div className="account-total">
+          <b>{money(total(values))}</b>
+          {change !== 0 && <small>{signed(change)}</small>}
+        </div>
+      </div>
       <dl>
         {labels.map((label) => {
           const amount = values[label] ?? 0
@@ -105,15 +106,11 @@ function Column({ side, rows, delta }: { side: Side; rows: Accounts; delta?: Acc
         })}
         {!labels.length && (
           <div>
-            <dt>None</dt>
+            <dt>No debts</dt>
             <dd>{money(0)}</dd>
           </div>
         )}
       </dl>
-      <div className="subtotal">
-        <span>Total {name.toLowerCase()}</span>
-        <b>{money(total(values))}</b>
-      </div>
     </section>
   )
 }
@@ -162,13 +159,13 @@ function explainChange(change: StatementChange) {
 export function EntryPreview({ entries }: { entries: Accounts }) {
   return (
     <details className="entry-preview">
-      <summary>Where does this go on my sheets?</summary>
+      <summary>What changes on my statements?</summary>
       {pages.map((page) => (
         <div key={page.title}>
           <b>{page.title}</b>
           {[page.left, page.right].map((side) => (
             <div key={side}>
-              <strong>{sides[side].name}</strong>
+              <strong>{sides[side].name}</strong> · {sides[side].hint}
               {Object.entries(entries[side]).map(([label, value]) => (
                 <div className="entry-line" key={label}>
                   <span>{label}</span>
@@ -184,13 +181,74 @@ export function EntryPreview({ entries }: { entries: Accounts }) {
   )
 }
 
-export function Worksheet({ player }: { player: Player }) {
+function StatementPair({
+  page,
+  rows,
+  delta,
+}: {
+  page: (typeof pages)[number]
+  rows: Accounts
+  delta?: Accounts
+}) {
+  const { title, period, left, right, result, meaning } = page
+  const [expanded, setExpanded] = useState(false)
+  const id = useId()
+  const plus = total(rows[left])
+  const minus = total(rows[right])
+  const amount = plus - minus
+  const diff = delta ? total(delta[left]) - total(delta[right]) : undefined
+  return (
+    <article className="book" data-expanded={expanded} aria-label={title}>
+      <div className="book-heading">
+        <h3>{title}</h3>
+        <small>{period}</small>
+        <button
+          aria-controls={id}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? 'Hide' : 'Show'} ${sides[left].name.toLowerCase()} and ${sides[right].name.toLowerCase()}`}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Hide' : 'Details'} <ChevronDown size={17} />
+        </button>
+      </div>
+      <div className="spread" id={id}>
+        <Column side={left} rows={rows} delta={delta} />
+        <Column side={right} rows={rows} delta={delta} />
+      </div>
+      <div className="book-result">
+        <div>
+          <b>{result}</b>
+          <strong>{money(amount)}</strong>
+        </div>
+        <small>
+          {amount < 0 ? (left === 'assets' ? 'Debts exceed assets' : 'Short each payday') : meaning}
+          {diff !== undefined && <em>{diff ? `${signed(diff)} change` : 'No change'}</em>}
+        </small>
+      </div>
+      <div className="book-math">
+        <b>
+          {sides[left].name} − {sides[right].name.toLowerCase()} = {result.toLowerCase()}
+        </b>
+        <span>
+          {money(plus)} − {money(minus)} = {money(amount)}
+        </span>
+      </div>
+    </article>
+  )
+}
+
+export function Worksheet({ player, guide = false }: { player: Player; guide?: boolean }) {
   const [highlight, setHighlight] = useState(true)
   const rows = accounts(player)
-  const last = player.lastChange
+  const last = guide ? undefined : player.lastChange
   const delta = highlight ? last?.entries : undefined
   return (
     <div className="worksheet">
+      <div className="books">
+        {pages.map((page) => (
+          <StatementPair key={page.title} page={page} rows={rows} delta={delta} />
+        ))}
+      </div>
       {last && (
         <>
           <div className="posting" role="status">
@@ -206,47 +264,18 @@ export function Worksheet({ player }: { player: Player }) {
           {highlight && <p className="change-story">{explainChange(last)}</p>}
         </>
       )}
-      <div className="books">
-        {pages.map(({ title, period, left, right, result, meaning }) => {
-          const plus = total(rows[left])
-          const minus = total(rows[right])
-          const amount = plus - minus
-          const diff = delta ? total(delta[left]) - total(delta[right]) : undefined
-          return (
-            <article className="book" key={title} id={`book-${left}`}>
-              <div className="book-heading">
-                <h3>{title}</h3>
-                <small>{period}</small>
-              </div>
-              <div className="spread">
-                <Column side={left} rows={rows} delta={delta} />
-                <Column side={right} rows={rows} delta={delta} />
-              </div>
-              <div className="book-result">
-                <div>
-                  <b>{result}</b>
-                  <strong>{money(amount)}</strong>
-                </div>
-                <small>
-                  {money(plus)} − {money(minus)} = {money(amount)}
-                </small>
-                <p>
-                  {amount < 0
-                    ? left === 'assets'
-                      ? 'Your debts exceed what you own.'
-                      : 'Your bills exceed your income.'
-                    : meaning}
-                  {diff !== undefined && (
-                    <em>{diff ? `${signed(diff)} this transaction` : 'No change'}</em>
-                  )}
-                </p>
-              </div>
-            </article>
-          )
-        })}
-      </div>
       {delta && (
-        <small className="key-note">Gold rows changed. Bold numbers are current balances.</small>
+        <small className="key-note">Gold marks the last change. Totals already include it.</small>
+      )}
+      {guide && (
+        <dl className="account-help">
+          {Object.values(sides).map((side) => (
+            <div key={side.name}>
+              <dt>{side.name}</dt>
+              <dd>{side.help}</dd>
+            </div>
+          ))}
+        </dl>
       )}
     </div>
   )

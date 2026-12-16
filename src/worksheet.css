@@ -40,6 +40,10 @@
 }
 .worksheet {
   container-type: inline-size;
+  --incoming: #0b624d;
+  --outgoing: #913c22;
+  --left-page: #d9eee0;
+  --right-page: #ffe4ce;
   color: var(--ink);
   text-align: left;
   width: 100%;
@@ -60,9 +64,8 @@
 }
 .book-heading,
 .book-result > div,
-.book-result p,
+.book-result small,
 .posting,
-.subtotal,
 .entry-line {
   display: flex;
   align-items: center;
@@ -71,14 +74,29 @@
   flex-wrap: wrap;
 }
 .book-heading {
-  padding: 15px 16px 14px;
+  padding: 0 15px;
+  min-height: 48px;
 }
-.book-heading h3 {
-  font-size: 23px;
+.worksheet .book-heading h3 {
+  font:
+    750 16px/1.2 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: 0;
   margin: 0;
 }
-.book-heading small {
+.book-heading small,
+.account-help dd {
   color: var(--muted);
+}
+.book-heading button {
+  display: none;
+  color: var(--green);
+  font-size: 14px;
+  gap: 4px;
+  padding: 0;
+}
+.book[data-expanded='true'] .book-heading svg {
+  transform: rotate(180deg);
 }
 .spread {
   display: grid;
@@ -89,45 +107,53 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  color: var(--incoming);
+  --tint: var(--left-page);
 }
 .account + .account {
-  border-left: 1px solid #d7dbcd;
+  color: var(--outgoing);
+  --tint: var(--right-page);
+  border-left: 1px solid #cccebf;
 }
-.account summary {
+.account-title {
+  background: var(--tint);
+  padding: 14px 15px;
+  border-top: 3px solid currentColor;
+}
+.account-title h4 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font: 800 26px/1.15 var(--display);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.account-title > small {
+  font-size: 14px;
+  margin: 3px 0 8px;
+}
+.account-total {
   display: flex;
   align-items: center;
-  background: #d9eee0;
-  color: #0d5543;
-  padding: 11px 12px;
-  gap: 7px;
-  min-height: 60px;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.25;
-  cursor: pointer;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  line-height: 1.2;
 }
-.account summary::-webkit-details-marker {
-  display: none;
+.account-total b {
+  font-size: 21px;
+  letter-spacing: -0.035em;
 }
-.account summary svg:last-child {
-  margin-left: auto;
-}
-.account summary small {
-  font-size: 12px;
-  font-weight: 550;
-}
-.account:nth-child(2) summary {
-  background: #fce4d4;
-  color: #853a21;
-}
-.account details p {
-  font-size: 14px;
-  margin: 12px;
-  line-height: 1.45;
+.account-total small {
+  font-size: 13px;
+  font-weight: 750;
+  color: #693f08;
+  border-radius: 5px;
+  background: #ffefbc;
+  padding: 3px 5px;
 }
 .account dl {
   margin: 0;
-  flex: 1;
+  color: var(--ink);
   font-size: 14px;
 }
 .account dl > div {
@@ -165,16 +191,6 @@
     background: #ffd368;
   }
 }
-.subtotal {
-  background: #f3f2e6;
-  font-weight: 750;
-  border-top: 1px solid var(--edge);
-  padding: 12px;
-  font-size: 14px;
-}
-.subtotal b {
-  font-size: 16px;
-}
 .book-result {
   background: var(--ink);
   color: var(--paper);
@@ -185,69 +201,47 @@
   color: var(--gold);
 }
 .book-result small {
-  margin-top: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.book-result p {
-  font-size: 13px;
-  color: #c2e6db;
-  margin: 6px 0 0;
+  font-size: 14px;
+  color: #d4ede4;
+  margin-top: 2px;
 }
 .book-result em {
   font-style: normal;
   color: #ffe09a;
   font-weight: 700;
 }
+.book-math {
+  display: grid;
+  gap: 3px;
+  padding: 11px 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.book-math span {
+  font-size: 15px;
+  color: var(--ink);
+}
+.account-help {
+  margin: 20px 0 0;
+}
+.account-help > div {
+  margin: 10px 0;
+}
+.account-help dt {
+  font-weight: 800;
+}
+.account-help dd {
+  margin: 0;
+  font-size: 15px;
+}
 .posting {
-  padding: 0 0 8px;
+  padding: 16px 0 4px;
   flex-wrap: nowrap;
 }
 .worksheet .change-story {
   color: var(--muted);
   font-size: 14px;
   margin: 0 0 14px;
-}
-.book-links {
-  display: none;
-}
-.book,
-#holdings {
-  scroll-margin-top: 56px;
-}
-@media (max-width: 1040px) {
-  .book-links {
-    display: flex;
-    position: sticky;
-    top: var(--top);
-    z-index: 1;
-    background: var(--paper);
-    border-bottom: 1px solid var(--edge);
-    margin-bottom: 10px;
-  }
-  .book-links button {
-    flex: 1 0 auto;
-    color: var(--green);
-    font-size: 14px;
-    padding: 0 4px;
-  }
-  .table[data-tab='Finances'] .panel {
-    overflow: visible;
-  }
-  .table[data-tab='Finances'] .panel-body {
-    padding-top: 0;
-  }
-  .table[data-tab='Finances'] .identity {
-    overflow: hidden;
-  }
-  .book,
-  #holdings {
-    scroll-margin-top: calc(var(--top) + 56px);
-  }
-}
-@media (max-width: 360px) {
-  .book-links button {
-    font-size: 12px;
-  }
 }
 .posting small,
 .key-note {
@@ -285,7 +279,7 @@
   background: var(--gold);
 }
 .key-note {
-  margin-top: 15px;
+  margin: 4px 0;
 }
 .key-note:before {
   content: '';
@@ -297,22 +291,59 @@
   border: 1px solid #dda136;
   vertical-align: middle;
 }
-@container (min-width:940px) {
+@container (min-width:820px) {
   .books {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (max-width:429px) {
-  .account summary {
-    padding: 10px 9px;
-    gap: 4px;
-    font-size: 16px;
+@container (max-width:819px) {
+  .book-heading button {
+    display: flex;
   }
-  .account summary svg:first-child {
+  .book[data-expanded='false'] .account dl,
+  .book[data-expanded='false'] .book-math {
     display: none;
   }
-  .account dl > div,
-  .subtotal {
+  .book-heading {
+    padding: 0 12px;
+  }
+  .book-heading small {
+    display: none;
+  }
+  .books {
+    gap: 14px;
+  }
+  .account-title {
+    padding: 10px 12px;
+  }
+  .account-title h4 {
+    font-size: 23px;
+  }
+  .account-title > small {
+    font-size: 13px;
+    margin: 1px 0 6px;
+  }
+  .account-total b {
+    font-size: 19px;
+  }
+  .book-result {
+    padding: 9px 12px;
+  }
+  .book-result strong {
+    font-size: 20px;
+  }
+  .book-result small {
+    font-size: 13px;
+  }
+  .book-result em {
+    font-weight: 600;
+  }
+}
+@container (max-width:429px) {
+  .account-title svg {
+    display: none;
+  }
+  .account dl > div {
     align-items: flex-start;
     flex-direction: column;
     padding: 8px 10px;
@@ -321,8 +352,7 @@
   .account dl .posted {
     padding-left: 7px;
   }
-  .account dt,
-  .subtotal span {
+  .account dt {
     font-size: 13px;
   }
   .account dd {
@@ -336,21 +366,6 @@
   .account dd strong {
     font-size: 15px;
   }
-  .book-heading {
-    padding: 13px 10px;
-  }
-  .book-heading h3 {
-    font-size: 20px;
-  }
-  .book-heading small {
-    font-size: 12px;
-  }
-  .book-result {
-    padding: 12px;
-  }
-  .book-result strong {
-    font-size: 20px;
-  }
   .posting b {
     font-size: 15px;
   }
@@ -360,9 +375,26 @@
   .posting button {
     font-size: 12px;
   }
-  .account details p {
-    margin: 9px;
-    font-size: 13px;
+}
+@container (max-width:350px) {
+  .account-title {
+    padding-inline: 9px;
+  }
+  .account-title h4 {
+    font-size: 21px;
+  }
+  .account-total b {
+    font-size: 18px;
+  }
+  .account-total small {
+    font-size: 12px;
+  }
+  .book-heading,
+  .book-result {
+    padding-inline: 10px;
+  }
+  .account-title > small {
+    font-size: 12px;
   }
 }
 .change-link {

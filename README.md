@@ -33,9 +33,10 @@ assets instead. Previous Firebase saves are not imported.
   **What if income falls?** to explore a missed payout without taking a turn.
   A loan preview never borrows for you.
 - Tap **See what changed** after a roll to reconcile the cash movement.
-  In **Finances**, tap any column heading for a definition. The income
-  statement shows recurring amounts; the balance sheet shows what you own
-  and owe now. Gold rows show the player's most recent financial change,
+  **Finances** and the board's calculation guide use the same four totals:
+  monthly **Income** and **Expenses**, plus **Assets** and **Liabilities**
+  today. On smaller screens, tap **Details** to see the individual amounts
+  and the arithmetic. Gold marks the player's most recent financial change,
   not the sum of all actions this turn. Use **Highlights** to hide them.
   Duplicate investments share a row but can still be sold separately.
   See [game mechanics vs. real life](REALISM.md) for the model's limitations.
