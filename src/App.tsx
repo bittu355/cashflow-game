@@ -275,8 +275,9 @@ function Guide({ close }: { close: () => void }) {
       </p>
       <h3>2. Escape the Rat Race</h3>
       <p>
-        Buy one investment per turn on Deal or Payday. The listed deposit comes from cash. The bank
-        finances the rest. Compare the net monthly return before buying.
+        Tap a Deal or Payday offer to see the full price, preview your balance and try a lower payout. A
+        property down payment comes from cash; its mortgage covers the rest. Confirming a purchase ends
+        your turn. You can also keep your cash.
       </p>
       <p>
         Open Finances to review statements and sell investments. Market spaces add 25 percentage points
@@ -292,8 +293,15 @@ function Guide({ close }: { close: () => void }) {
         either pay for your dream in cash or increase net passive income by $3,000 a month to win.
       </p>
       <p>
-        All amounts are fictional game values. Loan payments are interest only until you pay the
-        principal in full.
+        Select “See what changed” for a receipt, or open the calculation guide on Board or Finances. Loan
+        payments are interest only until you repay the principal in full.
+      </p>
+      <h3>Game vs. real life</h3>
+      <p>
+        The game guarantees high, fixed payouts. Real tenants can leave, companies can cut dividends, and
+        businesses need work. The income experiment on each card is only an illustration. There are no
+        trading fees, taxes on investments or waiting periods to sell here. Reaching the Harbor Club is a
+        game milestone, not a test of retirement readiness.
       </p>
       <button className="primary" onClick={close}>
         Got it

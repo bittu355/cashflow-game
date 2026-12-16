@@ -1,0 +1,455 @@
+.table[data-tab='Finances'] {
+  max-width: 1160px;
+  display: block;
+  margin-top: 0;
+}
+.table[data-tab='Finances'] .map {
+  display: none;
+}
+.table[data-tab='Finances'] .panel {
+  height: auto;
+  display: block;
+}
+.table[data-tab='Finances'] .panel-body {
+  overflow: visible;
+}
+.table[data-tab='Finances'] .panel-body > label {
+  max-width: 330px;
+  margin-bottom: 14px;
+}
+@media (min-width: 901px) {
+  .table[data-tab='Finances'] .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(430px, 45%);
+  }
+  .table[data-tab='Finances'] nav {
+    background: transparent;
+    align-items: stretch;
+  }
+  .table[data-tab='Finances'] nav button {
+    flex-direction: row;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .table[data-tab='Finances'] .panel-body {
+    grid-column: 1/-1;
+  }
+  .table[data-tab='Finances'] .identity {
+    padding-right: 32px;
+  }
+}
+.worksheet {
+  container-type: inline-size;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+}
+.books {
+  display: grid;
+  gap: 18px;
+}
+.book {
+  background: #fffef7;
+  border: 1px solid #bdc9bb;
+  border-radius: 18px;
+  box-shadow: 0 3px #d5dbca;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.book-heading,
+.book-result > div,
+.book-result p,
+.posting,
+.subtotal,
+.entry-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.book-heading {
+  padding: 15px 16px 14px;
+}
+.book-heading h3 {
+  font-size: 23px;
+  margin: 0;
+}
+.book-heading small {
+  color: var(--muted);
+}
+.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+}
+.account {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.account + .account {
+  border-left: 1px solid #d7dbcd;
+}
+.account summary {
+  display: flex;
+  align-items: center;
+  background: #d9eee0;
+  color: #0d5543;
+  padding: 11px 12px;
+  gap: 7px;
+  min-height: 60px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.account summary::-webkit-details-marker {
+  display: none;
+}
+.account summary svg:last-child {
+  margin-left: auto;
+}
+.account summary small {
+  font-size: 12px;
+  font-weight: 550;
+}
+.account:nth-child(2) summary {
+  background: #fce4d4;
+  color: #853a21;
+}
+.account details p {
+  font-size: 14px;
+  margin: 12px;
+  line-height: 1.45;
+}
+.account dl {
+  margin: 0;
+  flex: 1;
+  font-size: 14px;
+}
+.account dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 9px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-bottom: 1px solid #e9e7d9;
+}
+.account dt {
+  overflow-wrap: anywhere;
+}
+.account dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+.account dd strong {
+  font-weight: 750;
+}
+.account dd small {
+  font-size: 12px;
+  color: #724614;
+  font-weight: 750;
+}
+.account dl .posted {
+  background: #fff1c4;
+  border-left: 3px solid #dda136;
+  padding-left: 9px;
+  animation: mark-entry 0.6s ease-out;
+}
+@keyframes mark-entry {
+  from {
+    background: #ffd368;
+  }
+}
+.subtotal {
+  background: #f3f2e6;
+  font-weight: 750;
+  border-top: 1px solid var(--edge);
+  padding: 12px;
+  font-size: 14px;
+}
+.subtotal b {
+  font-size: 16px;
+}
+.book-result {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 13px 16px;
+}
+.book-result strong {
+  font: 750 23px var(--display);
+  color: var(--gold);
+}
+.book-result small {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.book-result p {
+  font-size: 13px;
+  color: #c2e6db;
+  margin: 6px 0 0;
+}
+.book-result em {
+  font-style: normal;
+  color: #ffe09a;
+  font-weight: 700;
+}
+.posting {
+  padding: 0 0 8px;
+  flex-wrap: nowrap;
+}
+.worksheet .change-story {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+.book-links {
+  display: none;
+}
+.book,
+#holdings {
+  scroll-margin-top: 56px;
+}
+@media (max-width: 1040px) {
+  .book-links {
+    display: flex;
+    position: sticky;
+    top: var(--top);
+    z-index: 1;
+    background: var(--paper);
+    border-bottom: 1px solid var(--edge);
+    margin-bottom: 10px;
+  }
+  .book-links button {
+    flex: 1 0 auto;
+    color: var(--green);
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  .table[data-tab='Finances'] .panel {
+    overflow: visible;
+  }
+  .table[data-tab='Finances'] .panel-body {
+    padding-top: 0;
+  }
+  .table[data-tab='Finances'] .identity {
+    overflow: hidden;
+  }
+  .book,
+  #holdings {
+    scroll-margin-top: calc(var(--top) + 56px);
+  }
+}
+@media (max-width: 360px) {
+  .book-links button {
+    font-size: 12px;
+  }
+}
+.posting small,
+.key-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.posting b {
+  font-size: 17px;
+}
+.posting button {
+  padding: 0;
+  font-size: 14px;
+  gap: 6px;
+}
+.posting i {
+  display: block;
+  padding: 4px;
+  width: 40px;
+  border-radius: 20px;
+  background: #708682;
+}
+.posting i:before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  background: white;
+}
+.posting [aria-checked='true'] i {
+  background: var(--ink);
+}
+.posting [aria-checked='true'] i:before {
+  margin-left: auto;
+  background: var(--gold);
+}
+.key-note {
+  margin-top: 15px;
+}
+.key-note:before {
+  content: '';
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  background: #fff1c4;
+  border: 1px solid #dda136;
+  vertical-align: middle;
+}
+@container (min-width:940px) {
+  .books {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:429px) {
+  .account summary {
+    padding: 10px 9px;
+    gap: 4px;
+    font-size: 16px;
+  }
+  .account summary svg:first-child {
+    display: none;
+  }
+  .account dl > div,
+  .subtotal {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 8px 10px;
+    gap: 1px;
+  }
+  .account dl .posted {
+    padding-left: 7px;
+  }
+  .account dt,
+  .subtotal span {
+    font-size: 13px;
+  }
+  .account dd {
+    margin: 0;
+    text-align: left;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 6px;
+    align-items: baseline;
+  }
+  .account dd strong {
+    font-size: 15px;
+  }
+  .book-heading {
+    padding: 13px 10px;
+  }
+  .book-heading h3 {
+    font-size: 20px;
+  }
+  .book-heading small {
+    font-size: 12px;
+  }
+  .book-result {
+    padding: 12px;
+  }
+  .book-result strong {
+    font-size: 20px;
+  }
+  .posting b {
+    font-size: 15px;
+  }
+  .posting small {
+    font-size: 12px;
+  }
+  .posting button {
+    font-size: 12px;
+  }
+  .account details p {
+    margin: 9px;
+    font-size: 13px;
+  }
+}
+.change-link {
+  width: 100%;
+  background: #fff1c4;
+  border-left: 4px solid #dda136;
+  text-align: left;
+  padding: 11px;
+  border-radius: 6px 14px 14px 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 8px 0 14px;
+  justify-content: flex-start;
+  animation: arrive 0.22s ease-out;
+}
+.change-link strong {
+  display: block;
+  font-size: 13px;
+  color: #175e53;
+  margin-top: 3px;
+}
+.change-link > svg:last-child {
+  margin-left: auto;
+}
+.holdings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 12px;
+}
+.holdings .holding {
+  background: #fffcf1;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  margin-top: 0;
+  gap: 6px;
+}
+.final-sheets {
+  width: 100%;
+  min-width: 0;
+}
+.final-sheets > summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--green);
+}
+.entry-preview > div {
+  margin: 5px 0 15px;
+}
+.entry-preview > div > div {
+  padding: 9px 11px;
+  margin-top: 3px;
+  background: #e6f1e3;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.entry-preview > div > div:last-child {
+  background: #f9e8d8;
+}
+.entry-line {
+  margin-top: 3px;
+}
+.landing-label {
+  position: absolute;
+  bottom: 7%;
+  background: var(--deep);
+  color: var(--paper);
+  padding: 6px 12px;
+  border-radius: 30px;
+  font-size: clamp(12px, 2.7cqw, 17px);
+  font-weight: 750;
+  animation: arrive 0.25s ease-out;
+}
+.tile[data-landed='true'] .pawns {
+  animation: landing 0.32s ease-out;
+}
+@keyframes landing {
+  50% {
+    transform: translateY(-12%) scale(1.2);
+  }
+}
+@media (max-width: 600px) {
+  .table[data-tab='Finances'] .panel-body {
+    padding: 12px 10px 18px;
+  }
+  .playing:has(.table[data-tab='Finances']) {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+}

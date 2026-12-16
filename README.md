@@ -28,11 +28,23 @@ assets instead. Previous Firebase saves are not imported.
 
 ## Rules
 
+- Open a deal before buying. The preview shows the cash stake, mortgage,
+  monthly income, payback period and effect on your own finances. Try
+  **What if income falls?** to explore a missed payout without taking a turn.
+  A loan preview never borrows for you.
+- Tap **See what changed** after a roll to reconcile the cash movement.
+  In **Finances**, tap any column heading for a definition. The income
+  statement shows recurring amounts; the balance sheet shows what you own
+  and owe now. Gold rows show the player's most recent financial change,
+  not the sum of all actions this turn. Use **Highlights** to hide them.
+  Duplicate investments share a row but can still be sold separately.
+  See [game mechanics vs. real life](REALISM.md) for the model's limitations.
 - Play solo, race Marina (a rule-based opponent), pass a device between
   two to four people, or share an eight-character private room code.
 - The 20-space circuit pays monthly cashflow every five steps. A roll can
-  cross two paydays. Net passive income subtracts property interest;
-  the freedom target excludes that same interest to avoid counting it twice.
+  cross two paydays. The Rat Race compares gross investment income with
+  all expenses, including mortgage interest. The Harbor Club growth target
+  uses net passive income (investment income less mortgage interest).
 - Deal and Payday offer two investments. The Harbor Club adds a venture.
   A purchase ends your turn; selling, borrowing and full repayments do not.
   Mortgages close on sale. The resale index changes every four rounds;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { botMove, createGame, dreams, finances, goal, play } from '../src/game.ts'
+import { accounts, botMove, createGame, dreams, finances, goal, play, total } from '../src/game.ts'
 
 const me = { name: 'Kit', job: 0, dream: 1 }
 const first = () => 0
@@ -74,4 +74,32 @@ test('seeded automated matches finish with reconciled statements for every profe
     }
     assert.equal(g.winner, 0, `job ${job}`)
   }
+})
+test('repeated properties combine and a sale removes only its own loan, income and expense', () => {
+  const g = createGame([me])
+  const flat = { name: 'Duplex', kind: 'Property' as const, price: 5000, mortgage: 10000, income: 850 }
+  g.players[0].assets.push(flat, flat)
+  g.market = 115
+  const sold = play(g, { type: 'sell', index: 0 })
+  const p = sold.players[0]
+  const rows = accounts(p)
+  assert.equal(rows.assets.Duplex, 15000)
+  assert.equal(rows.liabilities['Duplex mortgage'], 10000)
+  assert.equal(rows.income['Duplex rent'], 850)
+  assert.equal(rows.expenses['Duplex interest'], 200)
+  assert.equal(p.lastChange?.cash, 5750)
+  assert.equal(p.lastChange?.worth, 750)
+  assert.equal(p.lastChange?.flow, -650)
+  assert.equal(total(rows.assets) - total(rows.liabilities), finances(g.players[0]).worth + 750)
+})
+test('a family expense starts after the crossed payday and belongs to the right player after handoff', () => {
+  const g = createGame([me, { ...me, name: 'Lee' }])
+  g.players[0].position = 9
+  const rolled = play(g, { type: 'roll' }, () => 3)
+  const next = play(rolled, { type: 'pass' })
+  const change = next.players[0].lastChange
+  assert.equal(change?.cash, 2070)
+  assert.equal(change?.entries.expenses.Childcare, 240)
+  assert.equal(change?.flow, -240)
+  assert.equal(next.players[1].lastChange, undefined)
 })
