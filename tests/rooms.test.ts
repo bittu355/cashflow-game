@@ -36,7 +36,15 @@ test('private rooms sync seats, enforce turn order and recover after inactivity'
   assert.equal((await post(start, host.token)).status, 200)
   const roll = { action: 'move', code, version: 3, move: { type: 'roll' } }
   assert.equal((await post(roll, guest.token)).status, 403)
-  assert.equal((await post(roll, host.token)).status, 200)
+  const rolled = (await (await post(roll, host.token)).json()) as { snapshot: Snapshot }
+  const synced = (await (await post(sync, guest.token)).json()) as { snapshot: Snapshot }
+  assert.ok(rolled.snapshot.game?.story?.title)
+  assert.deepEqual(synced.snapshot.game?.story, rolled.snapshot.game?.story)
+  assert.deepEqual(synced.snapshot.game?.receipt, rolled.snapshot.game?.receipt)
+  assert.equal(
+    (await post({ ...roll, version: 4, move: { type: 'counter' } }, host.token)).status,
+    422,
+  )
   assert.equal((await post(roll, host.token)).status, 409)
   const skip = { action: 'skip', code, version: 4 }
   assert.equal((await post(skip, guest.token)).status, 403)

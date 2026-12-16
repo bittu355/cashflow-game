@@ -690,8 +690,8 @@ fieldset {
 .actions,
 .holding {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  margin-top: 15px;
 }
 .actions p,
 .actions h3 {
@@ -803,17 +803,11 @@ fieldset {
   .playing {
     padding-bottom: calc(94px + var(--bottom));
   }
-  .actions {
-    margin-top: 10px;
-  }
   .roll {
     min-height: 52px;
   }
   .row {
     font-size: 14px;
-  }
-  .summary .row {
-    padding: 1px 0;
   }
   .brand {
     font-size: 24px;

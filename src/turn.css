@@ -1,0 +1,455 @@
+/* The second circuit is a ring of brass-edged markers around the night anchorage. */
+.playing:has(.club)::after {
+  background: linear-gradient(165deg, #0b3657ed, #081b37ed 67%, #164258);
+}
+.tile.Buyer {
+  background: #83dace;
+}
+.tile.Risk {
+  background: #ff9679;
+}
+.tile.Contract {
+  background: #b2ccff;
+}
+.tile.Payout {
+  background: var(--gold);
+}
+.tile.Venture {
+  background: #fcf1ce;
+}
+.map .club {
+  position: relative;
+  display: block;
+  padding: 0;
+  border-radius: 50%;
+  border-color: #f6ce72;
+  background: radial-gradient(
+    circle,
+    #08223d 46%,
+    #d6a058 46.4%,
+    #0e4462 47%,
+    #132a43 68%,
+    #0a2039 69%
+  );
+  box-shadow:
+    0 0 0 4px #0b1f36,
+    0 8px 0 #8b6431,
+    0 13px 0 #081d34,
+    0 22px 35px #0110236e;
+}
+.club .tile {
+  position: absolute;
+  min-height: 0;
+  width: 14.65%;
+  aspect-ratio: 1;
+  margin: -7.325% 0 0 -7.325%;
+  color: #0b3049;
+  border-radius: 50%;
+  gap: 1px;
+  box-shadow:
+    inset 0 -4px #09203730,
+    inset 0 0 0 2px #f5d593;
+}
+.club .tile[aria-current='step'] {
+  box-shadow:
+    inset 0 0 0 4px white,
+    0 0 0 2px var(--gold),
+    0 0 15px #ffbb42;
+}
+.club .center {
+  position: absolute;
+  inset: 18.5%;
+  border-radius: 50%;
+  background: #112e50 url('/harbor.webp') center / cover;
+  color: var(--paper);
+  padding: 9% 2% 5%;
+}
+.club .center strong {
+  font-size: 5.65cqw;
+  color: #ffe7a0;
+  text-shadow: 0 2px #02172f;
+}
+.club .center small {
+  text-shadow: 0 1px 3px #06172c;
+}
+.club .die {
+  margin-top: 6cqw;
+  color: #0b3049;
+  box-shadow: 0 0.8cqw #c69749;
+  background: #ffe6a3;
+}
+.circuit .die:active:not(:disabled) {
+  transform: none;
+  filter: brightness(0.93);
+}
+.map .tap-hint {
+  display: none;
+}
+.circuit button.die:focus-visible {
+  outline-color: var(--gold);
+  box-shadow: 0 0 0 5px var(--deep);
+}
+.club .landing-label {
+  bottom: 9%;
+  background: #071c36;
+  border: 1px solid #ffcf78;
+}
+.club .tile-info {
+  width: 85%;
+  padding: 8px;
+  gap: 3px;
+  color: var(--ink);
+}
+.club .tile-info small {
+  text-shadow: none;
+}
+.other-board {
+  width: fit-content;
+  margin: 20px auto 0;
+  text-align: center;
+  color: var(--paper);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.progress-report {
+  margin: 2px 0 14px;
+}
+.progress-report + fieldset {
+  margin-top: 6px;
+}
+.progress-report .row {
+  padding-block: 2px;
+  align-items: center;
+}
+.progress-report .row:first-child b {
+  font-size: 1.16em;
+}
+.progress-report progress {
+  display: block;
+  margin: 8px 0;
+}
+.progress-report > small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.milestones,
+.milestones span,
+.ready {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.milestones {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.milestones b,
+.milestones svg,
+.progress-report .ready {
+  color: var(--green);
+  font-weight: 800;
+}
+.crossing,
+.response,
+.risk-choice p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+.crossing {
+  margin-bottom: 13px;
+  border-radius: 16px;
+  padding: 14px;
+  color: #ffdd82;
+  background: #123754;
+  animation: arrive 0.35s ease-out;
+}
+.crossing h3 {
+  margin: 0;
+  font-size: 21px;
+}
+.panel-body .crossing p {
+  color: var(--paper);
+  font-size: 14px;
+  margin: 5px 0 0;
+  font-weight: 500;
+}
+.in-transit {
+  text-align: center;
+}
+.postcard {
+  border-radius: 17px;
+  border: 1px solid #adc4b9;
+  background: #fffef7;
+  overflow: hidden;
+  box-shadow: 0 2px #ccdacb;
+  animation: deliver 0.3s ease-out;
+}
+@keyframes deliver {
+  from {
+    opacity: 0;
+    transform: translateY(15px) rotate(-1deg);
+  }
+}
+.scene {
+  background: var(--ink);
+}
+.scene img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3.75;
+  object-fit: cover;
+}
+.roll-heading,
+.receipt-line,
+.receipt small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.roll-heading {
+  padding: 7px 14px;
+  color: var(--paper);
+}
+.roll-heading strong {
+  color: var(--gold);
+}
+.story-copy {
+  padding: 13px 14px 10px;
+}
+.story-copy h3 {
+  font-size: clamp(21px, 2.1vw, 26px);
+  text-wrap: balance;
+}
+.story-copy > b,
+.story-copy > strong {
+  display: block;
+  font-size: 14px;
+  margin-top: 5px;
+  color: var(--green);
+}
+.story-copy p {
+  margin-top: 5px;
+  font-size: 15px;
+  color: #274f4c;
+  line-height: 1.38;
+}
+.receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 5px;
+  padding: 9px 14px;
+  border-top: 1px dashed #a9baab;
+  text-align: left;
+  background: #edf4e8;
+}
+.receipt:focus-visible {
+  outline-offset: -4px;
+}
+.receipt-line {
+  font-weight: 550;
+}
+.receipt-line b {
+  margin-left: auto;
+}
+.receipt small {
+  color: var(--green);
+  font-weight: 800;
+}
+.receipt small svg:last-child {
+  margin-left: auto;
+}
+.actions .choice-title {
+  margin-top: 6px;
+  font-size: 19px;
+}
+.actions .finish {
+  margin-block: 2px 8px;
+}
+.actions .dream-ready {
+  background: #133d55;
+  color: #ffdf7e;
+}
+.buyer,
+.risk-choice {
+  display: grid;
+  gap: 8px;
+}
+.buyer small,
+.risk-choice small {
+  color: var(--muted);
+}
+.bid-sheet {
+  padding-inline: 4px;
+}
+.bid-sheet .calc {
+  font-size: 14px;
+  padding: 3px 0;
+}
+.bid-sheet .calc:nth-child(2) {
+  font-weight: 750;
+}
+.bid-actions {
+  display: flex;
+  gap: 7px;
+}
+.bid-actions .quiet {
+  padding-inline: 8px;
+  gap: 4px;
+  font-size: 15px;
+}
+.response,
+.risk-choice {
+  font-size: 14px;
+  border-radius: 12px;
+  color: #714011;
+  background: #ffebbc;
+  padding: 11px 12px;
+}
+.risk-choice p,
+.risk-choice small {
+  color: inherit;
+}
+.risk-choice .quiet {
+  background: #fffaf0;
+}
+.holding .special-price {
+  color: var(--green);
+  font-weight: 800;
+}
+.sheet.story-end {
+  margin-top: 4vh;
+}
+.story-end > img {
+  width: 100%;
+  border-radius: 16px 16px 4px 4px;
+}
+.story-end h2 {
+  overflow-wrap: anywhere;
+}
+.story-end h2 svg {
+  vertical-align: bottom;
+}
+@media (min-width: 901px) {
+  .playing:has(.table[data-tab='Board']) header {
+    padding-block: 14px;
+  }
+  .playing .table[data-tab='Board'] {
+    margin-top: 4px;
+  }
+  .playing .table[data-tab='Board'] .panel {
+    height: clamp(540px, calc(100dvh - 104px), 860px);
+  }
+  .table[data-tab='Board'] .identity {
+    padding-block: 12px;
+  }
+  .table[data-tab='Board'] nav button {
+    flex-direction: row;
+  }
+  .scene img {
+    max-height: min(11.5vh, 124px);
+  }
+  .actions .offer {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .table[data-tab='Board'] .panel-body {
+    padding: 10px 15px 15px;
+  }
+  .table[data-tab='Board'] .identity {
+    padding-block: 7px;
+  }
+  .scene img {
+    max-height: 10vh;
+  }
+  .story-copy {
+    padding-block: 9px 7px;
+  }
+  .actions:has(.postcard),
+  .actions .buyer {
+    gap: 6px;
+  }
+  .bid-sheet .calc {
+    padding-block: 1px;
+  }
+  .actions .finish {
+    min-height: 48px;
+  }
+}
+@media (max-width: 900px) {
+  .map .tap-hint {
+    display: block;
+  }
+  .map .die {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
+@media (max-width: 600px) {
+  .table[data-tab='Board'] .panel-body {
+    padding: 12px 12px 17px;
+  }
+  .progress-report {
+    margin-bottom: 11px;
+  }
+  .progress-report .row {
+    padding-block: 1px;
+  }
+  .progress-report .milestones {
+    font-size: 12px;
+  }
+  .club .center small {
+    font-size: 11px;
+  }
+  .crossing h3 {
+    font-size: 19px;
+  }
+  .crossing {
+    padding: 12px 10px;
+  }
+}
+@media (max-width: 365px) {
+  .bid-actions > .quiet svg {
+    display: none;
+  }
+  .club .tile {
+    width: 15.5%;
+    margin: -7.75% 0 0 -7.75%;
+  }
+  .story-copy,
+  .receipt,
+  .roll-heading {
+    padding-inline: 10px;
+  }
+  .table[data-tab='Board'] .identity {
+    padding: 9px 11px;
+    gap: 8px;
+  }
+  .table[data-tab='Board'] .identity small {
+    font-size: 12px;
+  }
+  .story-copy h3 {
+    font-size: 19px;
+  }
+  .story-copy p {
+    font-size: 14px;
+  }
+  .milestones span {
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+  }
+  .milestones svg {
+    display: none;
+  }
+  .club .landing-label {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+}

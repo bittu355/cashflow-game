@@ -16,7 +16,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { createGame, dreams, finances, jobs, money, profileSchema } from './game'
+import { createGame, dreams, finances, goal, jobs, money, profileSchema } from './game'
+import { propertyFee } from './listings'
 import type { Profile } from './game'
 import { onlineReady, useSession } from './session'
 import type { Session } from './session'
@@ -183,7 +184,8 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
       )}
       {mode === 'online' && !onlineReady ? (
         <p>
-          Online rooms need a configured game server in this build. Solo and pass & play work offline.
+          Online rooms need a configured game server in this build. Solo and pass & play work
+          offline.
         </p>
       ) : (
         <button disabled={session.busy} className="primary">
@@ -270,39 +272,54 @@ function Guide({ close }: { close: () => void }) {
       </div>
       <h3>1. Make every payday count</h3>
       <p>
-        Roll and move clockwise. Every fifth space pays your salary plus investment income minus monthly
-        expenses, even when you pass it.
+        Roll and move clockwise. On the Rat Race board, every fifth space pays your salary plus
+        investment income minus monthly expenses. Passing a payday counts. Tap any space to see what
+        it does.
+      </p>
+      <p>
+        Read the story when you land. Tap “See what changed” to check the numbers. Open a deal to
+        compare its full price, down payment, debt and monthly income. Buying ends your turn. You
+        can also keep your cash.
       </p>
       <h3>2. Escape the Rat Race</h3>
       <p>
-        Tap a Deal or Payday offer to see the full price, preview your balance and try a lower payout. A
-        property down payment comes from cash; its mortgage covers the rest. Confirming a purchase ends
-        your turn. You can also keep your cash.
+        Cover all your expenses with investments alone for two paydays in a row. Salary, bonuses and
+        sales do not count. Finish a turn with one month of expenses in cash plus any bank credit
+        you still owe. Dropping below income coverage resets the streak.
       </p>
       <p>
-        Open Finances to see your monthly Income and Expenses, then compare what you own (Assets) with
-        what you owe (Liabilities). Market spaces add 25 percentage points to resale prices. Every four
-        rounds, prices change for everyone.
+        Open Finances to see monthly Income and Expenses, what you own (Assets) and what you owe
+        (Liabilities). Loan payments cover interest only. Balances stay the same until repaid.
+      </p>
+      <h3>3. Choose when to sell</h3>
+      <p>
+        Sell through Finances on your turn. The market index changes every four rounds and affects
+        the full sale price. Deduct the mortgage and {propertyFee}% closing costs on property.
+        Market and Buyer spaces can bring a special bid on one investment or homes for sale. Counter
+        once: a 50% chance of a better price, otherwise the buyer leaves.
+      </p>
+      <h3>4. Plan for setbacks</h3>
+      <p>
+        Life brings bills or windfalls. Family adds $240 a month per child, up to three. Community
+        sponsorship rewards your next two paydays. Risk can hit all investments of one type at once.
+        Pay for protection or take a 50% chance of losing half their income next payday.
+      </p>
+      <h3>5. Win in the Harbor Club</h3>
+      <p>
+        Salary and its tax stop. The new board pays every four spaces. Compare bigger projects and
+        earn contract fees for owning different types of investments. Selling below income coverage
+        sends you back to the Rat Race.
       </p>
       <p>
-        Family adds $240 a month per child, up to three. Life brings bills or windfalls. Community
-        sponsorship rewards your next two paydays.
-      </p>
-      <h3>3. Join the Harbor Club</h3>
-      <p>
-        Cover all expenses with investment income to unlock larger ventures. Keep that coverage and
-        either pay for your dream in cash or increase net passive income by $3,000 a month to win.
-      </p>
-      <p>
-        Select “See what changed” for a receipt, or open the calculation guide on Board or Finances. Loan
-        payments cover interest only. The amount you owe stays the same until you pay off the loan.
+        Buy a Club investment, collect two payouts while you own a Club investment and fund your
+        dream with your reserve intact. Or add {money(goal)} in monthly investment income after
+        mortgage interest compared to when you joined. First to either goal wins.
       </p>
       <h3>Game vs. real life</h3>
       <p>
-        The game guarantees high, fixed payouts. Real tenants can leave, companies can cut dividends, and
-        businesses need work. The income experiment on each card is only an illustration. There are no
-        trading fees, taxes on investments or waiting periods to sell here. Reaching the Harbor Club is a
-        game milestone, not a test of retirement readiness.
+        Returns are accelerated and the economy is simplified. Risk lasts just one payday. The
+        calculator on each card is only an illustration. There are no taxes on investments or
+        waiting periods to sell. Reaching the Club is not a test of retirement readiness.
       </p>
       <button className="primary" onClick={close}>
         Got it

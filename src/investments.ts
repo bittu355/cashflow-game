@@ -1,4 +1,14 @@
-import { accounts, changes, creditCost, finances, net, salePrice, service } from './game.ts'
+import {
+  accounts,
+  changes,
+  creditCost,
+  finances,
+  milestones,
+  net,
+  phaseAfter,
+  saleQuote,
+  service,
+} from './game.ts'
 import type { Game, Holding, Player } from './game.ts'
 
 // Keep the stories out of saved games and multiplayer snapshots.
@@ -83,6 +93,54 @@ export const stories: Record<string, [string, string]> = {
     'Artists rent converted workshops in a former shipyard.',
     'Renovation overruns and safety upgrades can delay the first rent payment.',
   ],
+  'Station kiosk': [
+    'A breakfast vendor rents your counter by the ticket office.',
+    'Station construction could divert commuters away from the kiosk.',
+  ],
+  Boathouse: [
+    'A rowing club pays to store boats and use the slipway.',
+    'If the club loses its members you may wait months for a replacement tenant.',
+  ],
+  'Canal cottages': [
+    'The hospital rents a row of small homes for staff working shifts.',
+    'One lease covers every cottage. Losing it means losing all the rent at once.',
+  ],
+  'Bakery block': [
+    'Three street-level tenants pay rent on the same corner.',
+    'A change in foot traffic could hurt all three tenants together.',
+  ],
+  'Reef ferry fleet': [
+    'Connecting five islands brings in monthly passes and tourist fares.',
+    'One closed channel can disrupt transfers across the entire fleet.',
+  ],
+  'Cold storage network': [
+    'Exporters pay for refrigerated space across a network of ports.',
+    'An energy price spike can eat through fixed-price storage contracts.',
+  ],
+  'Island air service': [
+    'You take over regional routes, selling seats and cargo capacity.',
+    'Grounded aircraft still need crews, storage and expensive service.',
+  ],
+  'Drydock works': [
+    'Shipowners pay for hull inspections and scheduled overhauls.',
+    'One delayed repair can block the dock and push back several jobs.',
+  ],
+  'Marine cable company': [
+    'Network operators lease capacity on your island internet links.',
+    'An undersea cable break needs a specialist vessel before service can resume.',
+  ],
+  'Marina hotel': [
+    'A hotel operator leases the whole property, including the restaurant.',
+    'A quiet season could put the operator behind on rent. Interest still comes due.',
+  ],
+  'Freight terminal': [
+    'Carriers lease loading bays, cranes and storage space along the east pier.',
+    'A shipping slowdown can leave a large mortgage supported by empty loading bays.',
+  ],
+  'Estuary rail fund': [
+    'Freight trains pay for track access. The fund distributes its share of those fees.',
+    'A bridge closure can cut access fees while repairs absorb the reserve.',
+  ],
 }
 
 export function purchasePreview(player: Player, asset: Holding) {
@@ -96,8 +154,12 @@ export function purchasePreview(player: Player, asset: Holding) {
     credit: player.credit + (canFinance ? loan : 0),
     assets: [...player.assets, asset],
   }
+  const progress = milestones(projected)
+  projected.freeAt = phaseAfter(projected, true)
   return {
     cash,
+    entering: player.freeAt === null && projected.freeAt !== null,
+    progress,
     after: finances(projected),
     entries: changes(accounts(player), accounts(projected)),
     shortfall,
@@ -110,19 +172,21 @@ export function purchasePreview(player: Player, asset: Holding) {
 export function salePreview(game: Game, index: number) {
   const player = game.players[game.active]
   const asset = player.assets[index]
-  const proceeds = salePrice(game, asset)
-  const cash = player.cash + proceeds
+  const sale = saleQuote(game, index)
+  const cash = player.cash + sale.proceeds
   const projected = { ...player, cash, assets: player.assets.filter((_, i) => i !== index) }
+  projected.freeAt = phaseAfter(projected, false)
   return {
-    proceeds,
+    ...sale,
     cash,
+    returning: player.freeAt !== null && projected.freeAt === null,
+    lastVenture: asset.club && !projected.assets.some((a) => a.club),
     after: finances(projected),
-    profit: proceeds - asset.price,
     entries: changes(accounts(player), accounts(projected)),
   }
 }
 
 export function incomeScenario(asset: Holding, lossPercent: number) {
-  const received = Math.round((asset.income * (100 - lossPercent)) / 100)
+  const received = asset.income - Math.round((asset.income * lossPercent) / 100)
   return { received, remaining: received - service(asset.mortgage) }
 }

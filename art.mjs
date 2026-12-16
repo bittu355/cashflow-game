@@ -1,16 +1,10 @@
 // Original travel poster artwork. Rasterize the detailed skyline once, not on every frame.
 import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
+import { circle, grad, group, path, rect, repeat } from './poster-kit.mjs'
 
 let seed = 441
 const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n
-const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
-const rect = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`
-const circle = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
-const path = (d, c) => `<path d="${d}" fill="${c}"/>`
-const group = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`
-const grad = (id, colors) =>
-  `<linearGradient id="${id}" x2="0%" y2="100%">${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
 const light = '#fff5ce'
 const ink = '#123f4a'
 function block(x, y, w, h, i) {

@@ -1,5 +1,4 @@
-.offer,
-.receipt {
+.offer {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   width: 100%;
@@ -13,8 +12,7 @@
   line-height: 1.24;
   text-align: left;
 }
-.offer small,
-.receipt small {
+.offer small {
   margin-top: 3px;
   font-size: 13px;
   color: var(--green);
@@ -41,54 +39,6 @@
 .Shares {
   background: #c6e6cf;
 }
-.receipt {
-  grid-template-columns: minmax(0, 1fr);
-  font-size: 14px;
-  font-weight: 600;
-  border: 1px solid #b6c9b3;
-  background: #fffef6;
-  box-shadow: 0 2px #c8d6c1;
-  padding: 0 14px 10px;
-  gap: 7px;
-  overflow: hidden;
-}
-.roll-heading,
-.receipt-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-.roll-heading {
-  margin: 0 -14px 4px;
-  padding: 12px 14px;
-  background: var(--ink);
-  color: var(--paper);
-}
-.roll-heading strong {
-  color: var(--gold);
-}
-.roll-hint {
-  color: var(--muted);
-  font-weight: 500;
-  line-height: 1.4;
-}
-.receipt-line b {
-  margin-left: auto;
-}
-.receipt-line {
-  font-size: 15px;
-}
-.receipt small {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 750;
-}
-.receipt small svg:last-child {
-  margin-left: auto;
-}
 .explain {
   color: var(--green);
   font-size: 14px;
@@ -96,9 +46,6 @@
   padding: 0;
   text-align: left;
   gap: 6px;
-}
-.summary + fieldset .actions {
-  margin-top: 0;
 }
 html:has(.review[open]) {
   overflow: hidden;
@@ -207,6 +154,12 @@ html:has(.review[open]) {
 .math .calc:last-child {
   font-weight: 800;
   color: var(--green);
+}
+.sale-gain {
+  color: var(--green);
+}
+.sale-loss {
+  color: #913c22;
 }
 .review .review-body .note {
   padding: 10px 13px;

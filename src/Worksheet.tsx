@@ -122,7 +122,8 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
       <span>
         <b>{change.title}</b>
         <small>
-          Cash {signed(change.cash)} · {change.flow ? `Payday ${signed(change.flow)}` : 'Same payday'}
+          Cash {signed(change.cash)} ·{' '}
+          {change.flow ? `Payday ${signed(change.flow)}` : 'Same payday'}
         </small>
         <strong>View statement changes</strong>
       </span>
@@ -132,13 +133,17 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
 }
 
 function explainChange(change: StatementChange) {
+  if (change.transition === 'entered')
+    return `Your investments now pay the bills. Your salary and salary tax stop. Your regular payday changes by ${signed(change.flow)} in the Harbor Club.`
+  if (change.transition === 'returned')
+    return `Investment income fell below expenses. Salary and salary tax restart in the Rat Race. Your regular payday changes by ${signed(change.flow)}.`
   const income = Math.abs(total(change.entries.income))
   const costs = Math.abs(total(change.entries.expenses))
   switch (change.action) {
     case 'buy':
       return `Each payday you collect ${money(income)}${costs ? ` and pay ${money(costs)} in interest` : ''}. You keep ${money(change.flow)} more.`
     case 'sell':
-      return `You lose ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Your payday drops by ${money(-change.flow)}.`
+      return `You lose ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Your payday drops by ${money(-change.flow)}. ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
     case 'borrow':
       return `Cash and debt both rose by ${money(change.cash)}. Interest takes ${money(costs)} from each payday.`
     case 'repay':
@@ -149,6 +154,8 @@ function explainChange(change: StatementChange) {
         : 'Only your cash changed. Your regular income and bills stayed the same.'
     case 'give':
       return 'The sponsorship is a one-time cost. The next two bonuses are not regular income.'
+    case 'protect':
+      return 'You paid once to protect your next payday. Your regular income and expenses stay the same.'
     case 'restructure':
       return 'The bank cleared your credit balance and reset your cash to zero.'
     case 'dream':
@@ -261,7 +268,12 @@ export function Worksheet({ player, guide = false }: { player: Player; guide?: b
               <i />
             </button>
           </div>
-          {highlight && <p className="change-story">{explainChange(last)}</p>}
+          {highlight && (
+            <p className="change-story">
+              {last.closing && `${last.closing} `}
+              {explainChange(last)}
+            </p>
+          )}
         </>
       )}
       {delta && (

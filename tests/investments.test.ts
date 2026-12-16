@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createGame, finances, play } from '../src/game.ts'
 import { incomeScenario, purchasePreview, salePreview, stories } from '../src/investments.ts'
+import { developments, large, small, ventures } from '../src/listings.ts'
+import { leads, owners } from '../src/tales.ts'
 
 const game = () => createGame([{ name: 'Ana', job: 0, dream: 0 }])
 
@@ -10,16 +12,16 @@ test('preview includes bank interest and rounds the gap up to a permitted credit
   const estimate = purchasePreview(rolled.players[0], rolled.offers[1])
   assert.equal(estimate.shortfall, 2700)
   assert.equal(estimate.loan, 3000)
-  assert.equal(estimate.increase, 730)
+  assert.equal(estimate.increase, 360)
   const funded = play(rolled, { type: 'borrow', amount: estimate.loan })
   const bought = play(funded, { type: 'buy', index: 1 })
   assert.deepEqual(estimate.after, finances(bought.players[0]))
   assert.equal(estimate.cash, bought.players[0].cash)
   assert.equal(rolled.players[0].credit, 0)
   assert.equal(incomeScenario(rolled.offers[1], 100).remaining, -320)
-  const market = play(bought, { type: 'roll' }, () => 2)
+  const market = play(bought, { type: 'roll' }, (limit) => 2 % limit)
   const preview = salePreview(market, 0)
-  assert.equal(preview.profit, 1600)
+  assert.equal(preview.profit, 2625)
   const sold = play(market, { type: 'sell', index: 0 })
   assert.deepEqual(preview.after, finances(sold.players[0]))
   assert.equal(preview.cash, sold.players[0].cash)
@@ -42,16 +44,23 @@ test('receipt keeps the original payday and one-off bill after borrowing and res
   assert.equal(borrowed.players[0].cash, 5920)
   assert.equal(play(borrowed, { type: 'pass' }).receipt, undefined)
 })
-test('all three decks have investment-specific context and a downside scenario', () => {
+test('the half-rent scenario and the actual disruption round the same way', () => {
   const g = game()
-  g.players[0].freeAt = 4000
-  const names = new Set<string>()
-  for (let n = 0; n < 8; n++) {
-    const rolled = play(g, { type: 'roll' }, (limit) => (limit === 6 ? 0 : n % limit))
-    for (const asset of rolled.offers) {
-      assert.ok(stories[asset.name]?.every(Boolean), asset.name)
-      names.add(asset.name)
-    }
+  const flat = small[5]
+  Object.assign(g.players[0], { assets: [flat], position: 8 })
+  const risk = play(g, { type: 'roll' }, () => 0)
+  const payday = play(play(risk, { type: 'pass' }), { type: 'roll' }, () => 0)
+  const preview = incomeScenario(flat, 50)
+  assert.equal(preview.received, flat.income - payday.receipt!.loss!)
+  assert.equal(
+    payday.players[0].cash - g.players[0].cash,
+    finances(game().players[0]).flow + preview.remaining,
+  )
+})
+test('both boards have a story and downside for every listing, and local buyers for every property', () => {
+  for (const asset of [...small, ...large, ...ventures, ...developments]) {
+    assert.ok(stories[asset.name]?.every(Boolean), asset.name)
+    assert.ok(leads[asset.name]?.text, asset.name)
+    if (asset.kind === 'Property') assert.ok(owners[asset.name]?.motive, asset.name)
   }
-  assert.equal(names.size, 20)
 })

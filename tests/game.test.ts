@@ -9,7 +9,7 @@ test('paydays include wraparound and the sponsorship expires exactly once', () =
   const p = g.players[0]
   p.position = 19
   p.bonus = 1
-  const next = play(g, { type: 'roll' }, () => 5)
+  const next = play(g, { type: 'roll' }, (limit) => limit - 1)
   assert.equal(next.players[0].cash, p.cash + 2 * finances(p).flow + 500)
   assert.equal(next.players[0].bonus, 0)
   assert.throws(() => play(next, { type: 'roll' }))
@@ -24,25 +24,50 @@ test('property financing reconciles, sale closes mortgage and handoff is atomic'
   next = play(next, { type: 'buy', index: 1 })
   assert.equal(next.active, 1)
   assert.equal(finances(next.players[0]).worth, before.worth)
-  assert.equal(finances(next.players[0]).flow, before.flow + 1200 - 320 - 150)
+  assert.equal(finances(next.players[0]).flow, before.flow + 830 - 320 - 150)
   next = play(play(next, { type: 'roll' }, first), { type: 'pass' })
   next = play(next, { type: 'sell', index: 0 })
   next = play(next, { type: 'repay', debt: 'credit' })
-  assert.deepEqual(finances(next.players[0]), before)
+  const fee = 448
+  assert.deepEqual(finances(next.players[0]), {
+    ...before,
+    assets: before.assets - fee,
+    worth: before.worth - fee,
+  })
 })
-test('dream requires independence and enough cash, charges the selected price, ends game', () => {
+test('funding a dream requires a Club venture and leaves the reserve intact', () => {
   const g = createGame([me])
   const p = g.players[0]
   p.cash = 50000
   assert.throws(() => play(g, { type: 'dream' }))
-  p.assets.push({ name: 'Trust', price: 10000, kind: 'Shares', income: finances(p).base, mortgage: 0 })
-  p.cash = dreams[me.dream].price - 1
-  const open = play(g, { type: 'roll' }, first)
+  p.assets.push({
+    name: 'Trust',
+    price: 10000,
+    kind: 'Shares',
+    income: finances(p).base,
+    mortgage: 0,
+  })
+  p.position = 4
+  const club = play(
+    play(g, { type: 'roll' }, (n) => n - 1),
+    { type: 'pass' },
+  )
+  assert.equal(club.players[0].freeAt, 3330)
+  assert.throws(() => play(club, { type: 'dream' }))
+  const invested = play(play(club, { type: 'roll' }, first), { type: 'buy', index: 0 })
+  assert.throws(() => play(invested, { type: 'dream' }))
+  const firstPayout = play(invested, { type: 'roll' }, (n) => n - 1)
+  assert.equal(firstPayout.players[0].clubPayouts, 1)
+  assert.throws(() => play(firstPayout, { type: 'dream' }))
+  const open = play(play(firstPayout, { type: 'pass' }), { type: 'roll' }, first)
+  assert.equal(open.players[0].clubPayouts, 2)
+  const reserve = finances(open.players[0]).expenses
+  open.players[0].cash = dreams[me.dream].price + reserve - 1
   assert.throws(() => play(open, { type: 'dream' }))
   open.players[0].cash++
   const win = play(open, { type: 'dream' })
   assert.equal(win.winner, 0)
-  assert.equal(win.players[0].cash, 0)
+  assert.equal(win.players[0].cash, reserve)
   assert.throws(() => play(win, { type: 'pass' }))
 })
 test('income goal declares the global winner without handing off', () => {
@@ -53,9 +78,10 @@ test('income goal declares the global winner without handing off', () => {
     name: 'Trust',
     price: 10000,
     kind: 'Shares',
-    income: p.freeAt + goal - 120,
+    income: p.freeAt + goal - 1120,
     mortgage: 0,
   })
+  p.cash = 11500
   assert.equal(play(play(g, { type: 'roll' }, first), { type: 'buy', index: 0 }).winner, 0)
 })
 test('seeded automated matches finish with reconciled statements for every profession', () => {
@@ -77,7 +103,13 @@ test('seeded automated matches finish with reconciled statements for every profe
 })
 test('repeated properties combine and a sale removes only its own loan, income and expense', () => {
   const g = createGame([me])
-  const flat = { name: 'Duplex', kind: 'Property' as const, price: 5000, mortgage: 10000, income: 850 }
+  const flat = {
+    name: 'Duplex',
+    kind: 'Property' as const,
+    price: 5000,
+    mortgage: 10000,
+    income: 850,
+  }
   g.players[0].assets.push(flat, flat)
   g.market = 115
   const sold = play(g, { type: 'sell', index: 0 })
@@ -87,10 +119,10 @@ test('repeated properties combine and a sale removes only its own loan, income a
   assert.equal(rows.liabilities['Duplex mortgage'], 10000)
   assert.equal(rows.income['Duplex rent'], 850)
   assert.equal(rows.expenses['Duplex interest'], 200)
-  assert.equal(p.lastChange?.cash, 5750)
-  assert.equal(p.lastChange?.worth, 750)
+  assert.equal(p.lastChange?.cash, 6905)
+  assert.equal(p.lastChange?.worth, 1905)
   assert.equal(p.lastChange?.flow, -650)
-  assert.equal(total(rows.assets) - total(rows.liabilities), finances(g.players[0]).worth + 750)
+  assert.equal(total(rows.assets) - total(rows.liabilities), finances(g.players[0]).worth + 1905)
 })
 test('a family expense starts after the crossed payday and belongs to the right player after handoff', () => {
   const g = createGame([me, { ...me, name: 'Lee' }])

@@ -12,9 +12,10 @@
     "preview": "npm start",
     "start": "node server/main.ts",
     "test": "node --test tests/*.test.ts",
+    "balance": "node balance.mjs",
     "test:ui": "playwright test",
     "native": "npm run build -- --mode native && cap sync",
-    "art": "node art.mjs"
+    "art": "node art.mjs && node postcards.mjs"
   },
   "keywords": [
     "cashflow",
