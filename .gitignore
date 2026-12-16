@@ -13,6 +13,10 @@ dist-ssr
 *.local
 .env
 .env.*
+*.sqlite*
+test-results/
+playwright-report/
+native-build/
 
 # Editor directories and files
 .vscode/*

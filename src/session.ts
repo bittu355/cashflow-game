@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { botMove, play } from './game.ts'
+import type { Game, Move } from './game.ts'
+import type { RequestBody, Snapshot, Ticket } from './room.ts'
+
+const localKey = 'bay.local.v1'
+const roomKey = 'bay.seat.v1'
+function load<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+function save(key: string, data: unknown) {
+  try {
+    if (data === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
+const host = import.meta.env.VITE_ROOM_ORIGIN || ''
+export const onlineReady = !Capacitor.isNativePlatform() || /^https:\/\//.test(host)
+export function useSession() {
+  const [local, setLocal] = useState(() => load<Game>(localKey))
+  const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
+  const [room, setRoom] = useState<Snapshot | null>(null)
+  const [mode, setMode] = useState<'home' | 'local' | 'online'>('home')
+  const [error, setError] = useState('')
+  const [offline, setOffline] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [unsaved, setUnsaved] = useState(false)
+  const generation = useRef(0)
+  const changing = useRef(false)
+  const game = mode === 'local' ? local : mode === 'online' ? room?.game : null
+  function home() {
+    generation.current++
+    setMode('home')
+    setRoom(null)
+    setError('')
+    setOffline(false)
+    setBusy(false)
+    changing.current = false
+  }
+  function start(next: Game) {
+    setUnsaved(!save(localKey, next.winner === null ? next : null))
+    setLocal(next)
+    setMode('local')
+    setError('')
+  }
+  const request = useCallback(async (body: RequestBody, seat?: Ticket | null) => {
+    const sync = body.action === 'sync'
+    if (changing.current) return
+    const id = generation.current
+    if (!sync) {
+      changing.current = true
+      setBusy(true)
+      setError('')
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 9000)
+    try {
+      const response = await fetch(`${host}/api/room`, {
+        signal: controller.signal,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(seat && { Authorization: `Bearer ${seat.token}` }),
+        },
+        body: JSON.stringify({ ...body, ...(seat && { code: seat.code }) }),
+      })
+      const data = response.status === 204 ? null : await response.json()
+      if (id !== generation.current) return
+      setOffline(false)
+      if (!response.ok) {
+        if (sync && (response.status === 403 || response.status === 404)) {
+          save(roomKey, null)
+          setTicket(null)
+          setMode('home')
+          setRoom(null)
+        }
+        setError(data?.error || 'Room unavailable.')
+        return
+      }
+      if (!data) return
+      const next: Snapshot = data.snapshot
+      if (data.token) {
+        const nextTicket = { code: next.code, token: data.token }
+        setUnsaved(!save(roomKey, nextTicket))
+        setTicket(nextTicket)
+      }
+      setRoom((old) => (old && old.version > next.version ? old : next))
+      setMode('online')
+    } catch {
+      if (id === generation.current) {
+        if (sync) setOffline(true)
+        else setError('Could not reach the room. Check your connection and try again.')
+      }
+    } finally {
+      clearTimeout(timer)
+      if (!sync && id === generation.current) {
+        changing.current = false
+        setBusy(false)
+      }
+    }
+  }, [])
+  const version = room?.version ?? -1
+  useEffect(() => {
+    if (!ticket || mode !== 'online' || game?.winner != null) return
+    let stopped = false
+    let timer: number
+    async function poll() {
+      if (!document.hidden) await request({ action: 'sync', version }, ticket)
+      if (!stopped) timer = window.setTimeout(poll, 1800)
+    }
+    timer = window.setTimeout(poll, version < 0 ? 0 : 1800)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [ticket, mode, version, request, game?.winner])
+  useEffect(() => {
+    if (!game || game.winner !== null || !game.players[game.active].bot || mode !== 'local') return
+    const timer = setTimeout(() => start(play(game, botMove(game))), 1250)
+    return () => clearTimeout(timer)
+  }, [game, mode])
+  function move(action: Move) {
+    if (!game) return
+    if (mode === 'online') return void request({ action: 'move', version, move: action }, ticket)
+    try {
+      start(play(game, action))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Move unavailable.')
+    }
+  }
+  return {
+    home,
+    start,
+    move,
+    room,
+    ticket,
+    game,
+    busy,
+    error,
+    offline,
+    unsaved,
+    mode,
+    setMode,
+    setError,
+    hasSave: local?.winner === null,
+    connect: (body: RequestBody) => request(body),
+    command: (action: 'skip' | 'start') => request({ action, version }, ticket),
+  }
+}
+export type Session = ReturnType<typeof useSession>

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.bittu355.cashflow',
-  appName: 'cashflow-game',
+  appName: 'Capital Bay',
   webDir: 'dist'
 };
 

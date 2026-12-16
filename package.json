@@ -1,14 +1,20 @@
 {
-  "name": "cashflow-game",
+  "name": "capital-bay",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Digital version of the Cashflow board game.",
+  "description": "Capital Bay financial strategy game",
+  "engines": { "node": ">=24.14" },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "npm start",
+    "start": "node server/main.ts",
+    "test": "node --test tests/*.test.ts",
+    "test:ui": "playwright test",
+    "native": "npm run build -- --mode native && cap sync",
+    "art": "node art.mjs"
   },
   "keywords": [
     "cashflow",
@@ -21,16 +27,21 @@
     "@capacitor/android": "^8.3.3",
     "@capacitor/core": "^8.3.3",
     "@capacitor/ios": "^8.3.3",
-    "canvas-confetti": "^1.9.4",
-    "firebase": "^12.13.0",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.0",
+    "lucide-react": "^1.93.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "zustand": "^5.0.13"
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.3.3",
     "@eslint/js": "^10.0.1",
-    "@types/canvas-confetti": "^1.9.0",
+    "@types/express": "^5.0.6",
+    "@playwright/test": "^1.66.0",
+    "sharp": "^0.34.5",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

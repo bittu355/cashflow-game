@@ -1,31 +1,60 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { rooms } from './server/rooms.ts'
+import express from 'express'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  server: {
+    fs: {
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/*.sqlite*',
+        '**/native-build/**',
+        '**/legacy/**',
+      ],
+    },
+  },
   plugins: [
     react(),
+    {
+      name: 'local-rooms',
+      configureServer(server) {
+        const service = rooms(':memory:')
+        server.middlewares.use('/api', express().use(service.api))
+        server.httpServer?.once('close', service.close)
+      },
+    },
     VitePWA({
+      disable: mode === 'native',
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['apple-touch-icon.png', 'bay.webp', 'mark.svg'],
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
+        navigateFallbackDenylist: [/^\/api\//],
+      },
       manifest: {
-        name: 'Cashflow Game',
-        short_name: 'Cashflow',
-        description: 'Escape the Rat Race in this real-time multiplayer board game.',
-        theme_color: '#F4F7F6',
+        name: 'Capital Bay',
+        short_name: 'Capital Bay',
+        description: 'Build a portfolio and fund your dream in a coastal financial strategy game.',
+        theme_color: '#103f42',
+        background_color: '#a7dfdf',
         icons: [
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
           },
           {
             src: 'pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
-          }
-        ]
-      }
-    })
+            type: 'image/png',
+          },
+        ],
+      },
+    }),
   ],
-})
+}))
