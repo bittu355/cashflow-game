@@ -11,21 +11,23 @@ import {
   X,
 } from 'lucide-react'
 import {
-  childCost,
+  canSell,
   creditCost,
   disruptionCost,
   finances,
   goal,
+  jobs,
   loanRate,
-  milestones,
   money,
   net,
+  rescueRate,
   saleBuyer,
   service,
 } from './game'
 import type { Game, Holding, Player } from './game'
+import { issuers } from './exchange'
 import { incomeScenario, purchasePreview, salePreview, stories } from './investments'
-import { currentSpace, track } from './landing'
+import { currentSpace, ownerOf } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
 import { EntryPreview, Worksheet } from './Worksheet'
 import './review.css'
@@ -124,8 +126,35 @@ export function Change({ label, before, after }: { label: string; before: number
     </Line>
   )
 }
+
+export function InvestmentImpact({ player, cash, after }: {
+  player: Player
+  cash: number
+  after: ReturnType<typeof finances>
+}) {
+  const before = finances(player)
+  return (
+    <div className="math">
+      <Change label="Cash" before={player.cash} after={cash} />
+      <Change label="Total debt" before={before.liabilities} after={after.liabilities} />
+      <Change label="Net worth" before={before.worth} after={after.worth} />
+      <Change label="Passive income" before={before.income} after={after.income} />
+      <Change label="Monthly cashflow" before={before.flow} after={after.flow} />
+    </div>
+  )
+}
+
 const symbols = { Property: Building2, Shares: ChartNoAxesCombined, Business: Store }
 const earnings = { Property: 'Rent', Shares: 'Distribution', Business: 'Business payout' }
+
+function kind(a: Holding) {
+  if (a.security !== undefined) return issuers[a.security].type
+  if (a.special === 'partner') return 'Limited partnership'
+  if (a.special === 'land') return 'Land'
+  if (a.special === 'deposit') return 'Certificate of deposit'
+  if (a.special === 'startup') return 'Startup'
+  return a.kind
+}
 
 function StressTest({ asset }: { asset: Holding }) {
   const [loss, setLoss] = useState(50)
@@ -135,8 +164,7 @@ function StressTest({ asset }: { asset: Holding }) {
       <summary>What if income falls?</summary>
       <p>
         {stories[asset.name]?.[1]} Try a lower payout for one payday. This illustration does not
-        change the game. A Risk space can actually cut payments in this category by half for one
-        payday.
+        change the game.
       </p>
       <div className="tabs" role="group" aria-label="Income reduction">
         {[0, 25, 50, 100].map((n) => (
@@ -147,7 +175,7 @@ function StressTest({ asset }: { asset: Holding }) {
       </div>
       <div aria-live="polite">
         <Line label={earnings[asset.kind]}>{money(received)}</Line>
-        <Line label="Mortgage interest">{money(-service(asset.mortgage) || 0)}</Line>
+        {!!asset.mortgage && <Line label="Loan interest">{money(-service(asset.mortgage))}</Line>}
         <Line label="From this investment">{money(remaining)}</Line>
         <small>
           {remaining < 0
@@ -162,25 +190,28 @@ function StressTest({ asset }: { asset: Holding }) {
 function Investment({ asset: a }: { asset: Holding }) {
   const income = net(a)
   const Icon = symbols[a.kind]
+  const loan = a.kind === 'Property' ? 'Mortgage' : 'Business loan'
+  const description = a.security === undefined ? stories[a.name]?.[0] : issuers[a.security].story
   return (
     <>
       <div className={`story ${a.kind}`}>
         <Icon size={32} />
         <div>
-          <b>{a.kind}</b>
-          <p>{stories[a.name]?.[0]}</p>
+          <b>{kind(a)}</b>
+          <p>{description}</p>
         </div>
       </div>
       <h3>How it pays</h3>
       <Line label="Full purchase price">{money(a.price + a.mortgage)}</Line>
+      {a.units !== undefined && <Line label="Units in this purchase">{a.units}</Line>}
       {a.mortgage > 0 && (
         <>
           <Line label="Cash down payment">{money(a.price)}</Line>
-          <Line label="Mortgage owed">{money(a.mortgage)}</Line>
+          <Line label={`${loan} owed`}>{money(a.mortgage)}</Line>
         </>
       )}
       <div className="math">
-        <Line label={`${earnings[a.kind]} per month`}>{money(a.income)}</Line>
+        <Line label={`${a.special === 'deposit' ? 'Interest' : earnings[a.kind]} per month`}>{money(a.income)}</Line>
         {a.mortgage > 0 && (
           <Line label={`${loanRate}% × ${money(a.mortgage)} interest`}>
             {money(-service(a.mortgage))}
@@ -188,20 +219,25 @@ function Investment({ asset: a }: { asset: Holding }) {
         )}
         <Line label="Net monthly income">{money(income)}</Line>
       </div>
-      <details>
-        <summary>When does it pay for itself?</summary>
-        <p>
-          {money(a.price)} invested ÷ {money(income)} per payday = {(a.price / income).toFixed(1)}{' '}
-          paydays. You cover the outlay on payday {Math.ceil(a.price / income)} if payouts stay
-          fixed.
-        </p>
-        <p>
-          Monthly cash return: {money(income)} ÷ {money(a.price)} ={' '}
-          {((income / a.price) * 100).toFixed(1)}%. This game rate excludes bank credit, resale,
-          taxes and operating surprises. It is not an annual return.
-        </p>
-      </details>
-      <StressTest asset={a} />
+      {!!a.remaining && <p className="note">
+        {a.remaining} {a.remaining === 1 ? 'payday' : 'paydays'} until opening.{' '}
+        {a.special === 'startup'
+          ? `A 75% chance of earning ${money(Math.round(a.price / 4))} per month. Otherwise the investment is lost.`
+          : 'Then rent starts at $315 per month. Interest starts immediately.'}
+      </p>}
+      {a.special === 'partner' && <p className="note">The partners can buy you out for 65% or 180% of your investment. Income then stops.</p>}
+      {income > 0 && a.price > 0 ? (
+        <details>
+          <summary>Return on investment</summary>
+          <p>
+            {money(income)} each month ÷ {money(a.price)} paid in cash ={' '}
+            {((income / a.price) * 100).toFixed(1)}% monthly cash return. You recover the outlay
+            on payday {Math.ceil(a.price / income)} if income stays fixed.
+          </p>
+          <p>That excludes separate bank credit, a future sale and any referral fee. Returns are accelerated for play.</p>
+        </details>
+      ) : !a.remaining && !income && <p className="note">No regular payout. Your only potential gain is selling for more than you paid, after costs.</p>}
+      {a.income > 0 && a.special !== 'deposit' && <StressTest asset={a} />}
     </>
   )
 }
@@ -220,14 +256,16 @@ export function Offer({
   const p = game.players[game.active]
   const a = game.offers[index]
   const Icon = symbols[a.kind]
-  const f = finances(p)
-  const { shortfall, canFinance, loan, cash, after, increase, entries, entering, progress } =
-    purchasePreview(p, a)
+  const fee = game.referral?.fee ?? 0
+  const expanding = p.freeAt !== null && ownerOf(game, a.name) === game.active
+  const { shortfall, canFinance, loan, cash, after, increase, entries, progress } =
+    purchasePreview(p, a, fee)
   const atCurrentPrice = { ...a, boughtAt: game.market }
   const low = Math.min(...marketLevels)
   const high = Math.max(...marketLevels)
+  const label = expanding ? 'Expand' : a.trial ? 'Risk' : 'Buy'
   const decision = !shortfall
-    ? { label: a.mortgage ? `Buy · ${money(a.price)} down` : `Buy for ${money(a.price)}`, run: buy }
+    ? { label: `${label} · ${money(a.price + fee)}${a.mortgage && !fee ? ' down' : ''}`, run: buy }
     : canFinance
       ? { label: 'Visit bank', run: () => bank(loan) }
       : undefined
@@ -242,29 +280,49 @@ export function Offer({
             <Icon />
           </span>
           <span>
-            <b>{a.name}</b>
+            <b>{expanding && 'Expand '}{a.name}</b>
             <small>
-              {a.kind} · +{money(net(a))}/mo net
+              {kind(a)} · {a.trial ? 'Trial: ' : ''}{net(a) > 0 ? '+' : ''}{money(net(a))}/mo net
             </small>
             {!!shortfall && <small className="short">{money(shortfall)} short</small>}
           </span>
           <span className="outlay">
-            {money(a.price)}
-            <small>{a.mortgage ? 'down' : 'cash'}</small>
+            {money(a.price + fee)}
+            <small>{fee ? 'incl. fee' : a.mortgage ? 'down' : 'cash'}</small>
           </span>
           <ChevronRight size={17} />
         </>
       }
     >
+      {a.trial && <p className="note">A permit is not guaranteed. Roll 3–6 to earn the income shown. On 1–2 you lose {money(a.price)} and own nothing. The preview shows success.</p>}
+      {expanding && <p className="note">You already own this site. Expand it for an extra {money(a.income)} per month. The access fee stays the same.</p>}
+      {game.referral && <Line label={`Fee to ${game.players[game.roller].name}`}>{money(fee)}</Line>}
+      {shortfall > 0 && (
+        <p className="note">
+          You have {money(p.cash)} and need {money(shortfall)} more.
+          {canFinance
+            ? ` The smallest available loan is ${money(loan)}. It costs ${money(creditCost(loan))} per month. The preview assumes that loan.`
+            : p.freeAt !== null
+              ? ' The Club offers no new bank credit. Save for the next site.'
+              : ' Available credit cannot cover the gap. Consider passing.'}
+        </p>
+      )}
+      {cash >= 0 && <InvestmentImpact player={p} cash={cash} after={after} />}
+      {fee > 0 && <small>The fee reduces net worth once. It does not buy any extra income.</small>}
+      {canFinance && increase <= 0 && (
+        <p className="note">
+          {increase < 0
+            ? `Borrowing to buy would reduce your cashflow by ${money(-increase)} per month.`
+            : 'Bank interest would use all the extra income from this deal.'}
+        </p>
+      )}
       <Investment asset={a} />
-      <details>
+      {p.freeAt === null && a.special !== 'deposit' && <details>
         <summary>What could I get if I sell later?</summary>
         <p>
-          The market changes every four rounds. These are cash amounts for a regular sale
-          {a.mortgage
-            ? ` after the ${money(a.mortgage)} loan payoff and ${propertyFee}% closing costs`
-            : ''}
-          , before separate bank credit. Compare them with the {money(a.price)} you put in.
+          You need a matching buyer. These examples use the market index before any buyer premium,
+          after paying off the attached loan{a.kind === 'Property' && ` and ${propertyFee}% closing costs`}.
+          They exclude bank credit. Compare them with the {money(a.price + fee)} you put in.
         </p>
         <Line label={`Low market · ${low}`}>{money(quote(atCurrentPrice, low).proceeds)}</Line>
         <Line label={`Today’s market · ${game.market}`}>
@@ -273,56 +331,28 @@ export function Offer({
         <Line label={`High market · ${high}`}>{money(quote(atCurrentPrice, high).proceeds)}</Line>
         {!!a.mortgage && (
           <p>
-            Prices move on the whole property, not just your down payment. The loan balance stays
+            Prices move on the whole investment, not just your down payment. The loan balance stays
             fixed.
           </p>
         )}
-      </details>
-      {p.disruption === a.kind && (
+      </details>}
+      {p.disruption === a.kind && a.special !== 'deposit' && (
         <p className="note">
           The current risk also affects this purchase. Next payday there is a 50% chance of losing{' '}
           {money(disruptionCost({ ...p, assets: [...p.assets, a] }).loss)} across this category.
         </p>
       )}
-      {cash >= 0 && <EntryPreview entries={entries} />}
-      <h3>{shortfall ? 'Can you afford it?' : 'If you buy now'}</h3>
-      {shortfall > 0 && (
-        <p>
-          You have {money(p.cash)} and need {money(shortfall)} more.
-          {canFinance
-            ? ` The smallest available loan is ${money(loan)}. It costs ${money(creditCost(loan))} per month. The preview assumes that loan.`
-            : p.freeAt !== null
-              ? ' The Club offers no new bank credit. Save more or sell an investment.'
-              : ' Available credit cannot cover the gap. You could sell an investment or pass this turn.'}
-        </p>
-      )}
       {cash >= 0 && (
         <>
-          {canFinance && increase <= 0 && (
-            <p className="note">
-              {increase < 0
-                ? `Borrowing to buy would reduce your cashflow by ${money(-increase)} per month.`
-                : 'Bank interest would use all the extra income from this deal.'}
-            </p>
-          )}
-          <Change label="Cash" before={p.cash} after={cash} />
-          <Change label="Monthly cashflow" before={f.flow} after={after.flow} />
-          <Change label="Total debt" before={f.liabilities} after={after.liabilities} />
-          <Change
-            label="Investment income after mortgage interest"
-            before={f.passive}
-            after={after.passive}
-          />
+          <EntryPreview entries={entries} />
           <p className="note">
-            {entering
-              ? 'This purchase takes you into the Harbor Club. The preview includes the end of your salary and salary tax.'
-              : p.freeAt === null
-                ? progress.covered
-                  ? `Your investments cover the bills. You need two covered paydays in a row and ${money(progress.reserve)} in cash to leave the Rat Race.`
-                  : `${money(after.base - after.passive)}/month still needed to cover expenses without salary.`
-                : after.passive >= p.freeAt + goal
-                  ? 'This purchase wins the game.'
-                  : `This counts as a Club investment. ${money(p.freeAt + goal - after.passive)}/month left to reach the income goal.`}
+            {p.freeAt === null
+              ? progress.covered
+                ? 'Your investments cover the bills. Check eligibility for the Harbor Club before your next roll.'
+                : `You would need another ${money(after.expenses - after.income + 1)} per month to get ahead of expenses.`
+              : after.passive >= p.freeAt + goal
+                ? a.trial ? 'If the permit is approved, you win.' : 'This purchase wins the game.'
+                : `This counts as a Club investment. ${money(p.freeAt + goal - after.passive)}/month left to reach the income goal.`}
             {cash < after.expenses && ' You would have less than one month of expenses in cash.'}
           </p>
         </>
@@ -330,7 +360,7 @@ export function Offer({
       <small>
         {shortfall
           ? 'Nothing is borrowed or bought automatically.'
-          : 'Buying ends your turn. Income starts at the next payday.'}
+          : 'Confirming completes this decision. Income is never paid retroactively.'}
       </small>
     </Review>
   )
@@ -356,9 +386,8 @@ export function HoldingReview({
   sell?: () => void
 }) {
   const a = player.assets[index]
-  const f = finances(player)
-  const trade = sell ? salePreview(game, index) : null
-  const buyer = sell ? saleBuyer(game, index) : undefined
+  const trade = sell && canSell(game, index) ? salePreview(game, index) : null
+  const buyer = trade?.premium ? saleBuyer(game, index) : undefined
   return (
     <Review
       title={a.name}
@@ -383,30 +412,17 @@ export function HoldingReview({
     >
       {trade && (
         <>
-          {trade.returning ? (
-            <p className="note">
-              Without this income, investments no longer cover your bills. Selling ends your turn
-              and returns you to the Rat Race. Salary and salary tax restart.
-            </p>
-          ) : trade.lastVenture && player.freeAt !== null ? (
-            <p className="note">
-              This is your last Club investment. Selling resets your two payouts toward the dream.
-            </p>
-          ) : player.freeAt === null &&
-            player.coveredPaydays > 0 &&
-            trade.after.income < trade.after.expenses ? (
-            <p className="note">You would lose your streak of covered paydays.</p>
-          ) : null}
-          <h3>{buyer?.name ?? 'Today’s offer'}</h3>
-          {buyer && <p>{buyer.motive}</p>}
+          <h3>{buyer?.name ?? (a.special === 'deposit' ? 'Redeem deposit' : 'Emergency sale')}</h3>
           <p>
             {trade.premium
               ? `This buyer offers ${trade.premium}% above today’s market price. The offer ends with this turn.`
-              : 'Sell at today’s market price, or wait for a buyer to offer more. Prices can also fall.'}
+              : a.special === 'deposit'
+                ? 'The bank returns the full deposit. Interest stops.'
+                : `You recover ${rescueRate}% of the original cash invested. The lender takes over any attached loan.`}
           </p>
           <div className="math">
             <Line label="Full sale price">{money(trade.offer)}</Line>
-            {!!a.mortgage && <Line label="Pay off mortgage">{money(-a.mortgage)}</Line>}
+            {!!a.mortgage && <Line label="Pay off attached loan">{money(-a.mortgage)}</Line>}
             {!!trade.fee && (
               <Line label={`Closing costs (${propertyFee}%)`}>{money(-trade.fee)}</Line>
             )}
@@ -418,8 +434,11 @@ export function HoldingReview({
             {money(a.price)}
           </Line>
           <SaleResult profit={trade.profit} />
-          <Line label="Monthly income you give up">{money(-net(a))}</Line>
-          <details>
+          {trade.proceeds < 0 && trade.cash < 0 && (
+            <p className="note">You need {money(-trade.cash)} more cash to close.</p>
+          )}
+          <InvestmentImpact player={player} cash={trade.cash} after={trade.after} />
+          {!!trade.premium && <details>
             <summary>Where did the sale price come from?</summary>
             <p>
               The market index was {a.boughtAt ?? 100} when you bought and is {game.market} now. It
@@ -429,25 +448,18 @@ export function HoldingReview({
             <Line label={`${money(a.price + a.mortgage)} × ${game.market} ÷ ${a.boughtAt ?? 100}`}>
               {money(trade.marketValue)}
             </Line>
-            {!!trade.premium && (
-              <Line label={`Buyer adds ${trade.premium}%`}>
-                {money(trade.offer - trade.marketValue)}
-              </Line>
-            )}
+            <Line label={`Buyer adds ${trade.premium}%`}>
+              {money(trade.offer - trade.marketValue)}
+            </Line>
             <p>
               Gain or loss compares the cash from this sale with the cash you originally paid. It
-              excludes past income and interest.
+              excludes past income, interest and any one-time referral fee.
             </p>
-          </details>
-          {trade.proceeds < 0 && trade.cash < 0 && (
-            <p className="note">You need {money(-trade.cash)} more cash to close.</p>
-          )}
-          <Change label="Cash" before={player.cash} after={trade.cash} />
-          <Change label="Monthly cashflow" before={f.flow} after={trade.after.flow} />
-          <Change label="Net worth" before={f.worth} after={trade.after.worth} />
+          </details>}
           <EntryPreview entries={trade.entries} />
         </>
       )}
+      {a.security !== undefined && <Line label="Value at last quote">{money(game.quotes[a.security].price * a.units!)}</Line>}
       <Investment asset={a} />
     </Review>
   )
@@ -466,52 +478,50 @@ export function MoneyGuide({ player }: { player: Player }) {
       }
     >
       <Worksheet player={player} guide />
-      <h3>Could you live without a salary?</h3>
-      <Line label="Investment income">{money(f.income)}</Line>
-      <Line label="All expenses, including interest">{money(-f.expenses)}</Line>
-      <p className="note">
-        {f.passive >= f.base
-          ? `You cover all expenses with ${money(f.passive - f.base)} to spare.`
-          : `You still need ${money(f.base - f.passive)} per month.`}{' '}
-        This compares investment income alone with all your expenses. Your salary does not count
-        toward freedom.
-      </p>
       {player.freeAt === null ? (
-        <p>
-          Cover your expenses for two paydays in a row ({player.coveredPaydays ?? 0}/2 so far).
-          Finish a turn with {money(milestones(player).reserve)} in cash: one month of expenses
-          {player.credit > 0 ? ` plus ${money(player.credit)} to offset bank credit` : ''}. Borrowed
-          cash cannot fill your reserve. Salary and its tax stop in the Harbor Club.
-        </p>
+        <>
+          <h3>Could you live without a salary?</h3>
+          <Line label="Passive income">{money(f.income)}</Line>
+          <Line label="All expenses, including interest">{money(-f.expenses)}</Line>
+          <p className="note">
+            {f.income > f.expenses
+              ? `Investments cover all expenses with ${money(f.income - f.expenses)} to spare.`
+              : `Earn another ${money(f.expenses - f.income + 1)} per month to get ahead of expenses.`}
+          </p>
+          <p>Passive income is rent, interest, dividends and business payouts. Your salary, savings, borrowed money and sale profits do not count. Once it exceeds expenses, check the Club invitation before rolling.</p>
+          <p>Pay down a loan to reduce interest or invest for more income. Compare what you would keep after interest, not just what an investment pays.</p>
+        </>
       ) : (
-        <p>
-          The Harbor Club tracks net passive income: {money(f.income)} minus{' '}
-          {money(service(f.mortgages))} mortgage interest = {money(f.passive)}. Your goal is{' '}
-          {money(player.freeAt)} at entry plus {money(goal)}. Or keep a Club investment for two
-          payouts and fund your dream with {money(milestones(player).reserve)} left over. Selling
-          below income coverage returns you to the Rat Race.
-        </p>
+        <>
+          <h3>What counts towards the goal?</h3>
+          <Line label="Trust payout on entry">{money(player.freeAt)}</Line>
+          <Line label="Added monthly income">{money(f.flow - player.freeAt)}</Line>
+          <p>Each port pays the trust payout plus all Club project income. Add {money(goal)} per month from projects or land at your dream port and fund it to win. Access fees are cash only.</p>
+        </>
       )}
     </Review>
   )
 }
 
-export function Receipt({ game, showChange }: { game: Game; showChange?: () => void }) {
+export function Receipt({ game, seat, showChange }: { game: Game; seat: number; showChange?: () => void }) {
   const r = game.receipt
-  const player = game.players[game.active]
+  const player = game.players[game.roller]
   const space = currentSpace(player)
   if (!r) return <p>{game.news}</p>
   const delta = r.closing - r.opening
+  const other = game.roller !== seat
+  const pay = r.paydays * r.flow + (r.extra ?? 0)
+  const settlement = delta - pay + (r.loss ?? 0) - (r.event?.delta ?? 0)
   return (
     <article className="postcard" aria-label="Landing story">
       <div className="scene">
         <img src={`/${game.story?.scene ?? 'pier'}.webp`} alt="" />
         <div className="roll-heading">
           <b>
-            Rolled {game.roll} · {space}
+            {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {space}
           </b>
           <strong>
-            {delta ? `${delta > 0 ? '+' : ''}${money(delta)} cash` : 'Cash unchanged'}
+            {other ? `Turn ${game.turn}` : delta ? `${delta > 0 ? '+' : ''}${money(delta)} cash` : 'Cash unchanged'}
           </strong>
         </div>
       </div>
@@ -519,13 +529,8 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
         <h3>{game.story?.title ?? space}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
         <p>{game.story?.text ?? game.news}</p>
-        {space === 'Family' && (
-          <strong>
-            {r.childAdded
-              ? `Childcare +${money(childCost)}/month from next payday.`
-              : 'No extra costs this time.'}
-          </strong>
-        )}
+        {space === 'Family' && !r.childAdded && <strong>No extra costs this time.</strong>}
+        {r.updates.map((text, i) => <strong key={i}>{text}</strong>)}
       </div>
       <Review
         title={game.story?.title ?? `${space} · Turn ${game.turn}`}
@@ -533,24 +538,19 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
         className="receipt"
         trigger={
           <>
-            {!!r.paydays && (r.event || r.bonus > 0 || r.loss !== undefined) && (
+            {!!r.paydays && !other && (
               <span className="receipt-line">
                 {r.paydays === 1 ? 'Payday' : `${r.paydays} paydays`}
-                <b>{money(r.paydays * r.flow)}</b>
+                <b>{money(pay)}</b>
               </span>
             )}
-            {!!r.bonus && (
-              <span className="receipt-line">
-                Workshop bonus<b>+{money(r.bonus)}</b>
-              </span>
-            )}
-            {r.loss !== undefined && (
+            {!other && r.loss !== undefined && (
               <span className="receipt-line">
                 {r.loss ? 'Income lost this payday' : 'Risk passed without loss'}
                 <b>{money(-r.loss || 0)}</b>
               </span>
             )}
-            {r.event && (
+            {!other && r.event && (
               <span className="receipt-line">
                 One time · {r.event.name}
                 <b>
@@ -561,17 +561,17 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
             )}
             <small>
               <ReceiptText size={16} />
-              {delta || r.event || r.childAdded || r.paydays ? 'See what changed' : 'Roll details'}
+              {other ? `${player.name}’s roll details` : delta || r.event || r.childAdded || r.paydays ? 'See what changed' : 'Roll details'}
               <ChevronRight size={16} />
             </small>
           </>
         }
       >
         <p>
-          You rolled {game.roll} and landed on {space}.{' '}
+          {other ? player.name : 'You'} rolled {game.dice.join(' + ')} and landed on {space}.{' '}
           {r.paydays
-            ? `You get paid every ${track(player).interval} spaces, before the landing event.`
-            : 'You did not cross a payday.'}
+            ? 'Paydays settle before the landing event.'
+            : 'No payday was crossed.'}
         </p>
         <div className="math">
           <Line label="Cash before roll">{money(r.opening)}</Line>
@@ -580,19 +580,14 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
               {money(r.paydays * r.flow)}
             </Line>
           )}
-          {!!r.bonus && <Line label="Workshop bonus">{money(r.bonus)}</Line>}
+          {!!r.extra && <Line label="Income from projects just opened">{money(r.extra)}</Line>}
+          {!!settlement && <Line label="Market settlements">{money(settlement)}</Line>}
           {r.loss !== undefined && <Line label="One-time income loss">{money(-r.loss || 0)}</Line>}
           {r.event && <Line label={r.event.name}>{money(r.event.delta)}</Line>}
           <Line label="Cash just after roll">{money(r.closing)}</Line>
         </div>
-        {r.event && (
-          <p>
-            {space === 'Contract' &&
-              'The contract pays $1,500 plus $500 per investment type you owned when you landed. '}
-            This {r.event.delta < 0 ? 'bill' : 'payment'} happens once. It changes cash and net
-            worth, not your regular monthly income.
-          </p>
-        )}
+        {r.event && <p>The cash payment happens once. Check the statement for changes to regular income or bills.</p>}
+        {r.updates.map((text, i) => <p key={i}>{text}</p>)}
         {r.loss !== undefined && (
           <p>
             Last time you took a risk.{' '}
@@ -605,7 +600,7 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
         {space === 'Family' && (
           <p>
             {r.childAdded
-              ? `A new child adds ${money(childCost)} per month. Your next regular payday falls from ${money(r.flow)} to ${money(r.flow - childCost)}, before other decisions.`
+              ? `Each child adds ${money(jobs[player.job].child)} to monthly expenses, up to three children.`
               : 'You already have three children. No additional expense applies.'}
           </p>
         )}
@@ -623,14 +618,13 @@ export function Receipt({ game, showChange }: { game: Game; showChange?: () => v
         )}
         {space === 'Community' && (
           <p>
-            A $600 sponsorship pays $500 on each of your next two paydays. That is $400 more than
-            you spend if you collect both bonuses.
+            A donation pays for a choice of dice. It does not increase passive income.
           </p>
         )}
         {!!game.offers.length && (
           <p>
-            Open any offer to compare cash needed, debt and income. Buy one or end the turn to keep
-            your cash. No deal pays retroactively.
+            Open the offer to compare cash needed, debt and income. The investment starts paying
+            only after purchase.
           </p>
         )}
         <small>This receipt excludes any transactions made after rolling.</small>

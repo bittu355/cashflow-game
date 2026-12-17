@@ -3,7 +3,7 @@ import type { Holding } from './listings.ts'
 export type Scene = 'pier' | 'village' | 'market' | 'storm' | 'sunset' | 'club' | 'shipyard'
 export type Story = { title: string; text: string; scene: Scene }
 
-function tale(scene: Scene, title: string, text: string): Story {
+export function tale(scene: Scene, title: string, text: string): Story {
   return { scene, title, text }
 }
 
@@ -86,17 +86,50 @@ export const life = [
   ),
 ]
 
+export const spending = [
+  { ...tale('market', 'The last two seats', 'The cashier remembers you promised to take your family to the festival. The tickets are non-refundable.'), cost: 260, perChild: 95 },
+  { ...tale('village', 'The kitchen is already in the van', 'The shop delivers new cupboards before the old ones come down. The installer offers to put the bill on store credit.'), cost: 2800, debt: 'store' },
+  { ...tale('sunset', 'An extra weekend', 'You changed your return date for the regatta. The hotel adds two more nights and an extra bed for each child.'), cost: 450, perChild: 120 },
+  { ...tale('pier', 'A boat with your name on it', 'The dealer has painted your name on the hull. Pay the balance or finance it and add a monthly bill.'), cost: 5800, debt: 'consumer' },
+  { ...tale('market', 'The home cinema', 'The screen fits perfectly between the windows. Your credit card has room for it, but will next month’s budget?'), cost: 1850, debt: 'card' },
+  { ...tale('village', 'Growing out of everything', 'The city pool opens for summer. Passes, goggles and new shoes go in the basket.'), cost: 120, perChild: 180 },
+  { ...tale('pier', 'Two wheels for the commute', 'You test a folding bike and take it straight onto the ferry. The shop offers a payment plan.'), cost: 1600, debt: 'store' },
+  { ...tale('storm', 'No room on the last flight', 'The overnight train is full. You book a cabin on the mail boat and charge the last-minute fare.'), cost: 970, debt: 'card' },
+  { ...tale('sunset', 'One beautiful evening', 'A birthday meal on the roof terrace turns into dinner for the entire family. The waiter brings one bill.'), cost: 340, perChild: 65 },
+  { ...tale('village', 'Moving up a floor', 'The apartment upstairs has a view of the bay. You order windows that open all the way.'), cost: 3600, debt: 'consumer' },
+  { ...tale('market', 'A new school term', 'The bookshop has set aside your stationery and a uniform for each child.'), cost: 80, perChild: 330 },
+  { ...tale('pier', 'A camera for the crossing', 'Your new camera arrives with the lens you tried at the ferry terminal. The balance is due now.'), cost: 2400, debt: 'card' },
+] as const
+
+export const layoffs = [
+  tale('storm', 'The last shift', 'Floodwater reaches the office. Your team is sent home unpaid while the building dries. The bank still expects its interest.'),
+  tale('pier', 'A name missing from the rota', 'The winter timetable arrives without your shifts. An old colleague offers a place on the next training course.'),
+  tale('market', 'A department closes', 'The company merges two teams and cuts yours. Rent and dividends still come in while you look for a new job.'),
+]
+export const choices = [
+  tale('pier', 'The early boat', 'Nell leaves at sunrise. She has time to introduce you to one seller before she boards. Which part of town will you visit?'),
+  tale('market', 'Two sealed envelopes', 'The auctioneer puts two catalogues on the counter. Pick your budget first. You can always say no after you see the numbers.'),
+  tale('village', 'Word on the street', 'Your neighbour has a lead at the local shop and another at the docks. You can make just one appointment today.'),
+  tale('sunset', 'A meeting at dusk', 'The owners are taking their last appointments. Walk down to the waterfront or visit a smaller business nearby.'),
+]
+export const exchangeStories = [
+  tale('market', 'The opening bell', 'The price board flips above the fish market. Everyone in the city can buy or sell at these prices before the bell closes.'),
+  tale('pier', 'News from the mainland', 'The ferry brings fresh orders and a new set of prices. A neighbour who held on through the last dip is ready to trade.'),
+  tale('sunset', 'Late trading', 'The night desk takes one order per investor. A quick sale could pay off a loan, but it may cost you a dividend.'),
+  tale('shipyard', 'Who won the contract?', 'A shipbuilder wins a tender and the price board lights up. Is it time to buy or take a profit?'),
+]
+
 // Decks are drawn by the engine, never by a component rendering a room snapshot.
 export const payday = [
   tale(
     'pier',
     'First ferry, fresh pay',
-    'The crew is still tying up when your bank pings. Bills have cleared. Two new listings are pinned to the ticket booth.',
+    'The crew is still tying up when your bank pings. Bills have cleared. What can you keep for the next opportunity?',
   ),
   tale(
     'market',
     'The Friday envelope',
-    'At the end of the shift you open your pay slip. The market manager slides two listings across the counter.',
+    'At the end of the shift you open your pay slip. After paying the bills, is there enough left to pay down a debt?',
   ),
   tale(
     'village',
@@ -106,12 +139,12 @@ export const payday = [
   tale(
     'sunset',
     'One last stop',
-    'The bank closes in five minutes. Your pay is in, and a broker catches you on the steps with two offers.',
+    'The bank closes in five minutes. A teller catches you on the steps with your monthly statement.',
   ),
   tale(
     'pier',
     'A seat by the window',
-    'Over breakfast you check what is left after bills. Across the table, a friend opens the business pages at two circled ads.',
+    'Over breakfast you check what is left after bills. Across the table, a friend asks what you would do without a salary.',
   ),
 ]
 
@@ -119,17 +152,17 @@ export const community = [
   tale(
     'market',
     'The empty classroom',
-    'The night school has eager students and no equipment. Buy the supplies and the school will pay you to teach two sessions.',
+    'The night school needs supplies. Help stock the classroom and the school will share its fast ferry pass with you.',
   ),
   tale(
     'pier',
     'A knot worth knowing',
-    'Mira wants to teach dock work to new arrivals. Cover the room and ropes now, then collect two teaching fees.',
+    'Mira wants to teach dock work to new arrivals. Cover the room and ropes in exchange for a fast ferry pass.',
   ),
   tale(
     'village',
     'Lights in the library',
-    'The library has space for a weekend money workshop. The city will pay for two lessons if you cover the setup.',
+    'The library has space for a weekend money workshop. Sponsors can use the express boat to cross the bay.',
   ),
 ]
 
@@ -156,63 +189,11 @@ export const family = [
   ),
 ]
 
-export const openHouses = [
-  tale(
-    'village',
-    'Two keys on a ring',
-    'Nell, the local agent, is walking the bay with two keys and no appointments left tomorrow. You can make one offer today.',
-  ),
-  tale(
-    'market',
-    'The Monday auction',
-    'A retiring landlord is splitting up a small portfolio. Both lots are still available when the auctioneer calls your number.',
-  ),
-  tale(
-    'sunset',
-    'The ferry is leaving',
-    'The owners are moving inland. Their agent will take one more signed offer before the evening crossing.',
-  ),
-]
-
-export const payout = [
-  tale(
-    'club',
-    'The lights stay on',
-    'For once there is no employer on the statement. Your investments are paying the bills. Two proposals await your signature.',
-  ),
-  tale(
-    'shipyard',
-    'Midnight settlement',
-    'The last ship clears the lock. Your accountant closes the month and lays out two bids for the next one.',
-  ),
-  tale(
-    'club',
-    'A table by the beacon',
-    'The partners settle their accounts under the lighthouse beam. You have a seat at the table and two projects to consider.',
-  ),
-]
-
-export const contracts = [
-  tale(
-    'shipyard',
-    'An extra sailing',
-    'A busy cruise line needs help moving supplies across the bay. Each type of investment you own brings a different contact to the job.',
-  ),
-  tale(
-    'club',
-    'The founders’ dinner',
-    'The Club asks you to coordinate its annual dinner. More kinds of investments mean more suppliers you can introduce.',
-  ),
-  tale(
-    'sunset',
-    'A film crew arrives',
-    'A director has one evening to film on the waterfront. The more industries you can introduce, the larger your location fee.',
-  ),
-  tale(
-    'shipyard',
-    'A week of shore leave',
-    'A crew of engineers needs local partners. The port pays you for connecting them to different parts of the city.',
-  ),
+export const ports = [
+  tale('club', 'Beacon Point', 'At the foot of the lighthouse two crews wait for funding. One will put to sea, the other will bring the old light back.'),
+  tale('sunset', 'Reef Gardens', 'Through the open rehearsal room windows you can hear the reef breaking. The council is ready to back a dream tonight.'),
+  tale('village', 'School Hill', 'Students trace a winding path from the college to the ridge. A gift here can open a classroom or a quiet retreat.'),
+  tale('pier', 'River Steps', 'A projector hums beside a stack of saplings. A film festival and a new riverbank both need a sponsor.'),
 ]
 
 export const disruption = {
@@ -256,6 +237,18 @@ export const disruption = {
 
 // Each listing has a reason for coming to market. The featured offer is named on the same card.
 export const leads: Record<string, Story> = {
+  'Lighthouse deposit': tale('pier', 'Savings by the sea', 'A local bank needs stable deposits for the season. It offers fixed interest and promises to repay your deposit on request.'),
+  'Oyster nursery': tale('village', 'One tray of oysters', 'An island grower needs two paydays to prove the new beds are safe. If the trial fails there is nothing to sell.'),
+  'Salt marsh plot': tale('sunset', 'A line on a map', 'A surveyor marks a possible path across the marsh. No building is allowed yet. Can you wait for a buyer?'),
+  'Boardwalk arcade': tale('pier', 'Coins on the counter', 'A retiring operator will finance the machines if you take the keys before the summer crowds arrive.'),
+  'Tidepool maps': tale('market', 'A guide in your pocket', 'A guide wants to turn her pencil maps into an app. A ferry company will test it over the next two paydays.'),
+  'Slipway workshop': tale('storm', 'A roof with a hole', 'The landlord is selling cheap. There is no rent until repairs finish in two paydays, but the mortgage starts now.'),
+  'Tea bar share': tale('market', 'An extra seat at tea', 'A family wants a quiet partner to pay for a bigger counter. They reserve the right to buy you out.'),
+  'Cedar apartments': tale('village', 'Eight front doors', 'The owner has a week to move abroad. Eight families want to stay, and the lender will keep the loan in place.'),
+  'North pier land': tale('shipyard', 'The fenced yard', 'A railway spur may turn an empty yard into a depot. Until the planners decide, it earns nothing.'),
+  'Ice plant stake': tale('shipyard', 'The fourth partner', 'Fishing crews are buying the old ice plant together. The founding partners may buy your stake back later.'),
+  'Dockyard rentals': tale('shipyard', 'A block by the dry dock', 'Twelve apartments go on sale as a single lot. The rent roll looks generous, but one roof covers every unit.'),
+  'Laundry network': tale('market', 'Closing time at the laundry', 'Four self-service laundries are being sold together. The seller will finance the machines.'),
   'Pier lockers': tale(
     'pier',
     'A queue of suitcases',
@@ -409,7 +402,7 @@ export const leads: Record<string, Story> = {
   'Freight terminal': tale(
     'shipyard',
     'A bid for the east pier',
-    'The city is selling the terminal used by its biggest freight carriers. A lease is signed, but the debt is just as real.',
+    'The city is selling the terminal used by its biggest freight carriers. A tenant has signed, but you must pay for the whole site in cash.',
   ),
   'Estuary rail fund': tale(
     'club',
@@ -420,6 +413,26 @@ export const leads: Record<string, Story> = {
 
 type Buyer = { name: string; motive: string; closing: string }
 export const owners: Record<string, Buyer> = {
+  'Salt marsh plot': {
+    name: 'The nature trust', motive: 'A bird sanctuary needs your strip of marsh before nesting season.',
+    closing: 'A ranger takes down the fence. The first birds return before dusk.',
+  },
+  'North pier land': {
+    name: 'North Rail', motive: 'The freight line needs a new depot, and the board has approved a site purchase.',
+    closing: 'A train whistle sounds as the surveyors put the first stakes in the ground.',
+  },
+  'Cedar apartments': {
+    name: 'Cedar residents', motive: 'Eight families have pooled their savings to buy the block they live in.',
+    closing: 'Each family carries a new key home from the meeting.',
+  },
+  'Dockyard rentals': {
+    name: 'The dockworkers’ union', motive: 'The union wants twelve homes close enough for the dawn shift.',
+    closing: 'Workers meet in the courtyard to plan the first round of repairs.',
+  },
+  'Slipway workshop': {
+    name: 'Dara, a boatbuilder', motive: 'Dara needs a riverside workshop in time to build the next racing skiff.',
+    closing: 'By morning the white outline of a boat is chalked on the floor.',
+  },
   'Garden flat': {
     name: 'Rae, the tenant',
     motive:

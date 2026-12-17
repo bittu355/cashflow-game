@@ -1,9 +1,10 @@
 # Capital Bay
 
 An original turn-based financial strategy game for web, Android and iOS.
-Choose a career and a dream, balance interest payments against investment
-returns and reach financial freedom. All prices and interest rates are
-fictional game mechanics, not investment advice.
+Choose a dream, take on a household budget and build enough investment
+income to live without your salary. Then race to fund your dream or build
+a business network in the Harbor Club. All prices and rates are fictional
+game mechanics, not investment advice.
 
 ## Run
 
@@ -24,74 +25,119 @@ seat are saved separately per browser profile. Select Resume or Rejoin
 after refreshing. Starting a replacement asks for confirmation. Clearing
 site data loses the local game and online seat. The web build precaches
 the app after the first successful visit; the native build bundles the
-assets instead. Previous Firebase saves are not imported. To compare
-editions, use different ports and `ROOM_DB` paths and start fresh games.
-Older games can contain different prices, payout rates and board positions.
+assets instead. Bay Exchange uses separate save keys and an `exchange_rooms`
+table. It leaves Harbor Stories saves and rooms alone. Start a new game
+rather than importing a turn from an older edition.
 
 ## How to play
 
-Play solo, race Marina (a rule-based opponent), pass a device between two
-to four people, or share an eight-character private room code. Each player
-chooses one of 12 professions and one of eight dreams.
+Play solo or with up to six players, including bots. Pass a device around,
+share an eight-character private room code or find an open room. Rooms are
+private unless the host chooses to list them. The host can fill empty seats
+with bots before starting.
+
+Choose one of eight dreams. Each player gets a profession card from a
+pool of 17, with their own salary, bills, loans and childcare costs. For
+solo practice, pick a profession under **Game options**. Starting cash is
+one net payday plus savings. In multiplayer, the highest opening roll
+starts, with a random tie-break.
 
 Tap a space to learn about it. Tap the die or **Roll dice** to move. An
 illustrated story appears with the result and choices. **Roll details**
 or **See what changed** opens the receipt. It records the original roll,
-not later trades. Paydays settle before the landing event, even when a
-roll crosses two paydays. Check **History** to revisit a story.
+not later trades. All paydays settle before the landing event. Check
+**History** for recent stories and a chart of net worth or monthly cashflow.
 
 ### Rat Race
 
-- The daytime board has 20 spaces. Every five steps you collect salary
-  and investment income minus expenses. Deal and Payday offer two of 20
-  investments. Open either to review its full price, debt, monthly income,
-  downside and potential resale proceeds. Buying ends the turn. Looking,
-  borrowing and paying off a loan do not.
-- Life brings one-time bills or windfalls. Family adds $240 per month per
-  child, up to three. A $600 Community workshop adds $500 to each of the
-  next two paydays. A negative cash balance blocks rolling. Raise cash by
-  selling or borrowing; after liquidation, restructuring clears negative
-  cash and bank credit but costs a turn and any remaining bonuses.
-- **Escape:** investment income alone must cover all expenses, including
-  mortgage interest, for two consecutive paydays. Salary, workshop bonuses
-  and sales do not count. Losing coverage resets the streak. Finish a turn
-  with at least one month of expenses in cash **plus outstanding bank
-  credit** so a new loan cannot fill the reserve.
+- **Payday:** roll one die around 20 spaces. Collect income minus expenses
+  at each of three paydays, whether you pass or land on it. On Community,
+  give one twelfth of monthly income, rounded up, to choose one or two dice
+  for each of your next two rolls.
+- **Deal:** pick small or big before seeing the offer. The decks have 14
+  listings each. Small deals need up to $4,200 or open the exchange; big
+  deals need up to $16,200. Some prices vary by 20% without a change in
+  income. Check the down payment, attached debt and monthly return. Looking
+  or visiting the bank does not commit you to buying.
+- **Offer to another player:** pass an eligible deal to one city player
+  for a fee of $0 to $5,000. They can buy, decline or propose a lower fee
+  they can afford. Acceptance completes both payments at once. A refusal
+  closes the deal without payment.
+- **Household:** Life brings bills or windfalls. Spending costs cash once;
+  some bills can go on credit instead. Family adds monthly childcare for
+  up to three children. A layoff pauses salary and tax, charges the month's
+  shortfall, cancels your pass and costs two turns. Retrain for $850 to
+  save one turn. You can still respond to shared opportunities.
+- **Escape:** passive income must be **higher than** monthly expenses,
+  including interest. Salary, sale gains and loans do not count. With
+  non-negative cash, join before rolling or keep playing in the city.
+  A layoff, debt recovery or an unsettled contract delays entry. There is
+  no longer a two-payday streak or a separate cash reserve requirement.
 
-### Risks and sales on both boards
+### Markets and sales
+
+- **Exchange:** each city player gets one order or a pass at the same
+  quotes. Responding to someone else's roll does not use your next turn.
+  Trade whole units of two stocks, an index fund or gold. Sell part of a
+  position, oldest purchases first. A split doubles units and halves price
+  and dividend. A consolidation reverses this and pays odd half units in
+  cash per purchase.
+- **Buyer:** owners of the named property or business respond in turn.
+  Negotiate once: the buyer adds eight percentage points to the premium
+  or leaves, with equal odds. You still choose whether to sell. No buyer
+  means no ordinary sale. Deposits redeem at face value.
+- **Market:** watch for offers, exchange openings, planning approvals,
+  repairs, storm damage, partnership buyouts and early startup openings.
+  The shared resale index changes every four rounds. Apply it to the
+  full price since purchase, add the buyer premium, then subtract 2%
+  closing costs on property and pay off attached debt. Compare the cash
+  left with the original cash invested to see the gain or loss.
+- **Market Lab** is optional. It adds a starter investment, property swaps
+  and one-opening Call, Put, Straddle and Short contracts. A contract
+  replaces your order and settles at the next opening before any split.
+  The ticket shows the amount at risk and example outcomes.
+
+### Risk and recovery
 
 - **Risk** targets a type of investment you own. Pay for protection now or
   take a 50% chance of losing half that category's gross income on the next
-  payday only. Interest remains due. With no investments you get a household
-  bill instead. **What if income falls?** on an investment is a separate,
-  consequence-free calculator.
-- **Buyer** favours properties. **Market** can bring a bid on any investment.
-  If there is no eligible investment, tour two properties for sale. A bid
-  applies to one specific purchase until the turn ends. Counter once: the
-  buyer either adds eight percentage points to the premium or walks away,
-  with equal odds. A counteroffer never commits you to selling.
-- **Finances** lets you review a sale on your turn even without a bid.
-  The shared market index updates every four rounds. The full purchase
-  price moves in proportion to the change since purchase. Apply any buyer
-  premium, subtract 2% closing costs for property and pay off the mortgage.
-  Cash received is not profit: compare it with the original cash invested.
+  payday only. Interest remains due. Without an eligible payout you get a
+  household bill instead. **What if income falls?** on an investment is a
+  separate, consequence-free calculator.
+- **Bank:** borrow or repay in $500 steps. Bank credit costs 8% each
+  payday. Repay other personal debts in full. Interest never pays down
+  principal. Selling an investment clears its attached loan, not any
+  separate credit used to fund the down payment.
+- **Cash shortfall:** resolve negative cash before continuing. Consider
+  a port shift, credit or a sale in Finances. A shift pays once and costs
+  your next turn. An emergency sale recovers 60% of the original cash
+  outlay unless a buyer pays more. Deposits still return their full value.
+- **Debt recovery:** with no investments left and cash still negative,
+  clear bank credit and halve card, store, consumer and vehicle debt. Work
+  two missed turns for a cash buffer. Credit and Club entry stay closed
+  for two paydays. A repeat plan that still leaves non-positive cashflow
+  retires the player.
 
 ### Harbor Club
 
-The new circuit has 16 spaces around a night harbour. Each player changes
-boards independently. Salary and salary tax stop, new bank credit closes
-and investments pay every four spaces. Other debts still cost interest.
+Players switch independently to a 20-space night circuit. Entry is
+permanent. The trust takes over your city accounts and locks in a payout
+of eight times investment income after investment loan and bank credit
+interest. Keep your cash. Salary, household bills, city trades and new
+borrowing stop. Collect once on entry, then collect the trust payout plus
+project income at each of four ports you pass or land on.
 
-- Venture and Payout pair a business with a development or fund. The 12
-  Club investments require $8,500 to $38,000 in cash. Contract pays $1,500
-  once plus $500 for each type you own: property, business and shares.
-- **Fund a dream:** own a Club investment through two payouts, then pay for
-  your dream with the reserve intact. Selling your last Club investment
-  resets the payout count.
-- **Or grow income:** increase monthly investment income after mortgage
-  interest by $5,000 over your entry amount. The first player to meet
-  either win condition wins. A sale that breaks ongoing coverage ends your
-  turn, brings back your salary and tax and returns you to the Rat Race.
+- **Businesses:** roll two dice. The 12 sites cost $32,000 to $138,000.
+  Two require a permit roll: 1 or 2 loses the entire outlay. Flags mark
+  ownership. Land on your own site to expand or pay a rival up to $6,500
+  on theirs. Audit, Lawsuit and Divorce take 25%, 50% and 75% of cash
+  respectively, not the businesses.
+- **Dreams:** land at the starred port and pay for your chosen dream to
+  win. A $28,000 Community donation buys a permanent choice of one to
+  three dice. Alternatively, sponsor a different dream at its port for
+  $45,000 to get that pass and raise the cost of that dream by $45,000.
+- **Income:** the first player to add $36,000 per month from Club projects
+  also wins immediately. The trust payout and access fees do not count.
 
 ### Follow the money
 
@@ -99,22 +145,27 @@ and investments pay every four spaces. Other debts still cost interest.
 and today's **Assets** and **Liabilities**. On phones, tap **Details** for
 individual amounts and arithmetic. Gold marks the most recent financial
 change, not every action this turn. Use **Highlights** to hide it.
-Duplicate investments share a statement row but can be sold separately.
+Duplicate investments share a statement row. The Club statement includes
+the assets and debts in trust, with the old city accounts available to
+expand. They are not counted twice.
 See [game mechanics vs. real life](REALISM.md) for worked examples and limits.
 
 ## Architecture and hosting
 
 React and TypeScript render the board. `src/game.ts` is the shared rules
-engine. `src/landing.ts` selects the route and draws from `src/tales.ts`
-and `src/listings.ts`. Each player has a short history to reduce repeats.
+engine. `src/economy.ts` calculates the statements and credit limits.
+`src/exchange.ts` handles trades and settlements. `src/landing.ts` selects
+the route and draws from `src/tales.ts` and `src/listings.ts`. Deal decks
+are shared and drawn without replacement until exhausted.
 The chosen story, receipt and any negotiation travel with the turn so
 refreshing or joining from another device does not redraw the result.
 Local games run entirely on the device. The online client sends
 commands, never replacement state. `server/rooms.ts` owns random rolls,
 seat and turn checks, the host start rule and versioned SQLite writes.
 Room updates are polled every 1.8 seconds while visible. A seated opponent
-can skip a turn after three minutes of inactivity. The last 100 actions
-are a player-facing feed, not an immutable accounting ledger.
+can skip the current decision after three minutes of inactivity. Other
+responders keep their opportunity. Bots use `src/bot.ts` on the device
+or server. The last 100 activity entries are a feed, not a full journal.
 
 Deploy the built app and Node API together behind HTTPS on **one instance**
 with a private persistent local disk. Install with `npm ci`, build with
@@ -130,6 +181,8 @@ or newer. Do not expose the Vite dev server as the production server.
 | `APP_ORIGIN` | Optional additional web origin for a separate frontend. Native localhost origins are included. |
 | `VITE_ROOM_ORIGIN` | Build-time HTTPS API origin without trailing slash. Required for native online play. Web defaults to same-origin. |
 
+`GET /api/open` lists up to 15 non-full, explicitly listed lobbies with
+activity in the past ten minutes. Started games are never listed.
 Room codes are invitations, not accounts. A random seat token stays on
 the device; only its hash is stored server-side. Do not log authorization
 headers. Games are inaccessible seven days after the last change, and
@@ -155,6 +208,11 @@ npx cap open android
 
 `npm run native` rebuilds `dist/` without a service worker and syncs both
 native projects. Run `npm run build` again for the web/PWA release.
+Run the App scheme on an iOS simulator and launch the Android debug APK
+on an emulator. Check the menu renders, start solo and roll once. A build
+alone will not detect lifecycle errors at launch. The iOS scene manifest
+loads the Capacitor bridge from the Main storyboard.
+
 Run `npm run art` to regenerate the poster, icons, launch art, seven story
 scenes and night board. `node postcards.mjs` regenerates just the new scenes
 and board.
@@ -184,17 +242,16 @@ change any previously deployed site or Firebase rules.
 
 `npm run balance` runs five seeded solo games for each profession and dream
 pair. It counts **rolls**, not clicks, minutes or turns shared across seats.
-All 480 games finished. The comparison uses the same starting seeds and
-each version's own bot; changing the decks changes the subsequent draws.
+All 680 games finished. The previous edition had 12 professions and 480
+games. These are separate runs with different rules, decks and bot
+strategies, not identical games replayed with one variable changed.
 
-| Milestone | Previous median (`18da215`) | New median | New 10th to 90th percentile |
+| Milestone | Harbor Stories median (`3acc8ed`) | Bay Exchange median | Bay Exchange 10th to 90th percentile |
 | --- | ---: | ---: | ---: |
-| First Rat Race escape | 15 | 30 | 23 to 41 |
-| Win | 21 | 43 | 36 to 52 |
+| First Rat Race escape | 30 | 42 | 29 to 61 |
+| Win | 43 | 52 | 40 to 71 |
 
-249 games ended with a dream and 231 with income growth. Profession medians
-range from 24 to 42 rolls to escape and 39 to 48 to finish. A physician
-typically spends longer in the Rat Race but starts the Club with more room
-to invest. These results measure one strategy, not competitive fairness
-or human play time. Next, compare first-time and experienced players in
-two- and four-player matches, especially time spent on the second board.
+148 games ended with a dream and 532 with income growth. Profession medians
+range from 37 to 61 rolls to escape and 47 to 68 to finish. These results
+measure one strategy, not competitive fairness or human play time. Check
+both win paths and first-player advantage with real groups of two and four.

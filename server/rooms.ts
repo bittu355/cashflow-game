@@ -3,14 +3,15 @@ import { DatabaseSync } from 'node:sqlite'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { createGame, moveSchema, play, profileSchema } from '../src/game.ts'
+import { botMove, createGame, moveSchema, play, profileSchema } from '../src/game.ts'
+import type { Random } from '../src/game.ts'
 import type { Snapshot } from '../src/room.ts'
 
 const member = { code: z.string().regex(/^[A-Z0-9]{8}$/), version: z.int() }
 const commands = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('create'), profile: profileSchema }),
+  z.object({ action: z.literal('create'), profile: profileSchema, listed: z.boolean().default(false), lab: z.boolean().default(false) }),
   z.object({ action: z.literal('join'), code: member.code, profile: profileSchema }),
-  z.object({ action: z.enum(['sync', 'start', 'skip']), ...member }),
+  z.object({ action: z.enum(['sync', 'start', 'skip']), ...member, bots: z.int().min(0).max(5).default(0) }),
   z.object({ action: z.literal('move'), ...member, move: moveSchema }),
 ])
 type Room = Omit<Snapshot, 'seat' | 'idle'> & { seats: string[]; updated: number }
@@ -18,15 +19,19 @@ const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const ttl = 7 * 86400000
 const idleAfter = 180000
 
-export function rooms(path: string, clock = Date.now) {
+export function rooms(path: string, clock = Date.now, rng: Random = (limit) => randomInt(limit)) {
   const db = new DatabaseSync(path)
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
-    CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL, version INTEGER, updated INTEGER);
-    CREATE INDEX IF NOT EXISTS freshness ON rooms(updated)`)
-  const read = db.prepare('SELECT state FROM rooms WHERE code=? AND updated>?')
-  const write = db.prepare('UPDATE rooms SET state=?, version=?, updated=? WHERE code=? AND version=?')
-  const insert = db.prepare('INSERT OR IGNORE INTO rooms VALUES(?,?,?,?)')
-  const prune = db.prepare('DELETE FROM rooms WHERE updated<=?')
+    CREATE TABLE IF NOT EXISTS exchange_rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL, version INTEGER, updated INTEGER);
+    CREATE INDEX IF NOT EXISTS exchange_freshness ON exchange_rooms(updated)`)
+  const read = db.prepare('SELECT state FROM exchange_rooms WHERE code=? AND updated>?')
+  const write = db.prepare('UPDATE exchange_rooms SET state=?, version=?, updated=? WHERE code=? AND version=?')
+  const insert = db.prepare('INSERT OR IGNORE INTO exchange_rooms VALUES(?,?,?,?)')
+  const prune = db.prepare('DELETE FROM exchange_rooms WHERE updated<=?')
+  const open = db.prepare(`SELECT code, json_array_length(state, '$.profiles') AS players,
+    json_extract(state, '$.lab') AS lab FROM exchange_rooms
+    WHERE updated>? AND json_extract(state, '$.listed')=1 AND json_extract(state, '$.game') IS NULL
+    AND json_array_length(state, '$.profiles')<6 ORDER BY updated DESC LIMIT 15`)
   const api = express.Router()
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -37,7 +42,7 @@ export function rooms(path: string, clock = Date.now) {
     ) {
       res.set('Access-Control-Allow-Origin', origin)
       res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-      res.set('Access-Control-Allow-Methods', 'POST')
+      res.set('Access-Control-Allow-Methods', 'GET, POST')
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204)
     next()
@@ -46,6 +51,9 @@ export function rooms(path: string, clock = Date.now) {
     rateLimit({ limit: 300, windowMs: 60000, message: { error: 'Slow down and try again shortly.' } }),
   )
   api.use(express.json({ limit: '4kb' }))
+  api.get('/open', (_req, res) => {
+    res.json(open.all(clock() - 10 * 60000).map((row) => ({ ...row, lab: !!row.lab })))
+  })
   api.post(
     '/room',
     rateLimit({
@@ -72,6 +80,8 @@ export function rooms(path: string, clock = Date.now) {
           code,
           version: 1,
           updated: now,
+          listed: cmd.listed,
+          lab: cmd.lab,
           profiles: [cmd.profile],
           seats: [hash(token)],
           game: null,
@@ -83,7 +93,7 @@ export function rooms(path: string, clock = Date.now) {
         if (!row) return fail(404, 'Room missing or expired.')
         room = JSON.parse(String(row.state))
         if (cmd.action === 'join') {
-          if (room.game || room.seats.length >= 4) return fail(409, 'Room full or already playing.')
+          if (room.game || room.seats.length >= 6) return fail(409, 'Room full or already playing.')
           if (room.profiles.some((p) => p.name.toLowerCase() === cmd.profile.name.toLowerCase()))
             return fail(409, 'Choose a different player name.')
           token = randomBytes(32).toString('hex')
@@ -96,9 +106,10 @@ export function rooms(path: string, clock = Date.now) {
           if (cmd.action !== 'sync' && cmd.version !== room.version)
             return fail(409, 'Board updated. Check the new turn.')
           if (cmd.action === 'start') {
-            if (seat !== 0 || room.game || room.seats.length < 2)
-              return fail(403, 'Only the host can start with 2-4 players.')
-            room.game = createGame(room.profiles)
+            const count = room.seats.length + cmd.bots
+            if (seat !== 0 || room.game || count < 2 || count > 6)
+              return fail(403, 'Only the host can start with 2-6 players.')
+            room.game = createGame(room.profiles.map((p) => ({ ...p, job: -1 })), cmd.bots, rng, room.lab)
           }
           if (cmd.action === 'move' || cmd.action === 'skip') {
             const game = room.game
@@ -106,11 +117,11 @@ export function rooms(path: string, clock = Date.now) {
             if (cmd.action === 'skip') {
               if (now - room.updated < idleAfter || game.active === seat)
                 return fail(403, 'Turn is still active.')
-              room.game = play(game, { type: 'timeout' }, (limit) => randomInt(limit))
+              room.game = play(game, { type: 'timeout' }, rng)
             } else if (cmd.action === 'move') {
               if (game.active !== seat) return fail(403, 'Wait for your turn.')
               try {
-                room.game = play(game, cmd.move, (limit) => randomInt(limit))
+                room.game = play(game, cmd.move, rng)
               } catch (err) {
                 return fail(422, err instanceof Error ? err.message : 'Invalid move.')
               }
@@ -118,6 +129,10 @@ export function rooms(path: string, clock = Date.now) {
           }
         }
         if (cmd.action !== 'sync') {
+          // Resolve bot seats in the same versioned write. A human response stops the loop.
+          while (room.game && room.game.winner === null && room.game.players[room.game.active].bot) {
+            room.game = play(room.game, botMove(room.game), rng)
+          }
           const previous = room.version++
           room.updated = now
           if (!write.run(JSON.stringify(room), room.version, now, room.code, previous).changes)
@@ -132,6 +147,8 @@ export function rooms(path: string, clock = Date.now) {
         version,
         profiles,
         game,
+        lab: room.lab,
+        listed: room.listed,
         seat,
         idle: now - room.updated >= idleAfter,
       }

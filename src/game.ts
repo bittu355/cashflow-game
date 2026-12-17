@@ -1,5 +1,14 @@
 import { z } from 'zod'
-import { currentSpace, drawLanding, track } from './landing.ts'
+import {
+  accounts, availableCredit, canShift, changes, debts, diceChoices, disruptionCost, finances, gift, goal,
+  jobs, loanStep, milestones, money, net, recovery, rescueRate, shiftPay, sponsorPrice, total,
+} from './economy.ts'
+import type { Debt } from './economy.ts'
+import {
+  contractKinds, initialMarket, issuers, marketContract, settleProjects, stockLot, trade,
+} from './exchange.ts'
+import type { Contract, Listing } from './exchange.ts'
+import { currentSpace, drawLanding, dreamPort, ownerOf, paySteps, reveal, track } from './landing.ts'
 import type { Bid } from './landing.ts'
 import { counterPoints, marketLevels, quote } from './listings.ts'
 import type { Holding } from './listings.ts'
@@ -7,82 +16,54 @@ import { buyers, owners } from './tales.ts'
 import type { Story } from './tales.ts'
 
 export type { Holding } from './listings.ts'
-
-export const money = (n: number) =>
-  n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-
-function job(
-  name: string,
-  salary: number,
-  tax: number,
-  living: number,
-  savings: number,
-  education: number,
-  vehicle: number,
-) {
-  return { name, salary, tax, living, savings, education, vehicle }
-}
-
-export const jobs = [
-  job('Architect', 5400, 950, 2100, 3700, 8000, 6000),
-  job('Chef', 3600, 480, 1580, 2900, 2000, 3000),
-  job('Nurse', 4900, 820, 1870, 3200, 6000, 5000),
-  job('Mechanic', 4100, 620, 1700, 4200, 0, 4500),
-  job('Teacher', 3800, 540, 1600, 3400, 5000, 0),
-  job('Physician', 9200, 2400, 3200, 2600, 24000, 13000),
-  job('Photographer', 3200, 390, 1460, 4900, 0, 2000),
-  job('Engineer', 6300, 1360, 2430, 4000, 10000, 6000),
-  job('Pilot', 7400, 1600, 2900, 3900, 15000, 7000),
-  job('Designer', 4400, 700, 1750, 3100, 4000, 3000),
-  job('Attorney', 7800, 1800, 2960, 3400, 16000, 8000),
-  job('Florist', 3000, 320, 1280, 3000, 0, 1500),
-]
+export * from './economy.ts'
+export { botMove } from './bot.ts'
 export const dreams = [
   {
     name: 'Sail around the world',
-    price: 24000,
+    price: 240000,
     ending:
       'At sunrise the ropes come off. The lighthouse shrinks to a dot and the first open stretch of ocean begins.',
   },
   {
     name: 'Restore the lighthouse',
-    price: 28000,
+    price: 280000,
     ending:
       'The beacon turns for the first time in years. Every ferry in the channel sounds its horn.',
   },
   {
     name: 'Open a music school',
-    price: 20000,
+    price: 200000,
     ending:
       'A shy violinist plays the first note. By the end of opening day the whole street knows the tune.',
   },
   {
     name: 'Create a marine sanctuary',
-    price: 32000,
+    price: 320000,
     ending:
       'The last boundary buoy drops into place. Below it, a school of silver fish slips through the reef.',
   },
   {
     name: 'Build a hillside retreat',
-    price: 26000,
+    price: 260000,
     ending:
       'The first guests arrive on foot, just in time to watch the lights come on across the bay.',
   },
   {
     name: 'Fund a scholarship',
-    price: 18000,
+    price: 180000,
     ending:
       'A student from the ferry district opens the letter. Tuition is covered, and the first term starts on Monday.',
   },
   {
     name: 'Launch a film festival',
-    price: 22000,
+    price: 220000,
     ending:
       'A white sail becomes a cinema screen. The crowd on the pier falls silent as the first film starts.',
   },
   {
     name: 'Rewild the riverbank',
-    price: 30000,
+    price: 300000,
     ending:
       'Volunteers plant the last reeds. A heron lands in the shallows before anyone has packed up.',
   },
@@ -95,7 +76,7 @@ export const profileSchema = z.object({
     .min(1)
     .max(16)
     .regex(/^[\p{L}\p{M}\p{N} .'-]+$/u),
-  job: z.int().min(0).lt(jobs.length),
+  job: z.int().min(-1).lt(jobs.length),
   dream: z.int().min(0).lt(dreams.length),
 })
 export type Profile = z.infer<typeof profileSchema>
@@ -111,30 +92,51 @@ export type StatementChange = {
   cash: number
   flow: number
   worth: number
-  transition?: 'entered' | 'returned'
+  transition?: 'entered'
   closing?: string
 }
-export type Player = Profile & {
+export type Player = Profile & Record<Debt, number> & {
   bot: boolean
+  starter?: Holding
   cash: number
   position: number
   assets: Holding[]
-  education: number
-  vehicle: number
-  credit: number
   children: number
-  bonus: number
+  pass: number
   freeAt: number | null
-  coveredPaydays: number
-  clubPayouts: number
+  trust?: Accounts
+  skip: number
+  layoff: number
+  probation: number
+  shiftWait: number
+  workouts: number
+  out: boolean
+  contract?: Contract
   disruption?: Holding['kind']
-  recent?: string[]
   lastChange?: StatementChange
+  history: { turn: number; worth: number; flow: number }[]
 }
 export type Game = {
   players: Player[]
+  // A market response changes the acting seat, never the original roller or turn number.
   active: number
+  roller: number
+  queue: number[]
+  opening: number[]
+  firstSeat: number
+  lab: boolean
+  exchange: boolean
+  settlements?: Record<number, string>
+  quotes: Listing[]
+  decks: Record<string, number[]>
+  chosen?: 'small' | 'large'
+  lastBuyer?: string
+  finance?: { debt: 'consumer' | 'store' | 'card'; cost: number }
+  referral?: { to: number; fee: number; counter: boolean }
+  swap?: Holding
+  sponsors: (number | null)[]
   turn: number
+  dice: number[]
   roll: number
   offers: Holding[]
   news: string
@@ -144,9 +146,10 @@ export type Game = {
     opening: number
     paydays: number
     flow: number
-    bonus: number
     loss?: number
+    extra?: number
     event?: { name: string; delta: number }
+    updates: string[]
     childAdded: boolean
     closing: number
   }
@@ -155,183 +158,258 @@ export type Game = {
   reason: string
   log: string[]
 }
+const amount = z.int().positive().max(100000).multipleOf(loanStep)
+const security = z.int().min(0).lt(issuers.length)
+const fee = z.int().min(0).max(5000)
 export const moveSchema = z.discriminatedUnion('type', [
   z.object({
-    type: z.enum(['roll', 'pass', 'give', 'dream', 'restructure', 'protect', 'counter']),
+    type: z.enum(['pass', 'give', 'enter', 'finance', 'restructure', 'protect', 'counter', 'accept', 'train', 'shift']),
   }),
-  z.object({ type: z.enum(['buy', 'sell']), index: z.int().nonnegative() }),
-  z.object({ type: z.literal('repay'), debt: z.enum(['education', 'vehicle', 'credit']) }),
-  z.object({ type: z.literal('borrow'), amount: z.int().positive().max(6000).multipleOf(500) }),
+  z.object({ type: z.literal('roll'), dice: z.int().min(1).max(3).optional() }),
+  z.object({ type: z.literal('dream'), index: z.int().min(0).lt(dreams.length) }),
+  z.object({ type: z.literal('draw'), size: z.enum(['small', 'large']) }),
+  z.object({ type: z.literal('refer'), to: z.int().min(0).max(5), fee }),
+  z.object({ type: z.literal('revise'), fee }),
+  z.object({ type: z.enum(['buy', 'sell', 'swap']), index: z.int().nonnegative() }),
+  z.object({ type: z.literal('trade'), security, quantity: z.int().min(-1000000).max(1000000).refine((n) => n !== 0) }),
+  z.object({ type: z.literal('contract'), security, kind: z.enum(contractKinds) }),
+  z.object({ type: z.literal('repay'), debt: z.enum(['education', 'vehicle', 'credit', 'card', 'store', 'consumer', 'home']), amount: amount.optional() }),
+  z.object({ type: z.literal('borrow'), amount }),
 ])
 export type Move = z.infer<typeof moveSchema>
 export type Random = (limit: number) => number
 const random: Random = (limit) => Math.floor(Math.random() * limit)
-export const loanRate = 2
-export const creditRate = 5
-export const service = (principal: number) => (principal * loanRate) / 100
-export const creditCost = (principal: number) => (principal * creditRate) / 100
-export const net = (a: Holding) => a.income - service(a.mortgage)
-export const debts = { education: 'Student loan', vehicle: 'Vehicle loan', credit: 'Bank credit' }
-export const goal = 5000
-export const qualifyingPaydays = 2
-export const childCost = 240
-export function accounts(p: Player): Accounts {
-  const j = jobs[p.job]
-  const working = p.freeAt === null
-  const rows: Accounts = {
-    income: { Salary: working ? j.salary : 0 },
-    expenses: {
-      Taxes: working ? j.tax : 0,
-      'Living costs': j.living,
-      Childcare: p.children * childCost,
-    },
-    assets: { Cash: p.cash },
-    liabilities: {},
+export function createGame(profiles: Profile[], bots = 0, rng = random, lab = false): Game {
+  if (!profiles.length || !Number.isInteger(bots) || bots < 0 || profiles.length + bots > 6)
+    throw Error('Choose one to six players.')
+  const seats = [...profiles]
+  for (const name of ['Marina', 'Finn', 'Coral', 'Nell', 'Rio'].slice(0, bots)) {
+    const dreamsLeft = dreams.map((_, i) => i).filter((i) => !seats.some((p) => p.dream === i))
+    let nickname = `${name} Bot`
+    while (seats.some((p) => p.name.toLowerCase() === nickname.toLowerCase())) nickname += '.'
+    seats.push({ name: nickname, job: -1, dream: dreamsLeft[rng(dreamsLeft.length)] })
   }
-  for (const key of Object.keys(debts) as (keyof typeof debts)[]) {
-    rows.liabilities[debts[key]] = p[key]
-    rows.expenses[`${debts[key]} interest`] =
-      key === 'credit' ? creditCost(p[key]) : service(p[key])
-  }
-  // Combine repeat purchases by name. The full property and its loan go on opposite sides.
-  const add = (side: keyof Accounts, label: string, amount: number) => {
-    rows[side][label] = (rows[side][label] ?? 0) + amount
-  }
-  for (const a of p.assets) {
-    const source = a.kind === 'Property' ? 'rent' : a.kind === 'Shares' ? 'dividend' : 'payout'
-    add('income', `${a.name} ${source}`, a.income)
-    add('assets', a.name, a.price + a.mortgage)
-    if (a.mortgage) {
-      add('expenses', `${a.name} interest`, service(a.mortgage))
-      add('liabilities', `${a.name} mortgage`, a.mortgage)
-    }
-  }
-  return rows
-}
-export function total(rows: Record<string, number>) {
-  return Object.values(rows).reduce((sum, n) => sum + n, 0)
-}
-export function finances(p: Player) {
-  const rows = accounts(p)
-  const income = total(rows.income) - rows.income.Salary
-  const mortgages = p.assets.reduce((sum, a) => sum + a.mortgage, 0)
-  const expenses = total(rows.expenses)
-  const base = expenses - service(mortgages)
-  const flow = total(rows.income) - expenses
-  const assets = total(rows.assets)
-  const liabilities = total(rows.liabilities)
-  return {
-    income,
-    expenses,
-    flow,
-    mortgages,
-    assets,
-    liabilities,
-    worth: assets - liabilities,
-    passive: income - service(mortgages),
-    base,
-  }
-}
-export function changes(before: Accounts, after: Accounts) {
-  const entries: Accounts = { income: {}, expenses: {}, assets: {}, liabilities: {} }
-  for (const side of Object.keys(entries) as (keyof Accounts)[]) {
-    for (const label of Object.keys({ ...before[side], ...after[side] })) {
-      const delta = (after[side][label] ?? 0) - (before[side][label] ?? 0)
-      if (delta) entries[side][label] = delta
-    }
-  }
-  return entries
-}
-export function createGame(profiles: Profile[], bot = false): Game {
-  if (profiles.length < 1 || profiles.length > 4) throw Error('Choose one to four players.')
-  const players = profiles.map((profile, i) => {
+  const available = jobs.map((_, i) => i).filter((i) => !seats.some((p) => p.job === i))
+  const quotes = initialMarket()
+  const players = seats.map((profile, i) => {
     const parsed = profileSchema.parse(profile)
-    const { savings, education, vehicle } = jobs[parsed.job]
-    return {
+    if (parsed.job < 0) parsed.job = available.splice(rng(available.length), 1)[0]
+    const { savings, education, vehicle, home, card, store } = jobs[parsed.job]
+    const p: Player = {
       ...parsed,
       education,
       vehicle,
-      bot: bot && i > 0,
+      home,
+      card,
+      store,
+      consumer: 0,
+      bot: i >= profiles.length,
       cash: savings,
       position: 0,
       assets: [],
       credit: 0,
       children: 0,
-      bonus: 0,
+      pass: 0,
       freeAt: null,
-      coveredPaydays: 0,
-      clubPayouts: 0,
+      layoff: 0, skip: 0, probation: 0, shiftWait: 0, workouts: 0, out: false,
+      history: [],
     }
+    if (lab) {
+      const id = rng(issuers.length)
+      p.starter = stockLot(id, quotes[id], Math.floor(1200 / quotes[id].price))
+      p.assets.push({ ...p.starter })
+    }
+    p.cash += finances(p).flow
+    record(p, 0)
+    return p
   })
+  const opening = players.length > 1 ? players.map(() => 1 + rng(6)) : []
+  const tied = opening.flatMap((roll, seat) => roll === Math.max(...opening) ? [seat] : [])
+  const active = tied.length > 1 ? tied[rng(tied.length)] : tied[0] ?? 0
   return {
     players,
-    active: 0,
+    active, roller: active, firstSeat: active, opening, lab, quotes, exchange: false, queue: [],
+    sponsors: dreams.map(() => null),
+    decks: {},
     turn: 1,
     roll: 0,
+    dice: [],
     offers: [],
     news: '',
     market: 100,
     winner: null,
     reason: '',
-    log: ['Your first day in Capital Bay.'],
+    log: [opening.length
+      ? `Opening rolls: ${players.map((p, i) => `${p.name} ${opening[i]}`).join(', ')}. ${players[active].name} starts${tied.length > 1 ? ' after a random tie-break' : ''}.`
+      : 'Your first day in Capital Bay.'],
   }
 }
 export function activeBid(g: Game) {
-  return g.bid?.status === 'open' || g.bid?.status === 'raised' ? g.bid : undefined
+  const b = g.bid
+  return b && b.index >= 0 && (b.status === 'open' || b.status === 'raised') ? b : undefined
+}
+export function canSell(g: Game, index: number) {
+  const p = g.players[g.active]
+  const a = p.assets[index]
+  return !!a && !p.out && p.freeAt === null && !g.referral &&
+    (a.special === 'deposit' || p.cash < 0 || activeBid(g)?.target === a.name)
 }
 export function saleQuote(g: Game, index: number) {
-  const bid = activeBid(g)
-  return quote(g.players[g.active].assets[index], g.market, bid?.index === index ? bid.premium : 0)
+  const p = g.players[g.active]
+  const a = p.assets[index]
+  const b = activeBid(g)
+  if (a.special === 'deposit') return quote(a, g.market, 0, a.price)
+  const rescue = Math.floor(a.price * rescueRate / 100)
+  if (b?.target === a.name) {
+    const bid = quote(a, g.market, b.premium)
+    if (p.cash >= 0 || bid.proceeds >= rescue) return bid
+  }
+  if (p.cash < 0) {
+    // A buyer can improve, but never undercut, the emergency handback.
+    return { ...quote(a, g.market), fee: 0, offer: rescue + a.mortgage,
+      proceeds: rescue, profit: rescue - a.price }
+  }
+  return quote(a, g.market)
 }
 export function saleBuyer(g: Game, index: number) {
   const asset = g.players[g.active].assets[index]
   const local = owners[asset.name]
-  const bid = g.bid
-  if (!bid || bid.index !== index || bid.status === 'sold') return local
-  if (bid.status === 'withdrawn') return undefined
+  const bid = activeBid(g)
+  if (!bid || bid.target !== asset.name) return
   return bid.buyer === local?.name ? local : buyers[asset.kind].find((b) => b.name === bid.buyer)
 }
-export function disruptionCost(p: Player) {
-  const affected = p.assets.filter((a) => a.kind === p.disruption)
-  const loss = Math.round(affected.reduce((sum, a) => sum + a.income, 0) / 2)
-  return { loss, protection: Math.ceil(loss / 2) }
-}
-export function milestones(p: Player) {
-  const f = finances(p)
-  const reserve = f.expenses + p.credit
-  const covered = f.income >= f.expenses
-  const ready = covered && p.coveredPaydays >= qualifyingPaydays && p.cash >= reserve
-  const hasVenture = p.assets.some((a) => a.club)
-  const dreamShortfall = Math.max(0, dreams[p.dream].price + reserve - p.cash)
-  return {
-    reserve,
-    covered,
-    ready,
-    hasVenture,
-    dreamShortfall,
-    canFund:
-      p.freeAt !== null &&
-      covered &&
-      hasVenture &&
-      p.clubPayouts >= qualifyingPaydays &&
-      !dreamShortfall,
-  }
-}
-// Switch tracks only between turns. A live offer must never move onto the other board.
-export function phaseAfter(p: Player, ending: boolean) {
-  const { covered, ready } = milestones(p)
-  if (p.freeAt !== null && !covered) return null
-  if (p.freeAt === null && ending && ready) return finances(p).passive
-  return p.freeAt
+
+export function dreamPrice(g: Game, index: number) {
+  return dreams[index].price + (g.sponsors[index] === null ? 0 : sponsorPrice)
 }
 function requireMove(ok: unknown, message = 'That move is not available.'): asserts ok {
   if (!ok) throw Error(message)
 }
+
+function record(p: Player, turn: number) {
+  const { worth, flow } = finances(p)
+  p.history = [...p.history.slice(-39), { turn, worth, flow }]
+}
+
+function logChange(g: Game, before: Player, seat: number, action: Move['type'], title: string, closing?: string) {
+  const p = g.players[seat]
+  const entries = changes(accounts(before), accounts(p))
+  const flow = total(entries.income) - total(entries.expenses)
+  const worth = total(entries.assets) - total(entries.liabilities)
+  if (!title && Object.values(entries).every((side) => !Object.keys(side).length)) return
+  p.lastChange = {
+    turn: g.turn, title: title || g.story?.title || 'Market update', action, entries,
+    cash: entries.assets.Cash ?? 0, flow, worth, closing,
+    transition: action === 'enter' ? 'entered' : undefined,
+  }
+  if (flow || worth || entries.assets.Cash) record(p, g.turn)
+}
+
+function advance(g: Game, rng: Random) {
+  if (g.queue.length) {
+    g.active = g.queue.shift()!
+    if (g.bid) {
+      const bid = g.bid
+      bid.index = g.players[g.active].assets.findIndex((a) => a.name === bid.target)
+      bid.status = 'open'
+      bid.premium = bid.initial
+      delete bid.closing
+    }
+    return
+  }
+  g.roll = 0
+  g.dice = []
+  g.offers = []
+  g.news = ''
+  g.exchange = false
+  delete g.receipt
+  delete g.story
+  delete g.bid
+  delete g.chosen
+  delete g.finance
+  delete g.referral
+  delete g.swap
+  delete g.settlements
+  const remaining = g.players.filter((p) => !p.out)
+  if (remaining.every((p) => p.bot) || (remaining.length === 1 && g.players.length > 1)) {
+    g.winner = remaining.length === 1 ? g.players.indexOf(remaining[0]) : -1
+    g.reason = g.winner >= 0 ? 'Last solvent player in the bay.' : 'Your recovery plan ran out of cash.'
+    return
+  }
+  // A whole round may be skipped, including the only seat in a solo game.
+  for (;;) {
+    g.turn++
+    g.roller = g.active = (g.roller + 1) % g.players.length
+    if ((g.turn - 1) % (4 * g.players.length) === 0) {
+      g.market = marketLevels[rng(marketLevels.length)]
+      g.log.unshift(`Market update: ${g.market < 100 ? 'slow season' : g.market > 100 ? 'peak season' : 'steady trade'}. Price index ${g.market}.`)
+    }
+    const next = g.players[g.active]
+    if (next.out) continue
+    if (next.skip) {
+      next.skip--
+      g.log.unshift(`${g.turn}. ${next.name} misses a turn. ${next.skip} left to miss.`)
+      continue
+    }
+    if (next.layoff) {
+      const before = { ...next }
+      next.layoff = 0
+      logChange(g, before, g.active, 'roll', 'Back at work')
+      g.log.unshift(`${g.turn}. ${next.name} is back at work. Salary and tax resume.`)
+    }
+    return
+  }
+}
+
+function roll(g: Game, p: Player, count: number, rng: Random) {
+  requireMove(!g.roll && g.active === g.roller && p.cash >= 0 && diceChoices(p).includes(count))
+  g.dice = Array.from({ length: count }, () => 1 + rng(6))
+  g.roll = g.dice.reduce((a, b) => a + b)
+  if (p.freeAt === null && p.pass) p.pass--
+  const paydays = paySteps(p).filter((step) => step <= g.roll).length
+  p.position = (p.position + g.roll) % track(p).spaces.length
+  const receipt: NonNullable<Game['receipt']> = {
+    opening: p.cash, paydays, flow: finances(p).flow, childAdded: false, closing: p.cash,
+    updates: [],
+  }
+  for (let i = 0; i < paydays; i++) {
+    if (p.disruption) receipt.loss = rng(2) === 0 ? disruptionCost(p).loss : 0
+    delete p.disruption
+    if (p.probation) p.probation--
+    if (p.shiftWait) p.shiftWait--
+    const payment = finances(p).flow
+    receipt.extra = (receipt.extra ?? 0) + payment - receipt.flow
+    p.cash += payment - (i === 0 ? receipt.loss ?? 0 : 0)
+    receipt.updates.push(...settleProjects(p, rng))
+  }
+  const landing = drawLanding(g, rng)
+  g.story = landing.story
+  if (landing.event) {
+    receipt.event = landing.event
+    p.cash += landing.event.delta
+  }
+  if (currentSpace(p) === 'Family' && p.children < 3) {
+    p.children++
+    receipt.childAdded = true
+    receipt.updates.push(`Childcare rises ${money(jobs[p.job].child)} per month.`)
+  }
+  receipt.closing = p.cash
+  g.receipt = receipt
+  g.news = `Rolled ${g.dice.join(' + ')}. ${currentSpace(p)}: ${g.story.title}.`
+  g.log.unshift(`${g.turn}. ${p.name}: ${g.news} ${g.story.text} Cash ${money(p.cash - receipt.opening)}. ${receipt.updates.join(' ')}`)
+}
+
+export function transferable(g: Game) {
+  const a = g.offers[0]
+  return !!(g.chosen && a && a.kind !== 'Shares' && !a.remaining && !g.referral)
+}
+
 export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random = random): Game {
   requireMove(state.winner === null, 'This game has finished.')
   const g = structuredClone(state)
   const p = g.players[g.active]
-  const space = currentSpace(p)
+  const space = currentSpace(g.players[g.roller])
+  const seat = g.active
   const log = (text: string) => {
     g.log.unshift(`${g.turn}. ${p.name}: ${text}`)
     g.log.length = Math.min(g.log.length, 100)
@@ -348,108 +426,109 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
   let end = false
   let title = ''
   let closing: string | undefined
+  if (g.referral) {
+    const actions = g.referral.counter ? ['accept'] : ['buy', 'revise', 'borrow']
+    requireMove(['timeout', 'pass', ...actions].includes(move.type), 'Answer the deal first.')
+  }
   switch (move.type) {
     case 'roll': {
-      requireMove(!g.roll && p.cash >= 0)
-      g.roll = 1 + rng(6)
-      const { interval, spaces } = track(p)
-      const paydays = Math.floor(((p.position % interval) + g.roll) / interval)
-      p.position = (p.position + g.roll) % spaces.length
-      const landing = drawLanding(p, rng)
-      g.story = landing.story
-      g.offers = landing.offers ?? []
-      g.bid = landing.bid
-      p.recent = [
-        ...(p.recent ?? []),
-        g.story.title,
-        ...g.offers.map((a) => a.name),
-        ...(g.bid ? [g.bid.buyer] : []),
-      ].slice(-10)
-      const messages = [`Rolled ${g.roll} · ${currentSpace(p)}. ${g.story.title}.`]
-      const f = finances(p)
-      // Freeze the roll before any same-turn trades change the player's statement.
-      const receipt: NonNullable<Game['receipt']> = {
-        opening: p.cash,
-        paydays,
-        flow: f.flow,
-        bonus: Math.min(p.bonus, paydays) * 500,
-        childAdded: false,
-        closing: p.cash,
-      }
-      if (paydays) {
-        if (p.disruption) receipt.loss = rng(2) === 0 ? disruptionCost(p).loss : 0
-        const loss = receipt.loss ?? 0
-        delete p.disruption
-        // A disruption lasts one payday, even if the same roll crosses a second one.
-        if (p.freeAt === null) {
-          for (let i = 0; i < paydays; i++) {
-            const covered = f.income - (i === 0 ? loss : 0) >= f.expenses
-            p.coveredPaydays = covered
-              ? Math.min(qualifyingPaydays, (p.coveredPaydays ?? 0) + 1)
-              : 0
-          }
-        } else if (p.assets.some((a) => a.club)) {
-          p.clubPayouts = Math.min(qualifyingPaydays, (p.clubPayouts ?? 0) + paydays)
-        }
-        const pay = paydays * receipt.flow + receipt.bonus - loss
-        p.bonus = Math.max(0, p.bonus - paydays)
-        p.cash += pay
-        messages.push(
-          `Payday ${money(pay)}${loss ? ` after a ${money(loss)} disruption` : receipt.loss === 0 ? ' with no loss' : ''}.`,
-        )
-      }
-      if (landing.event) {
-        receipt.event = landing.event
-        p.cash += landing.event.delta
-        messages.push(`One time: ${money(landing.event.delta)}.`)
-      } else if (currentSpace(p) === 'Family' && p.children < 3) {
-        p.children++
-        receipt.childAdded = true
-        messages.push(`Childcare rises ${money(childCost)}/month.`)
-      } else if (landing.risk) {
-        p.disruption = landing.risk
-        messages.push(`${p.disruption} income at risk for one payday.`)
-      } else if (g.bid) {
-        messages.push(`${g.bid.buyer} offered ${money(saleQuote(g, g.bid.index).offer)}.`)
-      }
-      g.news = messages.join(' ')
-      receipt.closing = p.cash
-      g.receipt = receipt
-      title = [paydays ? 'Payday' : '', receipt.event?.name, receipt.childAdded ? 'New child' : '']
-        .filter(Boolean)
-        .join(' + ')
-      log(`${g.news} ${g.story.text}`)
+      roll(g, p, move.dice ?? (p.freeAt === null ? 1 : 2), rng)
       break
     }
+    case 'draw': {
+      requireMove(g.roll && space === 'Deal' && !g.chosen && p.cash >= 0)
+      g.story = reveal(g, move.size, rng).story
+      log(`Chose a ${move.size} deal. ${g.story.title}. ${g.story.text}`)
+      break
+    }
+    case 'refer': {
+      const recipient = g.players[move.to]
+      requireMove(transferable(g) && recipient && !recipient.out && recipient.freeAt === null &&
+        recipient !== p && p.cash >= 0 && recipient.cash >= 0 && move.fee >= 0 && move.fee <= 5000)
+      g.referral = { to: move.to, fee: move.fee, counter: false }
+      log(`Offered ${g.offers[0].name} to ${recipient.name} for a ${money(move.fee)} fee.`)
+      g.active = move.to
+      break
+    }
+    case 'revise': {
+      const r = g.referral
+      requireMove(r && seat === r.to && move.fee >= 0 && move.fee < r.fee)
+      requireMove(p.cash >= g.offers[0].price + move.fee, 'You must be able to complete this purchase.')
+      r.fee = move.fee
+      r.counter = true
+      log(`Offered a lower fee of ${money(r.fee)} for ${g.offers[0].name}.`)
+      g.active = g.roller
+      break
+    }
+    case 'accept':
     case 'buy': {
-      const a = g.offers[move.index]
-      requireMove(g.roll && a)
-      charge(a.price)
-      p.assets.push({ ...a, boughtAt: g.market, club: p.freeAt !== null })
-      title = `Bought ${a.name}`
-      log(`Bought ${a.name} for ${money(a.price)}. +${money(net(a))}/month.`)
+      const r = g.referral
+      if (move.type === 'accept') requireMove(r?.counter && seat === g.roller)
+      const a = g.offers[move.type === 'buy' ? move.index : 0]
+      requireMove(g.roll && a && !g.exchange && !g.bid)
+      const buyer = r ? g.players[r.to] : p
+      const cost = a.price + (r?.fee ?? 0)
+      requireMove(buyer.cash >= cost, 'Not enough cash.')
+      buyer.cash -= cost
+      if (r) g.players[g.roller].cash += r.fee
+      const existing = buyer.assets.find((item) => item.club && item.name === a.name)
+      if (buyer.freeAt !== null) {
+        const owner = ownerOf(g, a.name)
+        requireMove(owner < 0 || buyer === g.players[owner])
+      }
+      const trial = a.trial ? rng(6) + 1 : 0
+      if (trial && trial <= 2) {
+        title = `${a.name}: trial failed`
+        closing = `Test roll ${trial}. The permit failed. You lose ${money(cost)}; the site stays open.`
+        log(closing)
+      } else {
+        if (existing) {
+          existing.level = (existing.level ?? 1) + 1
+          existing.price += a.price
+          existing.income += a.income
+        } else buyer.assets.push({ ...a, boughtAt: g.market, club: buyer.freeAt !== null })
+        title = `${existing ? 'Expanded' : 'Bought'} ${a.name}`
+        if (r) {
+          closing = `${buyer.name} paid ${g.players[g.roller].name} a ${money(r.fee)} referral fee.`
+          logChange(g, state.players[g.roller], g.roller, 'refer', 'Referral completed', closing)
+          logChange(g, state.players[r.to], r.to, 'buy', title, closing)
+          log(`${buyer.name} bought ${a.name} for ${money(a.price)}. ${closing}`)
+        } else {
+          if (trial) closing = `Test roll ${trial}. The harbour master signed the permit.`
+          log(`${title} for ${money(a.price)}. ${money(net(a))}/month. ${closing ?? ''}`)
+        }
+      }
       end = true
       break
     }
+    case 'swap':
     case 'sell': {
       const a = p.assets[move.index]
-      requireMove(a)
-      const { proceeds, profit } = saleQuote(g, move.index)
+      requireMove(canSell(g, move.index), 'Wait for a matching offer or an exchange opening.')
+      const { proceeds, profit, premium } = saleQuote(g, move.index)
       requireMove(
         proceeds >= 0 || p.cash + proceeds >= 0,
         'Not enough cash to close this mortgage.',
       )
-      const buyer = saleBuyer(g, move.index)
+      const buyer = premium ? saleBuyer(g, move.index) : undefined
       closing = buyer?.closing
-      if (g.bid && g.bid.status !== 'sold') {
-        if (move.index === g.bid.index) {
-          g.bid.status = 'sold'
-          g.bid.closing = closing
-        } else if (move.index < g.bid.index) g.bid.index--
-      }
       p.assets.splice(move.index, 1)
-      if (!p.assets.some((item) => item.club)) p.clubPayouts = 0
       p.cash += proceeds
+      if (move.type === 'swap') {
+        requireMove(g.lab && g.swap && activeBid(g)?.target === a.name)
+        charge(g.swap.price)
+        p.assets.push({ ...g.swap, boughtAt: g.market })
+        closing = `Rolled ${money(g.swap.price)} into ${g.swap.name}.`
+        end = true
+      }
+      if (g.bid && g.bid.status !== 'withdrawn' && g.bid.status !== 'sold') {
+        const bid = g.bid
+        bid.index = p.assets.findIndex((item) => item.name === bid.target)
+        if (a.name === bid.target) {
+          bid.closing = closing
+          if (bid.index < 0) bid.status = 'sold'
+        }
+      }
       if (!disruptionCost(p).loss) delete p.disruption
       title = `Sold ${a.name}`
       log(
@@ -458,16 +537,36 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       break
     }
     case 'counter': {
-      const bid = g.bid
-      requireMove(g.roll && bid?.status === 'open', 'This buyer is no longer negotiating.')
+      const bid = activeBid(g)
+      requireMove(g.roll && bid?.status === 'open' && !bid.closing, 'This buyer is no longer negotiating.')
       if (rng(2) === 0) {
         bid.premium += counterPoints
         bid.status = 'raised'
         log(`${bid.buyer} agreed to ${money(saleQuote(g, bid.index).offer)}. No sale yet.`)
       } else {
         bid.status = 'withdrawn'
-        log(`${bid.buyer} walked away. The ordinary market price still applies.`)
+        log(`${bid.buyer} walked away. Wait for the next buyer.`)
       }
+      break
+    }
+    case 'trade': {
+      requireMove(g.exchange && p.cash >= 0 && g.quotes[move.security] && Number.isInteger(move.quantity))
+      const ticket = trade(p, move.security, g.quotes[move.security], move.quantity)
+      Object.assign(p, ticket.after)
+      title = `${move.quantity > 0 ? 'Bought' : 'Sold'} ${Math.abs(move.quantity)} ${issuers[move.security].symbol}`
+      if (move.quantity < 0) closing = `Gain or loss: ${money(ticket.profit)}.`
+      log(`${title} at ${money(g.quotes[move.security].price)} each. ${closing ?? ''}`)
+      end = true
+      break
+    }
+    case 'contract': {
+      requireMove(g.lab && g.exchange && !p.contract && g.quotes[move.security])
+      const c = marketContract(move.security, g.quotes[move.security], move.kind)
+      charge(c.cost)
+      p.contract = c
+      title = `${issuers[c.security].symbol} ${c.kind}`
+      log(`Opened ${title} for ${money(c.cost)}. Settles at the next opening.`)
+      end = true
       break
     }
     case 'protect': {
@@ -482,49 +581,98 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     }
     case 'borrow':
       requireMove(
-        Number.isInteger(move.amount) && move.amount > 0 && move.amount % 500 === 0,
+        Number.isInteger(move.amount) && move.amount > 0 && move.amount % loanStep === 0,
         'Choose a multiple of $500.',
       )
-      requireMove(p.credit + move.amount <= 6000 && p.freeAt === null, 'Credit unavailable.')
+      requireMove(move.amount <= availableCredit(p), 'Credit unavailable.')
       p.credit += move.amount
       p.cash += move.amount
       title = 'Borrowed from the bank'
-      log(`Borrowed ${money(move.amount)} at 5% per month.`)
+      log(`Borrowed ${money(move.amount)} from the bank.`)
       break
-    case 'repay':
-      requireMove(p[move.debt] > 0)
-      charge(p[move.debt])
+    case 'repay': {
+      const balance = p[move.debt]
+      const payment = move.amount ?? balance
+      requireMove(p.freeAt === null && balance > 0 && payment > 0 && payment <= balance)
+      requireMove(payment === balance || (move.debt === 'credit' && payment % loanStep === 0))
+      charge(payment)
       title = `Repaid ${debts[move.debt].toLowerCase()}`
-      log(`Repaid ${debts[move.debt]}: ${money(p[move.debt])}.`)
-      p[move.debt] = 0
+      log(`Repaid ${debts[move.debt]}: ${money(payment)}.`)
+      p[move.debt] -= payment
       break
-    case 'give':
-      requireMove(g.roll && space === 'Community' && !p.bonus)
-      charge(600)
-      title = 'Sponsored a workshop'
-      p.bonus = 2
-      log('Sponsored a workshop for $600. Next two paydays earn $500 extra each.')
+    }
+    case 'finance': {
+      const bill = g.finance
+      requireMove(g.roll && bill && !p.probation)
+      p.cash += bill.cost
+      p[bill.debt] += bill.cost
+      title = `Moved bill to ${debts[bill.debt].toLowerCase()}`
+      log(`${title}: ${money(bill.cost)}.`)
+      delete g.finance
+      break
+    }
+    case 'shift':
+      requireMove(canShift(p, !!g.roll) && seat === g.roller)
+      p.cash += shiftPay(p)
+      p.shiftWait = 2
+      p.skip++
+      title = 'Picked up a port shift'
+      log(`Earned ${money(shiftPay(p))} from emergency work. Miss one extra turn.`)
+      break
+    case 'train':
+      requireMove(g.roll && space === 'Layoff' && p.skip >= 2)
+      charge(850)
+      p.skip--
+      title = 'Paid for retraining'
+      log('Paid $850 for training. Miss one fewer turn.')
       end = true
       break
+    case 'give':
+      requireMove(g.roll && space === 'Community' && !p.pass)
+      charge(gift(p))
+      title = 'Sponsored the fast ferry'
+      p.pass = p.freeAt === null ? 2 : 1
+      log(`${title} for ${money(gift(p))}. You can choose your dice.`)
+      end = true
+      break
+    case 'enter': {
+      const { ready, distribution } = milestones(p)
+      requireMove(!g.roll && seat === g.roller && ready)
+      p.trust = accounts(p)
+      p.freeAt = distribution
+      p.assets = []
+      p.pass = 0
+      delete p.disruption
+      p.position = 0
+      p.cash += distribution
+      title = 'Joined the Harbor Club'
+      log(`${title}. First distribution: ${money(distribution)}. Salary and household bills stop.`)
+      break
+    }
     case 'dream': {
-      requireMove(
-        milestones(p).canFund,
-        'Collect two payouts with a Club investment and leave the reserve intact.',
-      )
-      const dream = dreams[p.dream]
-      charge(dream.price)
-      title = `Funded: ${dream.name}`
-      win(`${dream.name} funded for ${money(dream.price)}.`)
+      requireMove(g.roll && p.freeAt !== null && space === 'Port' && dreamPort(move.index) === p.position)
+      const dream = dreams[move.index]
+      if (move.index === p.dream) {
+        const price = dreamPrice(g, move.index)
+        charge(price)
+        title = `Funded: ${dream.name}`
+        win(`${dream.name} funded for ${money(price)}.`)
+      } else {
+        requireMove(g.sponsors[move.index] === null && !p.pass)
+        charge(sponsorPrice)
+        g.sponsors[move.index] = seat
+        p.pass = 1
+        title = `Sponsored: ${dream.name}`
+        log(`${title}. Permanent ferry pass earned. The remaining site now costs ${money(sponsorPrice)} more.`)
+        end = true
+      }
       break
     }
     case 'restructure':
-      requireMove(p.cash < 0 && !p.assets.length)
-      p.credit = 0
-      title = 'Restructured debt'
-      p.cash = 0
-      p.bonus = 0
-      delete p.disruption
-      log('Restructured after liquidation. Bank credit cleared; lost this turn.')
+      requireMove(p.cash < 0 && !p.assets.length && p.freeAt === null)
+      Object.assign(p, recovery(p))
+      title = p.out ? 'Recovery failed' : 'Restructured debt'
+      log(p.out ? 'Retired after a second failed recovery.' : 'Restructured after liquidation. Miss two turns. No credit for two paydays.')
       end = true
       break
     case 'timeout':
@@ -536,101 +684,16 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       log('Ended turn.')
       end = true
   }
-  const previousPhase = p.freeAt
-  p.freeAt = phaseAfter(p, end && move.type !== 'timeout')
-  const transition =
-    previousPhase === p.freeAt ? undefined : p.freeAt === null ? 'returned' : 'entered'
-  if (transition) {
-    const message =
-      transition === 'entered'
-        ? 'Escaped the Rat Race! Welcome to the Harbor Club.'
-        : 'Income no longer covers expenses. Back to the Rat Race.'
-    log(message)
-    if (!title)
-      title =
-        transition === 'entered'
-          ? 'Salary and salary tax stopped'
-          : 'Salary and salary tax restarted'
-    p.position = 0
-    p.coveredPaydays = 0
-    p.clubPayouts = 0
-    end = true
-  }
-  const { passive, base } = finances(p)
-  if (passive < base) p.coveredPaydays = 0
-  if (title && move.type !== 'timeout') {
-    const entries = changes(accounts(state.players[state.active]), accounts(p))
-    p.lastChange = {
-      turn: state.turn,
-      title,
-      action: move.type,
-      entries,
-      cash: entries.assets.Cash ?? 0,
-      flow: total(entries.income) - total(entries.expenses),
-      worth: total(entries.assets) - total(entries.liabilities),
-      transition,
-      closing,
+  if (move.type !== 'timeout' && !(g.referral && end)) {
+    logChange(g, state.players[seat], seat, move.type, title, closing)
+    if (move.type === 'roll' || move.type === 'draw') {
+      for (const [i, other] of state.players.entries())
+        if (i !== seat) logChange(g, other, i, move.type, '')
     }
   }
-  if (p.freeAt !== null && passive >= p.freeAt + goal && g.winner === null)
-    win(
-      `Grew monthly income after mortgage interest by ${money(passive - p.freeAt)} in the Harbor Club. The goal was ${money(goal)}.`,
-    )
-  if (end && g.winner === null) {
-    g.turn++
-    g.active = (g.active + 1) % g.players.length
-    g.offers = []
-    g.news = ''
-    delete g.receipt
-    delete g.story
-    delete g.bid
-    g.roll = 0
-    if ((g.turn - 1) % (4 * g.players.length) === 0) {
-      g.market = marketLevels[rng(marketLevels.length)]
-      g.log.unshift(`Market update: resale index ${g.market}. Check sale prices in Finances.`)
-    }
-  }
+  if (p.freeAt !== null && finances(p).passive >= p.freeAt + goal && g.winner === null)
+    win(`Added ${money(finances(p).passive - p.freeAt)} in monthly income from Club projects. The goal was ${money(goal)}.`)
+  if (end && g.winner === null) advance(g, rng)
+  g.log.length = Math.min(100, g.log.length)
   return g
-}
-
-export function botMove(g: Game): Move {
-  const p = g.players[g.active]
-  if (p.cash < 0) return p.assets.length ? { type: 'sell', index: 0 } : { type: 'restructure' }
-  const progress = milestones(p)
-  if (progress.canFund) return { type: 'dream' }
-  if (!g.roll) return { type: 'roll' }
-  if (currentSpace(p) === 'Risk' && p.disruption && p.cash >= disruptionCost(p).protection)
-    return { type: 'protect' }
-  if (p.freeAt === null && progress.ready) return { type: 'pass' }
-  const f = finances(p)
-  const bid = activeBid(g)
-  if (bid) {
-    const a = p.assets[bid.index]
-    const { profit, proceeds } = saleQuote(g, bid.index)
-    const keepsCoverage = f.passive - net(a) >= f.base
-    const fundsDream =
-      p.freeAt !== null &&
-      keepsCoverage &&
-      !a.club &&
-      progress.hasVenture &&
-      proceeds >= progress.dreamShortfall
-    if (fundsDream || (!progress.covered && profit > 6 * net(a)))
-      return { type: 'sell', index: bid.index }
-  }
-  const best = g.offers
-    .filter((a) => {
-      if (a.price > p.cash) return false
-      if (p.freeAt === null)
-        return !progress.covered || p.cash - a.price >= progress.reserve + service(a.mortgage)
-      // Save for the dream rather than buying small ventures forever.
-      return (
-        !progress.hasVenture ||
-        f.passive + net(a) >= p.freeAt + goal ||
-        progress.dreamShortfall > 2 * f.flow
-      )
-    })
-    .sort((a, b) => net(b) - net(a))[0]
-  if (best) return { type: 'buy', index: g.offers.indexOf(best) }
-  if (currentSpace(p) === 'Community' && !p.bonus && p.cash >= 900) return { type: 'give' }
-  return { type: 'pass' }
 }

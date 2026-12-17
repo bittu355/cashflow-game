@@ -1,11 +1,12 @@
 import {
   accounts,
+  availableCredit,
   changes,
   creditCost,
   finances,
   milestones,
   net,
-  phaseAfter,
+  roundLoan,
   saleQuote,
   service,
 } from './game.ts'
@@ -13,6 +14,54 @@ import type { Game, Holding, Player } from './game.ts'
 
 // Keep the stories out of saved games and multiplayer snapshots.
 export const stories: Record<string, [string, string]> = {
+  'Lighthouse deposit': [
+    'A certificate of deposit pays interest each month. Redeem it at face value in Finances.',
+    'This is liquid but pays less than most operating businesses.',
+  ],
+  'Oyster nursery': [
+    'New beds need two paydays to mature. If successful they generate a monthly payout.',
+    'There is a one in four chance of losing the entire investment at the trial.',
+  ],
+  'Tidepool maps': [
+    'The ferry operator is testing a navigation app. A successful trial earns a licensing fee.',
+    'A failed trial leaves nothing to sell. You can lose all the cash invested.',
+  ],
+  'Salt marsh plot': [
+    'The marsh pays no rent. A planning decision may bring a buyer willing to pay more.',
+    'You could wait a long time, and selling land still incurs closing costs.',
+  ],
+  'North pier land': [
+    'The vacant plot generates no rent. A change in land use may attract a rail operator.',
+    'The project may never receive permission while you own the site.',
+  ],
+  'Slipway workshop': [
+    'Pay interest through two paydays of repairs. Once open the workshop collects $315 in rent.',
+    'A forced sale before opening means paying interest without collecting any rent.',
+  ],
+  'Tea bar share': [
+    'A limited partnership pays a share of profits without a day job.',
+    'The family can buy you out at a gain or a loss, ending your income.',
+  ],
+  'Ice plant stake': [
+    'A limited partnership earns a share of the ice plant’s income.',
+    'You cannot block a buyout by the other partners.',
+  ],
+  'Cedar apartments': [
+    'Eight apartments bring a combined rent and a single large loan.',
+    'Repairs can interrupt rent while interest remains due.',
+  ],
+  'Dockyard rentals': [
+    'Twelve workers rent flats close to the yard. The lender takes interest each month.',
+    'A slowdown at the yard can hurt many tenants at once.',
+  ],
+  'Laundry network': [
+    'Four self-service laundries share technicians and collect cash around the clock.',
+    'Loan payments continue during outages.',
+  ],
+  'Boardwalk arcade': [
+    'The arcade collects game fees. The seller finances the equipment.',
+    'Quiet weather can hurt foot traffic while equipment interest still comes due.',
+  ],
   'Pier lockers': [
     'Visitors pay to store luggage while exploring the waterfront.',
     'A quiet tourist season can leave lockers empty while you still owe pier rent.',
@@ -82,7 +131,7 @@ export const stories: Record<string, [string, string]> = {
     'A damaged turbine can be expensive to reach and slow to repair.',
   ],
   'Clifftop lodge': [
-    'Guests book rooms at your financed coastal lodge.',
+    'A successful licence hearing lets guests book rooms at your coastal lodge.',
     'Off-season vacancies can leave too little income to cover interest and staffing.',
   ],
   'City tram trust': [
@@ -131,11 +180,11 @@ export const stories: Record<string, [string, string]> = {
   ],
   'Marina hotel': [
     'A hotel operator leases the whole property, including the restaurant.',
-    'A quiet season could put the operator behind on rent. Interest still comes due.',
+    'A quiet season could put the operator behind on rent.',
   ],
   'Freight terminal': [
     'Carriers lease loading bays, cranes and storage space along the east pier.',
-    'A shipping slowdown can leave a large mortgage supported by empty loading bays.',
+    'A shipping slowdown can leave loading bays empty.',
   ],
   'Estuary rail fund': [
     'Freight trains pay for track access. The fund distributes its share of those fees.',
@@ -143,11 +192,11 @@ export const stories: Record<string, [string, string]> = {
   ],
 }
 
-export function purchasePreview(player: Player, asset: Holding) {
-  const shortfall = Math.max(0, asset.price - player.cash)
-  const loan = Math.ceil(shortfall / 500) * 500
-  const canFinance = loan > 0 && player.freeAt === null && player.credit + loan <= 6000
-  const cash = player.cash + (canFinance ? loan : 0) - asset.price
+export function purchasePreview(player: Player, asset: Holding, fee = 0) {
+  const shortfall = Math.max(0, asset.price + fee - player.cash)
+  const loan = roundLoan(shortfall)
+  const canFinance = loan > 0 && loan <= availableCredit(player)
+  const cash = player.cash + (canFinance ? loan : 0) - asset.price - fee
   const projected = {
     ...player,
     cash,
@@ -155,10 +204,8 @@ export function purchasePreview(player: Player, asset: Holding) {
     assets: [...player.assets, asset],
   }
   const progress = milestones(projected)
-  projected.freeAt = phaseAfter(projected, true)
   return {
     cash,
-    entering: player.freeAt === null && projected.freeAt !== null,
     progress,
     after: finances(projected),
     entries: changes(accounts(player), accounts(projected)),
@@ -169,18 +216,16 @@ export function purchasePreview(player: Player, asset: Holding) {
   }
 }
 
-export function salePreview(game: Game, index: number) {
+export function salePreview(game: Game, index: number, exchange = false) {
   const player = game.players[game.active]
-  const asset = player.assets[index]
   const sale = saleQuote(game, index)
-  const cash = player.cash + sale.proceeds
+  const replacement = exchange ? game.swap : undefined
+  const cash = player.cash + sale.proceeds - (replacement?.price ?? 0)
   const projected = { ...player, cash, assets: player.assets.filter((_, i) => i !== index) }
-  projected.freeAt = phaseAfter(projected, false)
+  if (replacement) projected.assets.push(replacement)
   return {
     ...sale,
     cash,
-    returning: player.freeAt !== null && projected.freeAt === null,
-    lastVenture: asset.club && !projected.assets.some((a) => a.club),
     after: finances(projected),
     entries: changes(accounts(player), accounts(projected)),
   }

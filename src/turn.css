@@ -5,13 +5,20 @@
 .tile.Buyer {
   background: #83dace;
 }
-.tile.Risk {
+.tile.Risk,
+.tile.Layoff,
+.tile.Divorce,
+.tile.Audit,
+.tile.Lawsuit {
   background: #ff9679;
 }
-.tile.Contract {
-  background: #b2ccff;
+.tile.Exchange {
+  background: #88e1f0;
 }
-.tile.Payout {
+.tile.Spending {
+  background: #ffcfad;
+}
+.tile.Port {
   background: var(--gold);
 }
 .tile.Venture {
@@ -40,9 +47,9 @@
 .club .tile {
   position: absolute;
   min-height: 0;
-  width: 14.65%;
+  width: 12.2%;
   aspect-ratio: 1;
-  margin: -7.325% 0 0 -7.325%;
+  margin: -6.1% 0 0 -6.1%;
   color: #0b3049;
   border-radius: 50%;
   gap: 1px;
@@ -99,6 +106,7 @@
   padding: 8px;
   gap: 3px;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .club .tile-info small {
   text-shadow: none;
@@ -132,19 +140,11 @@
   color: var(--muted);
   font-size: 13px;
 }
-.milestones,
-.milestones span,
 .ready {
   display: flex;
   align-items: center;
   gap: 4px;
 }
-.milestones {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.milestones b,
-.milestones svg,
 .progress-report .ready {
   color: var(--green);
   font-weight: 800;
@@ -401,9 +401,6 @@
   .progress-report .row {
     padding-block: 1px;
   }
-  .progress-report .milestones {
-    font-size: 12px;
-  }
   .club .center small {
     font-size: 11px;
   }
@@ -417,10 +414,6 @@
 @media (max-width: 365px) {
   .bid-actions > .quiet svg {
     display: none;
-  }
-  .club .tile {
-    width: 15.5%;
-    margin: -7.75% 0 0 -7.75%;
   }
   .story-copy,
   .receipt,
@@ -439,14 +432,6 @@
   }
   .story-copy p {
     font-size: 14px;
-  }
-  .milestones span {
-    flex-direction: column;
-    align-items: start;
-    gap: 0;
-  }
-  .milestones svg {
-    display: none;
   }
   .club .landing-label {
     font-size: 11px;

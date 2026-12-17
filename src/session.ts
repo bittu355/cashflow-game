@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { botMove, play } from './game.ts'
 import type { Game, Move } from './game.ts'
-import type { RequestBody, Snapshot, Ticket } from './room.ts'
+import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
 
-const localKey = 'bay.local.v1'
-const roomKey = 'bay.seat.v1'
+// Harbor Stories uses a different turn and statement format. Leave its saves alone.
+const localKey = 'bay.exchange.local.v1'
+const roomKey = 'bay.exchange.seat.v1'
 function load<T>(key: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -24,6 +25,13 @@ function save(key: string, data: unknown) {
 }
 const host = import.meta.env.VITE_ROOM_ORIGIN || ''
 export const onlineReady = !Capacitor.isNativePlatform() || /^https:\/\//.test(host)
+
+export async function openRooms(): Promise<OpenRoom[]> {
+  const response = await fetch(`${host}/api/open`, { cache: 'no-store' })
+  if (!response.ok) throw Error('Could not load rooms.')
+  return response.json()
+}
+
 export function useSession() {
   const [local, setLocal] = useState(() => load<Game>(localKey))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
@@ -33,21 +41,24 @@ export function useSession() {
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
   const [unsaved, setUnsaved] = useState(false)
+  const [intro, setIntro] = useState(false)
   const generation = useRef(0)
   const changing = useRef(false)
   const game = mode === 'local' ? local : mode === 'online' ? room?.game : null
   function home() {
     generation.current++
     setMode('home')
+    setIntro(false)
     setRoom(null)
     setError('')
     setOffline(false)
     setBusy(false)
     changing.current = false
   }
-  function start(next: Game) {
+  function start(next: Game, deal = false) {
     setUnsaved(!save(localKey, next.winner === null ? next : null))
     setLocal(next)
+    setIntro(deal)
     setMode('local')
     setError('')
   }
@@ -91,6 +102,7 @@ export function useSession() {
         const nextTicket = { code: next.code, token: data.token }
         setUnsaved(!save(roomKey, nextTicket))
         setTicket(nextTicket)
+        setIntro(true)
       }
       setRoom((old) => (old && old.version > next.version ? old : next))
       setMode('online')
@@ -123,12 +135,12 @@ export function useSession() {
     }
   }, [ticket, mode, version, request, game?.winner])
   useEffect(() => {
-    if (!game || game.winner !== null || !game.players[game.active].bot || mode !== 'local') return
-    const timer = setTimeout(() => start(play(game, botMove(game))), 1250)
+    if (intro || !game || game.winner !== null || !game.players[game.active].bot || mode !== 'local') return
+    const timer = setTimeout(() => start(play(game, botMove(game))), game.players.length > 2 ? 320 : 800)
     return () => clearTimeout(timer)
-  }, [game, mode])
+  }, [game, mode, intro])
   function move(action: Move) {
-    if (!game) return
+    if (!game || game.players[game.active].bot || intro) return
     if (mode === 'online') return void request({ action: 'move', version, move: action }, ticket)
     try {
       start(play(game, action))
@@ -139,6 +151,8 @@ export function useSession() {
   return {
     home,
     start,
+    intro,
+    begin: () => setIntro(false),
     move,
     room,
     ticket,
@@ -152,7 +166,7 @@ export function useSession() {
     setError,
     hasSave: local?.winner === null,
     connect: (body: RequestBody) => request(body),
-    command: (action: 'skip' | 'start') => request({ action, version }, ticket),
+    command: (action: 'skip' | 'start', bots = 0) => request({ action, version, bots }, ticket),
   }
 }
 export type Session = ReturnType<typeof useSession>

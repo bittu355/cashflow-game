@@ -1,31 +1,39 @@
 import test from 'node:test'
+import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { rooms } from '../server/rooms.ts'
+import type { Random } from '../src/game.ts'
 import type { Snapshot } from '../src/room.ts'
 
-test('private rooms sync seats, enforce turn order and recover after inactivity', async (t) => {
-  let now = Date.now()
-  const service = rooms(':memory:', () => now)
+async function startServer(t: TestContext, clock = Date.now, rng: Random = () => 0) {
+  const service = rooms(':memory:', clock, rng)
   const listener = express().use(service.api).listen(0, '127.0.0.1')
   t.after(() => {
     listener.close()
     service.close()
   })
   await once(listener, 'listening')
-  const url = `http://127.0.0.1:${(listener.address() as AddressInfo).port}/room`
+  const url = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`
   const post = (body: object, token = '') =>
-    fetch(url, {
+    fetch(`${url}/room`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     })
+  return { post, open: async () => (await fetch(`${url}/open`)).json() }
+}
+
+test('private rooms sync seats, enforce turn order and recover after inactivity', async (t) => {
+  let now = Date.now()
+  const { post, open } = await startServer(t, () => now)
   const profile = { name: 'Mae', job: 0, dream: 1 }
   type Joined = { snapshot: Snapshot; token: string }
   const host = (await (await post({ action: 'create', profile })).json()) as Joined
   const code = host.snapshot.code
+  assert.deepEqual(await open(), [])
   const guest = (await (
     await post({ action: 'join', code, profile: { ...profile, name: 'Arun' } })
   ).json()) as Joined
@@ -56,4 +64,73 @@ test('private rooms sync seats, enforce turn order and recover after inactivity'
   assert.equal(board.snapshot.seat, 0)
   now += 8 * 86400000
   assert.equal((await post(sync, host.token)).status, 404)
+})
+
+test('listed six-seat rooms collect every exchange response before advancing the roller', async (t) => {
+  // Six jobs, six opening dice and a tie-break, then a five to reach the exchange.
+  let calls = 0
+  const { post, open } = await startServer(t, Date.now, () => calls++ === 13 ? 4 : 0)
+  const tokens: string[] = []
+  let room: Snapshot
+  const send = async (seat: number, action: string, body = {}, status = 200) => {
+    const response = await post({ action, code: room?.code, version: room?.version, ...body }, tokens[seat])
+    assert.equal(response.status, status, `${action} by seat ${seat}`)
+    if (!response.ok) return
+    const data = await response.json()
+    if (data.token) tokens.push(data.token)
+    room = data.snapshot
+    return room
+  }
+  const profile = (i: number) => ({ name: `Player ${i}`, job: 2, dream: 0 })
+  const created = await send(0, 'create', { profile: profile(0), listed: true })
+  assert.deepEqual(await open(), [{ code: created!.code, players: 1, lab: false }])
+  for (let i = 1; i < 6; i++) await send(i, 'join', { profile: profile(i) })
+  await send(6, 'join', { profile: profile(6) }, 409)
+  assert.deepEqual(await open(), [])
+  await send(0, 'start', { bots: 1 }, 403)
+  const started = await send(0, 'start')
+  assert.equal(new Set(started!.game!.players.map((p) => p.job)).size, 6)
+  const rolled = await send(0, 'move', { move: { type: 'roll' } })
+  assert.ok(rolled!.game!.exchange)
+  const pass = { move: { type: 'pass' } }
+  await send(0, 'move', pass)
+  await send(0, 'move', pass, 403)
+  await send(1, 'move', { move: { type: 'roll' } }, 422)
+  const order = await send(1, 'move', { move: { type: 'trade', security: 0, quantity: 3 } })
+  assert.equal(order!.game!.players[1].assets[0].units, 3)
+  assert.equal(order!.game!.roller, 0)
+  for (let i = 2; i < 5; i++) await send(i, 'move', pass)
+  const next = await send(5, 'move', pass)
+  assert.deepEqual([next!.game!.turn, next!.game!.active, next!.game!.exchange], [2, 1, false])
+})
+
+test('the server resolves bot moves in one version but waits for the human to accept a revised fee', async (t) => {
+  const { post } = await startServer(t)
+  let token = ''
+  let room: Snapshot
+  const send = async (body: object) => {
+    const res = await post({ code: room?.code, version: room?.version, ...body }, token)
+    assert.equal(res.status, 200)
+    const data = await res.json()
+    if (data.token) token = data.token
+    room = data.snapshot
+    return room
+  }
+  await send({ action: 'create', lab: true, profile: { name: 'Ada', job: -1, dream: 1 } })
+  const start = await send({ action: 'start', bots: 2 })
+  assert.equal(start.profiles.length, 1)
+  assert.deepEqual(start.game?.players.map((x) => x.bot), [false, true, true])
+  assert.ok(start.game?.players.every((p) => p.starter))
+  await send({ action: 'move', move: { type: 'roll' } })
+  await send({ action: 'move', move: { type: 'draw', size: 'small' } })
+  const proposed = await send({ action: 'move', move: { type: 'refer', to: 1, fee: 300 } })
+  assert.equal(proposed.game?.active, 0)
+  assert.deepEqual(proposed.game?.referral, { to: 1, fee: 150, counter: true })
+  assert.equal(proposed.game?.players[0].cash, start.game?.players[0].cash)
+  const closed = await send({ action: 'move', move: { type: 'accept' } })
+  assert.equal(closed.version, proposed.version + 1)
+  assert.equal(closed.game?.turn, 4)
+  assert.equal(closed.game?.active, 0)
+  assert.equal(closed.game?.players[0].cash, 3880)
+  assert.equal(closed.game?.players[1].assets[1].name, 'Pier lockers')
 })

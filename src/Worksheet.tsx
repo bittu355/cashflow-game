@@ -29,7 +29,7 @@ const sides = {
     name: 'Assets',
     hint: 'What you own',
     icon: Wallet,
-    help: 'Cash and each investment at its full purchase price, not today’s sale price.',
+    help: 'Cash, home, vehicle and investments. Prices show what you paid, not what you might get in a sale.',
   },
   liabilities: {
     name: 'Liabilities',
@@ -106,7 +106,7 @@ function Column({ side, rows, delta }: { side: Side; rows: Accounts; delta?: Acc
         })}
         {!labels.length && (
           <div>
-            <dt>No debts</dt>
+            <dt>{side === 'liabilities' ? 'No debts' : side === 'expenses' ? 'No monthly bills' : 'None'}</dt>
             <dd>{money(0)}</dd>
           </div>
         )}
@@ -121,6 +121,7 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
       <BookOpen size={22} />
       <span>
         <b>{change.title}</b>
+        {change.closing && change.action === 'buy' && <small>{change.closing}</small>}
         <small>
           Cash {signed(change.cash)} ·{' '}
           {change.flow ? `Payday ${signed(change.flow)}` : 'Same payday'}
@@ -134,32 +135,46 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
 
 function explainChange(change: StatementChange) {
   if (change.transition === 'entered')
-    return `Your investments now pay the bills. Your salary and salary tax stop. Your regular payday changes by ${signed(change.flow)} in the Harbor Club.`
-  if (change.transition === 'returned')
-    return `Investment income fell below expenses. Salary and salary tax restart in the Rat Race. Your regular payday changes by ${signed(change.flow)}.`
+    return `The trust took over your city accounts. Your first payout added ${money(change.cash)} to cash. Salary and household bills no longer appear on your Club statement.`
   const income = Math.abs(total(change.entries.income))
   const costs = Math.abs(total(change.entries.expenses))
   switch (change.action) {
     case 'buy':
-      return `Each payday you collect ${money(income)}${costs ? ` and pay ${money(costs)} in interest` : ''}. You keep ${money(change.flow)} more.`
+      if (!income && !costs) return 'This transaction adds no regular income today.'
+      return `You collect ${money(income)}${costs ? ` and pay ${money(costs)} in interest` : ''} per month. Monthly cashflow changes by ${signed(change.flow)}.`
     case 'sell':
-      return `You lose ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Your payday drops by ${money(-change.flow)}. ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
+      return `You give up ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Monthly cashflow changes by ${signed(change.flow)}. ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
     case 'borrow':
       return `Cash and debt both rose by ${money(change.cash)}. Interest takes ${money(costs)} from each payday.`
     case 'repay':
-      return `You used ${money(-change.cash)} to clear debt. You keep ${money(costs)} more each payday.`
+      return `You used ${money(-change.cash)} to reduce debt. You keep ${money(costs)} more each payday.`
+    case 'finance':
+      return `The cash payment was reversed. You now owe ${money(change.cash)} more and pay an extra ${money(costs)} each month.`
+    case 'trade':
+      return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(change.flow)}.`
+    case 'contract':
+      return 'The contract now counts as an asset. It settles at the next exchange opening, not on payday.'
+    case 'swap':
+      return `The first loan closed and a new investment replaced the old one. Monthly cashflow changes by ${signed(change.flow)}.`
+    case 'refer':
+      return 'The referral fee is a one-time payment. You do not receive income from the investment.'
     case 'roll':
-      return costs
-        ? `Childcare adds ${money(costs)} to your monthly bills starting next payday.`
-        : 'Only your cash changed. Your regular income and bills stayed the same.'
+    case 'draw':
+      return change.entries.expenses.Childcare
+        ? `Childcare adds ${money(change.entries.expenses.Childcare)} to your monthly bills starting next payday.`
+        : `Cash changed by ${signed(change.cash)}. ${change.flow ? `Monthly cashflow changed by ${signed(change.flow)}.` : 'Your monthly cashflow stayed the same.'}`
     case 'give':
-      return 'The sponsorship is a one-time cost. The next two bonuses are not regular income.'
+      return 'You paid once for a choice of dice. The donation is not a monthly bill.'
     case 'protect':
       return 'You paid once to protect your next payday. Your regular income and expenses stay the same.'
     case 'restructure':
-      return 'The bank cleared your credit balance and reset your cash to zero.'
+      return 'The bank cleared its credit and cut consumer balances in half. The home mortgage and student loan remain.'
+    case 'shift':
+      return 'This extra work is a one-time payment. It costs a turn and does not count towards passive income.'
+    case 'train':
+      return 'Retraining costs cash once and saves one missed turn.'
     case 'dream':
-      return 'You used cash to fund your dream. Your recurring income stayed the same.'
+      return 'You used cash to fund a dream. Your recurring income stayed the same.'
   }
 }
 
@@ -251,6 +266,7 @@ export function Worksheet({ player, guide = false }: { player: Player; guide?: b
   const delta = highlight ? last?.entries : undefined
   return (
     <div className="worksheet">
+      {player.freeAt !== null && <strong className="trust-heading">Harbor Club statement</strong>}
       <div className="books">
         {pages.map((page) => (
           <StatementPair key={page.title} page={page} rows={rows} delta={delta} />
@@ -278,6 +294,17 @@ export function Worksheet({ player, guide = false }: { player: Player; guide?: b
       )}
       {delta && (
         <small className="key-note">Gold marks the last change. Totals already include it.</small>
+      )}
+      {player.trust && (
+        <details className="archive">
+          <summary>City accounts at transfer</summary>
+          <p>The trust manages these assets and debts. You kept the cash. These numbers are a snapshot, not extra income or debt.</p>
+          <div className="books">
+            {pages.map((page) => (
+              <StatementPair key={page.title} page={page} rows={player.trust!} />
+            ))}
+          </div>
+        </details>
       )}
       {guide && (
         <dl className="account-help">

@@ -1,28 +1,32 @@
 import {
   Anchor,
-  Check,
   ChevronRight,
   Handshake,
-  RotateCcw,
   ShieldCheck,
   TriangleAlert,
   Trophy,
 } from 'lucide-react'
 import {
   activeBid,
+  creditCost,
   disruptionCost,
+  dreamPrice,
   dreams,
   finances,
   goal,
   milestones,
   money,
   net,
-  qualifyingPaydays,
   saleQuote,
+  sponsorPrice,
+  trustRoutes,
 } from './game'
 import type { Game, Move, Player } from './game'
+import { salePreview } from './investments'
+import { dreamPort, portName } from './landing'
 import { counterPoints, quote } from './listings'
-import { Change, HoldingReview, Line, Review, SaleResult } from './Review'
+import { Change, HoldingReview, InvestmentImpact, Line, Review, SaleResult } from './Review'
+import { EntryPreview } from './Worksheet'
 import './turn.css'
 
 type Choice = { game: Game; move: (action: Move) => void }
@@ -30,18 +34,17 @@ type Choice = { game: Game; move: (action: Move) => void }
 export function Progress({ player: p }: { player: Player }) {
   const f = finances(p)
   const club = p.freeAt !== null
-  const target = p.freeAt === null ? f.expenses : p.freeAt + goal
-  const covered = club ? f.passive : f.income
-  const { reserve, ready, hasVenture } = milestones(p)
-  const count = (club ? p.clubPayouts : p.coveredPaydays) ?? 0
+  const target = club ? goal : f.expenses
+  const covered = club ? f.flow - p.freeAt! : f.income
+  const { ready } = milestones(p)
   return (
     <div className="progress-report">
       <div className="row">
-        <span>Monthly cashflow</span>
-        <b>{money(f.flow)}</b>
+        <span>{club ? 'Payout at each port' : 'Monthly cashflow'}</span>
+        <b className={f.flow < 0 ? 'sale-loss' : ''}>{money(f.flow)}</b>
       </div>
       <div className="row">
-        <span>{club ? 'Net investment income / goal' : 'Investment income / expenses'}</span>
+        <span>{club ? 'New income / goal' : 'Passive income / expenses'}</span>
         <b>
           {money(covered)} / {money(target)}
         </b>
@@ -52,27 +55,18 @@ export function Progress({ player: p }: { player: Player }) {
         max={target}
       />
       {club ? (
-        <small>
-          {hasVenture
-            ? `Payouts with a Club investment: ${count}/${qualifyingPaydays}`
-            : 'For your dream, buy a Club investment and collect two payouts.'}
-        </small>
+        <small>Or fund your dream at {portName(p.dream)}.</small>
       ) : ready ? (
         <small className="ready">
-          <Anchor size={16} /> Finish with {money(reserve)} to enter the Harbor Club.
+          <Anchor size={16} /> Join the Harbor Club before your next roll.
         </small>
       ) : (
-        <small className="milestones">
-          <span>
-            Covered paydays{' '}
-            <b>
-              {count}/{qualifyingPaydays}
-            </b>
-          </span>
-          <span>
-            Reserve goal <b>{money(reserve)}</b>
-            {p.cash >= reserve && <Check size={16} aria-label="Saved" />}
-          </span>
+        <small>
+          {p.out ? 'Retired from the game.' : p.layoff ? 'Salary and tax resume when you return to work.'
+            : p.probation ? `Recovery: ${p.probation} more paydays before credit and Club entry reopen.`
+            : covered > target && p.contract ? 'Wait for your contract to settle before entering the Club.'
+            : p.cash < 0 ? 'Cover the shortfall to continue.'
+            : `Earn more than ${money(target)} a month without a salary.`}
         </small>
       )}
     </div>
@@ -80,66 +74,75 @@ export function Progress({ player: p }: { player: Player }) {
 }
 
 export function Crossing({ player }: { player: Player }) {
-  const entered = player.freeAt !== null
   return (
     <div className="crossing" role="status">
-      {entered ? <Anchor size={28} /> : <RotateCcw size={26} />}
+      <Anchor size={28} />
       <div>
-        <h3>{entered ? 'You escaped the Rat Race!' : 'Back to the Rat Race'}</h3>
+        <h3>You escaped the Rat Race!</h3>
         <p>
-          {entered
-            ? 'Welcome to the Harbor Club. Salary and its tax stop. Investments pay every four spaces.'
-            : 'Your investments no longer cover your bills. Your salary and its tax restart. Rebuild your two-payday streak.'}
+          First trust payout: {money(player.freeAt!)}. Roll two dice and collect again at each port.
+          Look for the star at {portName(player.dream)}.
         </p>
       </div>
     </div>
   )
 }
 
-export function Dream({ game, move }: Choice) {
+export function Invitation({ game, move }: Choice) {
   const p = game.players[game.active]
-  const dream = dreams[p.dream]
-  const { canFund, hasVenture, reserve, dreamShortfall } = milestones(p)
+  const { distribution } = milestones(p)
+  const f = finances(p)
   return (
-    <Review
-      className={canFund ? 'primary dream-ready' : 'quiet'}
-      title={dream.name}
-      trigger={
-        <>
-          <Trophy size={20} />
-          {canFund ? 'Fund' : 'Review'} dream · {money(dream.price)}
-        </>
-      }
-      decision={canFund ? { label: 'Fund dream', run: () => move({ type: 'dream' }) } : undefined}
-    >
-      <p>
-        Earn two payouts while you own a Club investment, then pay for the dream without touching
-        your reserve.
-      </p>
-      <Line label="Club investment">{hasVenture ? 'Owned' : 'Buy one first'}</Line>
-      <Line label="Club payouts">
-        {p.clubPayouts ?? 0} / {qualifyingPaydays}
-      </Line>
-      <Line label="Dream price">{money(dream.price)}</Line>
-      <Line label="Cash to keep in reserve">{money(reserve)}</Line>
-      <Line label="Total cash needed">{money(dream.price + reserve)}</Line>
-      {canFund ? (
-        <>
-          <Change label="Cash" before={p.cash} after={p.cash - dream.price} />
-          <p className="note">Funding your dream wins the game.</p>
-        </>
-      ) : (
-        <p className="note">
-          {dreamShortfall
-            ? `Save another ${money(dreamShortfall)}.`
-            : 'You have enough cash. Finish the investment and payout steps to win.'}
-        </p>
-      )}
-      <p>
-        Or grow monthly investment income after mortgage interest by {money(goal)} from your entry
-        amount to win automatically.
-      </p>
+    <Review title="Your Club invitation" className="primary dream-ready"
+      trigger={<><Anchor /> Join the Harbor Club</>}
+      decision={{ label: 'Enter the Club', run: () => move({ type: 'enter' }) }}>
+      <p>The harbour trust wants to take your business to eight shipping routes. Your investments now earn more than your monthly bills.</p>
+      <Line label="Passive income">{money(f.income)}</Line>
+      <Line label="All monthly expenses">{money(f.expenses)}</Line>
+      <div className="math">
+        <Line label="Income after investment loans">{money(f.passive)}</Line>
+        <Line label="Bank credit interest">{money(-creditCost(p.credit))}</Line>
+        <Line label={`Trust payout across ${trustRoutes} routes`}>{money(distribution)}</Line>
+      </div>
+      <Change label="Cash after first payout" before={p.cash} after={p.cash + distribution} />
+      <p>The trust manages the old accounts. Salary, personal bills, bank borrowing and city trading stop. The move is permanent.</p>
+      {p.assets.some((a) => a.remaining) && <p className="note">The payout locks in today’s income. If you join now, projects still waiting to open will never increase it.</p>}
+      <p className="note">Land at {portName(p.dream)} and fund your dream, or add {money(goal)} in monthly project income to win.</p>
     </Review>
+  )
+}
+
+export function Port({ game, move }: Choice) {
+  const p = game.players[game.active]
+  return (
+    <>
+      {dreams.map((dream, index) => {
+        if (dreamPort(index) !== p.position) return null
+        const mine = index === p.dream
+        const sponsor = game.sponsors[index]
+        const cost = mine ? dreamPrice(game, index) : sponsorPrice
+        if (!mine && (p.pass || sponsor !== null)) {
+          return <small key={index}>{dream.name}{sponsor !== null ? ` · Sponsored by ${game.players[sponsor].name}` : ' · Other dream'}</small>
+        }
+        return (
+          <Review key={index} className={mine ? 'primary dream-ready' : 'quiet'} title={dream.name}
+            trigger={<><Trophy size={19} />{mine ? 'Fund dream' : `Sponsor: ${dream.name}`} · {money(cost)}</>}
+            decision={p.cash >= cost ? { label: mine ? 'Fund dream' : 'Sponsor site', run: () => move({ type: 'dream', index }) } : undefined}>
+            {mine ? (
+              <>
+                <p>You reached your dream port. Funding this project wins the game.</p>
+                <Line label="Dream price">{money(dream.price)}</Line>
+                {sponsor !== null && <Line label={`First site taken by ${game.players[sponsor].name}`}>+{money(sponsorPrice)}</Line>}
+              </>
+            ) : (
+              <p>Not your winning dream. Reserving the first site buys you a permanent choice of one, two or three dice. The next site costs {money(cost)} more for anyone chasing this dream.</p>
+            )}
+            {p.cash < cost ? <p className="note">You need {money(cost - p.cash)} more. Come back on another circuit.</p>
+              : <Change label="Cash" before={p.cash} after={p.cash - cost} />}
+          </Review>
+        )
+      })}
+    </>
   )
 }
 
@@ -150,34 +153,31 @@ export function BuyerOffer({ game, move }: Choice) {
   if (bid.status === 'sold')
     return (
       <div className="response" role="status">
-        <Handshake /> Sale complete. {bid.closing ?? 'You sold at the regular market price.'}
+        <Handshake /> Sale complete. {bid.closing}
       </div>
     )
+  if (bid.status === 'withdrawn') return <p role="status" className="response">The buyer walked away. Keep the investment until the next offer.</p>
+  if (!activeBid(game)) return <p>You do not own this investment. Its owners can respond next.</p>
   const a = p.assets[bid.index]
   const sale = saleQuote(game, bid.index)
   const raised = quote(a, game.market, bid.premium + counterPoints)
-  const regular = quote(a, game.market)
+  const swap = game.swap && salePreview(game, bid.index, true)
   return (
     <div className="buyer">
-      {bid.status === 'withdrawn' && (
-        <p role="status" className="response">
-          The buyer walked away. You can still sell at the regular market price.
-        </p>
-      )}
       {bid.status === 'raised' && (
         <p role="status" className="response">
           <Handshake /> Counteroffer accepted. You still decide whether to sell.
         </p>
       )}
       <div className="bid-sheet">
-        <Line label={activeBid(game) ? `Offer · ${sale.premium}% above market` : 'Market price'}>
+        <Line label={`Offer · ${sale.premium}% above market`}>
           {money(sale.offer)}
         </Line>
-        <Line label={a.mortgage ? 'Cash after mortgage and fee' : 'Cash you receive'}>
+        <Line label={a.mortgage ? 'Cash after debt and fees' : 'Cash after costs'}>
           {money(sale.proceeds)}
         </Line>
         <SaleResult profit={sale.profit} />
-        <Line label="Monthly income you give up">{money(-net(a))}</Line>
+        <Line label="Monthly cashflow change">{money(-net(a))}</Line>
       </div>
       <div className="bid-actions">
         <HoldingReview
@@ -186,7 +186,7 @@ export function BuyerOffer({ game, move }: Choice) {
           index={bid.index}
           sell={() => move({ type: 'sell', index: bid.index })}
         />
-        {bid.status === 'open' && (
+        {bid.status === 'open' && !bid.closing && (
           <Review
             title="Ask for more?"
             className="quiet"
@@ -203,15 +203,32 @@ export function BuyerOffer({ game, move }: Choice) {
             </p>
             <Line label="Cash if you sell now">{money(sale.proceeds)}</Line>
             <Line label="50% · They agree">{money(raised.proceeds)}</Line>
-            <Line label="50% · They leave">{money(regular.proceeds)}</Line>
+            <Line label="50% · They leave">No sale</Line>
             <p className="note">
-              These are the amounts after costs and debt. If they leave you lose the special offer.
-              You can still sell on the market. A counteroffer never sells automatically.
+              These are amounts after costs and debt. If they leave, wait for another buyer.
+              A counteroffer never sells automatically.
             </p>
           </Review>
         )}
       </div>
-      {bid.status === 'open' && <small>Negotiate once. The buyer may walk away.</small>}
+      {bid.closing && <small>{bid.closing} Another purchase is eligible.</small>}
+      {swap && game.swap && (
+        <Review title="Exchange property" className="quiet" trigger={`Swap for ${game.swap.name}`}
+          decision={swap.cash >= 0 ? { label: 'Sell and reinvest', run: () => move({ type: 'swap', index: bid.index }) } : undefined}>
+          <p>Sell {a.name}, pay off its mortgage and use the proceeds plus your cash to buy {game.swap.name}. This closes your offer.</p>
+          <Line label="Sale proceeds">{money(swap.proceeds)}</Line>
+          <SaleResult profit={swap.profit} />
+          <Line label="New down payment">{money(game.swap.price)}</Line>
+          <Line label="New mortgage">{money(game.swap.mortgage)}</Line>
+          <Line label="New rent after interest">{money(net(game.swap))}/month</Line>
+          {swap.cash < 0 ? <p className="note">You need {money(-swap.cash)} more.</p> : (
+            <>
+              <InvestmentImpact player={p} cash={swap.cash} after={swap.after} />
+              <EntryPreview entries={swap.entries} />
+            </>
+          )}
+        </Review>
+      )}
     </div>
   )
 }
@@ -219,7 +236,7 @@ export function BuyerOffer({ game, move }: Choice) {
 export function RiskChoice({ game, move }: Choice) {
   const p = game.players[game.active]
   const { loss, protection } = disruptionCost(p)
-  const usual = finances(p).flow + (p.bonus ? 500 : 0)
+  const usual = finances(p).flow
   return (
     <div className="risk-choice">
       <p>
@@ -259,8 +276,7 @@ export function RiskChoice({ game, move }: Choice) {
           <p>You need {money(protection - p.cash)} more to protect your income.</p>
         )}
         <p className="note">
-          The risk applies to what you own on payday. A loss can break your streak of covered
-          paydays. Paying for protection ends your turn.
+          The risk applies to what you own on payday. Paying for protection ends your turn.
         </p>
       </Review>
     </div>

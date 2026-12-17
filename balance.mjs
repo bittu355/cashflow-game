@@ -19,7 +19,7 @@ for (let run = 0; run < 5 * jobs.length * dreams.length; run++) {
     game = play(game, action, rng)
     if (game.players[0].freeAt !== null && !escape) escape = rolls
   }
-  if (game.winner === null) throw Error(`No finish: run ${run}, ${jobs[job].name}`)
+  if (game.winner !== 0 || !escape) throw Error(`No win: run ${run}, ${jobs[job].name}`)
   runs.push({ job, escape, rolls, incomeWin: game.players[0].lastChange?.action !== 'dream' })
 }
 

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   CircleDollarSign,
+  Dices,
   Globe2,
   House,
   Sailboat,
@@ -16,38 +17,83 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { createGame, dreams, finances, goal, jobs, money, profileSchema } from './game'
+import { createGame, creditRate, dreams, goal, jobs, loanStep, money, profileSchema, rescueRate, trustRoutes, ventureFee } from './game'
+import { portName } from './landing'
 import { propertyFee } from './listings'
 import type { Profile } from './game'
-import { onlineReady, useSession } from './session'
+import type { OpenRoom } from './room'
+import { onlineReady, openRooms, useSession } from './session'
 import type { Session } from './session'
 import { Board } from './Board'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
+import './exchange.css'
 
 const choices = {
-  solo: { label: 'Play solo', icon: UserRound, hint: 'On your own or against a bot' },
-  local: { label: 'Pass & play', icon: UsersRound, hint: '2–4 players on this device' },
-  online: { label: 'Play online', icon: Globe2, hint: 'Create or join a private room' },
+  solo: { label: 'Play solo', icon: UserRound, hint: 'On your own or against bots' },
+  local: { label: 'Pass & play', icon: UsersRound, hint: '2–6 players on this device' },
+  online: { label: 'Play online', icon: Globe2, hint: onlineReady ? 'Private and open rooms' : 'Unavailable in this offline build' },
 }
 type Mode = keyof typeof choices
 const modes = Object.keys(choices) as Mode[]
 
+function BotCount({ max, bots, set }: { max: number; bots: number; set: (n: number) => void }) {
+  if (!max) return null
+  return (
+    <label className="bot-count">
+      <Bot size={20} /> Bot opponents
+      <select value={bots} onChange={(e) => set(+e.target.value)}>
+        {Array.from({ length: max + 1 }, (_, i) => (
+          <option key={i} value={i}>{i === 0 ? 'None' : i === 1 ? '1 · Marina' : i}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function Directory({ choose }: { choose: (code: string) => void }) {
+  const [rooms, setRooms] = useState<OpenRoom[]>()
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="directory">
+      <button type="button" className="quiet" disabled={loading} onClick={async () => {
+        setLoading(true)
+        setFailed(false)
+        try { setRooms(await openRooms()) }
+        catch { setFailed(true) }
+        finally { setLoading(false) }
+      }}>
+        <Globe2 size={18} /> {loading ? 'Checking rooms…' : rooms ? 'Refresh open rooms' : 'Find an open room'}
+      </button>
+      {failed && <small role="alert">Could not load rooms. Try again or use a code.</small>}
+      {rooms?.length === 0 && <small role="status">No open rooms yet. Create one or join with a code.</small>}
+      {rooms?.map((room) => (
+        <button key={room.code} type="button" onClick={() => choose(room.code)}>
+          <b>{room.code}</b> {room.players}/6 {room.lab ? 'Market Lab' : 'Standard'} <ChevronRight size={18} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Setup({ mode, session, back }: { mode: Mode; session: Session; back: () => void }) {
   const [count, setCount] = useState(2)
-  const [bot, setBot] = useState(false)
+  const [bots, setBots] = useState(0)
+  const [lab, setLab] = useState(false)
+  const [listed, setListed] = useState(false)
   const [join, setJoin] = useState(false)
   const [code, setCode] = useState('')
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [name, setName] = useState('')
-  const [job, setJob] = useState(0)
+  const [job, setJob] = useState(-1)
   const [dream, setDream] = useState(0)
   const [confirm, setConfirm] = useState(false)
   const fallback = join ? 'Guest' : `Player ${profiles.length + 1}`
   const current = { name: name.trim() || fallback, job, dream }
-  const f = finances(createGame([{ ...current, name: 'Preview' }]).players[0])
   const more = mode === 'local' && profiles.length + 1 < count
+  const maxBots = mode === 'solo' ? 5 : 6 - count
   function submit() {
     session.setError('')
     if (!profileSchema.safeParse(current).success)
@@ -57,7 +103,6 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
     if (more) {
       setProfiles([...profiles, current])
       setName('')
-      setJob((job + 1) % jobs.length)
       setDream((dream + 1) % dreams.length)
       return
     }
@@ -66,12 +111,10 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
       void session.connect(
         join
           ? { action: 'join', profile: current, code: code.trim().toUpperCase() }
-          : { action: 'create', profile: current },
+          : { action: 'create', profile: current, listed, lab },
       )
     } else {
-      const players = [...profiles, current]
-      if (bot) players.push({ name: 'Marina Bot', job, dream })
-      session.start(createGame(players, bot))
+      session.start(createGame([...profiles, current], Math.min(maxBots, bots), undefined, lab), true)
     }
   }
   return (
@@ -92,7 +135,7 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
         <label>
           Players
           <select value={count} onChange={(e) => setCount(+e.target.value)}>
-            {[2, 3, 4].map((n) => (
+            {[2, 3, 4, 5, 6].map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
@@ -109,17 +152,20 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
         </div>
       )}
       {join && (
-        <label>
-          Room code
-          <input
-            required
-            minLength={8}
-            maxLength={8}
-            autoCapitalize="characters"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-          />
-        </label>
+        <>
+          <label>
+            Room code
+            <input
+              required
+              minLength={8}
+              maxLength={8}
+              autoCapitalize="characters"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+            />
+          </label>
+          <Directory choose={setCode} />
+        </>
       )}
       <label>
         {mode === 'local' ? `Player ${profiles.length + 1} of ${count}` : 'Your name'}
@@ -132,29 +178,6 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
         />
       </label>
       <label>
-        Profession
-        <select value={job} onChange={(e) => setJob(+e.target.value)}>
-          {jobs.map((j, i) => (
-            <option value={i} key={j.name}>
-              {j.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="numbers">
-        {[
-          ['Salary', jobs[job].salary],
-          ['Expenses', f.expenses],
-          ['Payday', f.flow],
-          ['Savings', jobs[job].savings],
-        ].map(([label, n]) => (
-          <div key={label}>
-            {label}
-            <strong>{money(+n)}</strong>
-          </div>
-        ))}
-      </div>
-      <label>
         Your dream <b className="price">{money(dreams[dream].price)}</b>
         <select value={dream} onChange={(e) => setDream(+e.target.value)}>
           {dreams.map((d, i) => (
@@ -163,17 +186,40 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
             </option>
           ))}
         </select>
+        <small>Fund it at {portName(dream)} in the Harbor Club.</small>
       </label>
-      {mode === 'solo' && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={bot}
-          className="switch"
-          onClick={() => setBot(!bot)}
-        >
-          <Bot /> Play against Marina <i />
-        </button>
+      <div className="deal-note">
+        <Dices size={24} />
+        {job < 0 ? `Your profession is dealt at the start. Each of the ${jobs.length} jobs has its own budget.` : `Practise as a ${jobs[job].name.toLowerCase()} with a ${money(jobs[job].salary)} salary.`}
+      </div>
+      {mode !== 'online' && !profiles.length && (
+        <BotCount max={maxBots} bots={Math.min(bots, maxBots)} set={setBots} />
+      )}
+      {!join && !profiles.length && (
+        <details className="options">
+          <summary>Game options{lab ? ' · Market Lab' : ''}{listed ? ' · Open room' : ''}</summary>
+          {mode === 'solo' && (
+            <label>
+              Profession
+              <select value={job} onChange={(e) => setJob(+e.target.value)}>
+                <option value={-1}>Deal at random</option>
+                {jobs.map((j, i) => <option value={i} key={j.name}>{j.name}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" role="switch" aria-checked={lab} className="switch" onClick={() => setLab(!lab)}>
+            Market Lab <i />
+          </button>
+          <small>Advanced play adds a starter investment, property swaps and contracts on price changes.</small>
+          {mode === 'online' && (
+            <>
+              <button type="button" role="switch" aria-checked={listed} className="switch" onClick={() => setListed(!listed)}>
+                List as an open room <i />
+              </button>
+              <small>When listed, anyone can find the code and join. Use nicknames. Other players can see your statements.</small>
+            </>
+          )}
+        </details>
       )}
       {confirm && (
         <p role="alert">
@@ -182,40 +228,36 @@ function Setup({ mode, session, back }: { mode: Mode; session: Session; back: ()
             : 'Starting replaces your saved local game.'}
         </p>
       )}
-      {mode === 'online' && !onlineReady ? (
-        <p>
-          Online rooms need a configured game server in this build. Solo and pass & play work
-          offline.
-        </p>
-      ) : (
-        <button disabled={session.busy} className="primary">
-          {session.busy
-            ? 'Connecting…'
-            : confirm
-              ? 'Replace and continue'
-              : more
-                ? 'Next player'
-                : mode === 'online'
-                  ? join
-                    ? 'Join room'
-                    : 'Create room'
-                  : 'Start game'}
-          <ChevronRight />
-        </button>
-      )}
+      <button disabled={session.busy} className="primary">
+        {session.busy
+          ? 'Connecting…'
+          : confirm
+            ? 'Replace and continue'
+            : more
+              ? 'Next player'
+              : mode === 'online'
+                ? join
+                  ? 'Join room'
+                  : 'Create room'
+                : 'Start game'}
+        <ChevronRight />
+      </button>
     </form>
   )
 }
 
 function Waiting({ session }: { session: Session }) {
   const [copied, setCopied] = useState(false)
+  const [bots, setBots] = useState(0)
   const room = session.room
+  const maxBots = 6 - (room?.profiles.length ?? 0)
+  const availableBots = Math.min(bots, maxBots)
   return (
     <section className="sheet setup">
-      <h2>{room ? 'Private room' : 'Reconnecting…'}</h2>
+      <h2>{room ? room.listed ? 'Open room' : 'Private room' : 'Reconnecting…'}</h2>
       {room && (
         <>
-          <p>Share the code with up to three friends.</p>
+          <p>{room.lab ? 'Market Lab' : 'Standard game'} · Share the code with up to five friends.</p>
           <button
             className="code"
             onClick={async () => {
@@ -234,17 +276,20 @@ function Waiting({ session }: { session: Session }) {
               <b>
                 {p.name} {room.seat === i && '(you)'}
               </b>
-              {jobs[p.job].name}
+              <small>{portName(p.dream)}</small>
             </div>
           ))}
           {room.seat === 0 ? (
-            <button
-              className="primary"
-              disabled={room.profiles.length < 2 || session.busy}
-              onClick={() => session.command('start')}
-            >
-              {room.profiles.length < 2 ? 'Waiting for players…' : 'Start game'}
-            </button>
+            <>
+              <BotCount max={maxBots} bots={availableBots} set={setBots} />
+              <button
+                className="primary"
+                disabled={room.profiles.length + availableBots < 2 || session.busy}
+                onClick={() => session.command('start', availableBots)}
+              >
+                {room.profiles.length + availableBots < 2 ? 'Waiting for players…' : 'Start game'}
+              </button>
+            </>
           ) : (
             <p>Waiting for the host to start…</p>
           )}
@@ -263,64 +308,52 @@ function Guide({ close }: { close: () => void }) {
     ref.current?.showModal()
   }, [])
   return (
-    <dialog ref={ref} onClose={close} className="sheet guide">
+    <dialog ref={ref} onClose={close} className="sheet guide" aria-label="How to play">
       <div className="sheet-title">
         <h2>How to play</h2>
         <button className="icon" aria-label="Close" onClick={close}>
           <X />
         </button>
       </div>
-      <h3>1. Make every payday count</h3>
-      <p>
-        Roll and move clockwise. On the Rat Race board, every fifth space pays your salary plus
-        investment income minus monthly expenses. Passing a payday counts. Tap any space to see what
-        it does.
-      </p>
-      <p>
-        Read the story when you land. Tap “See what changed” to check the numbers. Open a deal to
-        compare its full price, down payment, debt and monthly income. Buying ends your turn. You
-        can also keep your cash.
-      </p>
-      <h3>2. Escape the Rat Race</h3>
-      <p>
-        Cover all your expenses with investments alone for two paydays in a row. Salary, bonuses and
-        sales do not count. Finish a turn with one month of expenses in cash plus any bank credit
-        you still owe. Dropping below income coverage resets the streak.
-      </p>
-      <p>
-        Open Finances to see monthly Income and Expenses, what you own (Assets) and what you owe
-        (Liabilities). Loan payments cover interest only. Balances stay the same until repaid.
-      </p>
-      <h3>3. Choose when to sell</h3>
-      <p>
-        Sell through Finances on your turn. The market index changes every four rounds and affects
-        the full sale price. Deduct the mortgage and {propertyFee}% closing costs on property.
-        Market and Buyer spaces can bring a special bid on one investment or homes for sale. Counter
-        once: a 50% chance of a better price, otherwise the buyer leaves.
-      </p>
-      <h3>4. Plan for setbacks</h3>
-      <p>
-        Life brings bills or windfalls. Family adds $240 a month per child, up to three. Community
-        sponsorship rewards your next two paydays. Risk can hit all investments of one type at once.
-        Pay for protection or take a 50% chance of losing half their income next payday.
-      </p>
-      <h3>5. Win in the Harbor Club</h3>
-      <p>
-        Salary and its tax stop. The new board pays every four spaces. Compare bigger projects and
-        earn contract fees for owning different types of investments. Selling below income coverage
-        sends you back to the Rat Race.
-      </p>
-      <p>
-        Buy a Club investment, collect two payouts while you own a Club investment and fund your
-        dream with your reserve intact. Or add {money(goal)} in monthly investment income after
-        mortgage interest compared to when you joined. First to either goal wins.
-      </p>
-      <h3>Game vs. real life</h3>
-      <p>
-        Returns are accelerated and the economy is simplified. Risk lasts just one payday. The
-        calculator on each card is only an illustration. There are no taxes on investments or
-        waiting periods to sell. Reaching the Club is not a test of retirement readiness.
-      </p>
+      <h3>First, replace your salary</h3>
+      <p>Roll to move. Each Payday you pass or land on pays your monthly cashflow: income minus expenses. Tap a space to see what happens there.</p>
+      <p>On Deal, choose a small or big deal before you see it. Compare the cash you need with what you keep each month. Buy, offer an eligible deal to a neighbour or pass.</p>
+      <p>Make your <b>passive income</b> (rent, interest, dividends and business payouts) higher than all your monthly expenses. Sales and salary do not count. Join the Harbor Club before your next roll.</p>
+      <h3>Then win at the harbour</h3>
+      <p>Land at the port for your dream and pay for it, or earn another <b>{money(goal)} a month</b> from Club projects. The first player to do either wins.</p>
+      <details>
+        <summary>Starting money and statements</summary>
+        <p>Start with one payday plus savings. Savings are paid only once. In multiplayer the highest opening die goes first. Ties are broken at random.</p>
+        <p>Open Finances to see Income and Expenses per month, then Assets (what you own) and Liabilities (what you owe) today. Assets minus liabilities is net worth. Tap Details for the arithmetic.</p>
+      </details>
+      <details>
+        <summary>The exchange and shared offers</summary>
+        <p>The exchange opens to every city player in turn, even during someone else’s roll. Buy or sell one order, or pass. Dividends are monthly income. A capital gain is a profit from selling for more than you paid.</p>
+        <p>Other investments need a matching buyer, except deposits and emergency sales. Everyone who owns the named investment may respond. Subtract debt and {propertyFee}% property closing costs. Negotiate once at the risk of losing the offer.</p>
+        <p>Transfer a deal for a fee only if the recipient buys it. They can make a lower, binding offer. A refusal closes the deal without payment.</p>
+      </details>
+      <details>
+        <summary>Loans and a cash shortfall</summary>
+        <p>Leverage means investing with borrowed money. Bank credit costs {creditRate}% a month in {money(loanStep)} steps. A {money(1000)} loan costs {money(creditRate * 10)} every payday until repaid. Other personal debts must be cleared in full.</p>
+        <p>If cash goes negative, review a shift, a loan or an emergency sale at {rescueRate}% of the original cash invested. With no investments left, a recovery plan cuts some debts and costs two turns. A failed repeat recovery can end your game.</p>
+      </details>
+      <details>
+        <summary>Household events and charity</summary>
+        <p>Spending bills are automatic. Some can go on credit. Family adds childcare for up to three children. Risk can interrupt one payday. A layoff pauses salary and tax, cancels a ferry pass and costs two turns unless you retrain.</p>
+        <p>On Community, donate one twelfth of total monthly income to choose one or two dice for two rolls. In the Club, a $28,000 donation gives a permanent choice of one to three dice.</p>
+      </details>
+      <details>
+        <summary>Ports, businesses and dreams</summary>
+        <p>The trust takes over your city accounts and pays {trustRoutes} times your investment income after investment loan and bank credit interest. Collect once on entry and at every port you pass. Bank borrowing stops.</p>
+        <p>Roll two dice. A project has one owner, identified by a matching flag. Rivals landing there pay the owner up to {money(ventureFee)}. Land on your own site to expand. Setbacks take a share of cash, not your businesses.</p>
+        <p>Each port has two dreams. Sponsor someone else’s site for a permanent pass. Their dream is still possible, but the next site costs more.</p>
+      </details>
+      <details>
+        <summary>Optional Market Lab</summary>
+        <p>Start with a market investment. At the exchange you can take a contract instead of trading units. Calls gain from rises, puts from falls and straddles from either direction. A short locks collateral and profits from a fall. All settle at the next opening.</p>
+        <p>On a property bid, you may reinvest the proceeds in a different listing in one transaction. There is no tax rule attached.</p>
+      </details>
+      <p><small>These game rates, events and returns are fictional. They are not forecasts or investment advice.</small></p>
       <button className="primary" onClick={close}>
         Got it
       </button>
@@ -405,7 +438,7 @@ export function App() {
                 <ChevronRight />
               </button>
             )}
-            {s.ticket && (
+            {onlineReady && s.ticket && (
               <button className="resume" onClick={() => s.setMode('online')}>
                 <Globe2 />
                 Rejoin {s.ticket.code}
@@ -418,6 +451,7 @@ export function App() {
                 <button
                   key={m}
                   className={`mode ${m}`}
+                  disabled={m === 'online' && !onlineReady}
                   onClick={() => {
                     s.setError('')
                     setSetup(m)

@@ -7,9 +7,11 @@ can actually reduce one payday. All amounts are fictional game dollars.
 
 ## Example: the waterfront loft
 
-The price is $20,500, not $5,500. That smaller number is the cash down
-payment. The $15,000 mortgage costs 2% per game month, or $300. Subtract
-that from $735 rent to get $435 net before any separate bank loan.
+At the standard asking price, the loft costs $20,500, not $5,500. That
+smaller number is the down payment. The $15,000 mortgage costs 2% per
+game month, or $300. Subtract that from $735 rent to get $435 net before
+any separate bank loan. A discounted or contested deal changes the down
+payment, not the rent or attached mortgage.
 
 | Question | Game answer | What a real decision also needs |
 | --- | --- | --- |
@@ -17,61 +19,68 @@ that from $735 rent to get $435 net before any separate bank loan.
 | What is the cash return? | $435 / $5,500 = 7.9% per payday. You recover the cash outlay on payday 13 at this rate. | Actual occupancy, operating costs, debt payments, taxes, time value of money and eventual sale proceeds. |
 | What if a Risk hits rent? | If this is your only property, lose $368 of rent and keep just $67 after interest. Protection costs $184 before the outcome is known. | The probability, duration, protection terms and impact on other units can all vary. |
 | What if the unit sits empty? | In the calculator, zero rent minus $300 interest = -$300 for that month. | How long to find a tenant, turnover costs, legal delays and other bills that continue. |
-| What if prices drop 14%? | Bought at index 100, sold at 86: $17,630 less $353 in costs and $15,000 mortgage leaves $2,277. That is a **$3,223 loss** on the $5,500 down payment. | A local appraisal, a willing buyer, actual loan payoff, commissions, taxes and the possibility of owing more than the property is worth. |
+| What if I borrow the down payment? | $5,500 in bank credit costs $440 per payday. The $435 net rent leaves you **$5 worse off** each month. The bank debt survives a sale. | Loan approval, collateral, principal payments and a plan for periods of lost rent. |
+| What if prices fall? | Bought at index 100, sold at 89 to a buyer offering 6% over market: $19,340 less $387 in costs and $15,000 mortgage leaves $3,953. That is a **$1,547 loss** on the down payment. | A local appraisal, a willing buyer, actual loan payoff, commissions, taxes and the possibility of owing more than the property is worth. |
 
-A 14% drop in the building's price plus the fee wipes out about 59% of
-the original cash stake. Even selling at the same price costs $410.
-Rental income already collected and past interest are separate from
-the gain or loss **on sale**. On the worksheet, rent is Income, mortgage
-interest is an Expense, the full purchase price is an Asset and the
-remaining mortgage is a Liability.
+The worksheet records $735 under **Income**, $300 under **Expenses**,
+the $20,500 property under **Assets** and the $15,000 mortgage under
+**Liabilities**. Cash falls by $5,500. Net worth does not jump just
+because you bought a building. The gain or loss **on sale** excludes
+past rent, interest and any one-time referral fee.
 
 ### Why an offer above market can still lose money
 
-Suppose you buy the Garden flat at index 100 for $7,700, putting down $2,700
-and borrowing $5,000. At index 86, the market price is $6,622. A buyer
-offering 6% above that pays $7,019. After a $140 fee and loan payoff, you
-receive $1,879: **$821 less than you put in**. If a counteroffer sends the
-buyer away, the ordinary sale would return $1,490. You can keep the flat
-instead. The game rounds the market value, buyer offer and fee separately.
+Buy the Garden flat at index 100 for $7,700, putting down $2,700 and
+borrowing $5,000. At index 89, the market price is $6,853. A buyer
+offering 6% above that pays $7,264. After a $145 fee and the loan payoff,
+you receive **$2,119 in cash** but lose **$581**. At index 100 the same
+premium would return $2,999, a gain of only $299. The game rounds the
+market value, offer and fee separately. If the buyer rejects a counter,
+you have to wait for another offer unless you are in distress.
+
+It is even possible to owe cash at closing. Buy Dockyard rentals for
+$53,000 at index 122, including a $42,000 mortgage. At index 78, even a
+6% premium gives only $35,918. After $718 in costs you need another
+$6,800 to clear the mortgage. The game will not let you close without it.
+
+### Selling only part of a position
+
+Buy ten BAY units at $42 and five at $58. Sell eleven at $50. The sale
+brings in $550, but the oldest eleven units cost $478, so the gain is
+**$72**. The four remaining units cost $232 and pay $8 per month in total.
+The statement uses that cost, not the $200 they would fetch at the last
+quote. A split alone changes neither total cost nor total dividends.
 
 ## Main differences, in order of impact on strategy
 
 | Area | Current rule | Missing risk or decision |
 | --- | --- | --- |
-| Returns | Normal cash returns after mortgage interest, before bank credit: 3.75% to 8.75% **per payday** on 20 Rat Race listings and about 8.35% to 11.9% on 12 Club listings. Credit can cost more than the investment earns. | These are accelerated game rates, not market benchmarks. No insolvencies, delayed starts, permanent payout cuts or recurring operating losses. |
-| Borrowing | Bank credit up to $6,000 in $500 steps in the Rat Race only. Property, vehicle and student debt cost 2% monthly; credit costs 5%. Interest does not reduce principal. | No underwriting, debt-to-income tests, collateral checks, variable rates, amortisation, partial repayments or refinancing. |
-| Leverage | Sale prices move on the full investment since purchase. Repay the mortgage and pay 2% of the property sale price. | The current listings still release some cash even at the worst index change, 114 to 86. Negative equity, default and foreclosure are not ordinary gameplay. |
-| Liquidity | Sell immediately on your turn. A named buyer can improve the price of one investment. A rejected counteroffer still leaves the regular market available. | No search time, inspections, bid/ask spread, settlement delay, failed financing or title problems. |
-| Markets | One shared resale index updates every four rounds. Each draw is 86, 93, 100, 107 or 114. The index can stay flat. | A fund, rental property and ferry company do not normally move identically. No sector cycles, persistent recessions, changing cost of credit or market depth. |
-| Diversification | Risk picks an investment and exposes its whole category. Contracts pay more for owning different categories. | The chance of selecting a category depends on the number of investments, not dollars exposed. No tenant, supplier or regional correlations within categories. |
-| Property operations | Rent less interest is treated as disposable income. A one-payday disruption can reduce rents. | No sustained vacancy, maintenance reserve, management, capital repairs, property taxes, insurance, utilities or rent restrictions. |
-| Running a business | A business starts paying on the next payday. A disruption can cut that payment. | No owner hours, salaries, revenue, margins, inventory, working capital, suppliers, seasonality, competitive pressure, scaling or failure. It is all treated as passive. |
-| Securities and savings | Shares are fixed bundles. Dividends can be cut for one payday. Cash earns nothing. | No share counts, partial sales, dividend policy, automatic reinvestment, expense ratios, bonds, savings rates, pensions or retirement accounts. |
-| Taxes | Each job has a flat dollar tax amount that stops with the salary. | No jurisdiction, progressive rates, filing status, deductions, depreciation, capital gains, loss offsets or dividend and business taxes. |
-| Household | Family adds $240 per month per child, capped at three. Salary stops in the Club and restarts on return. | No raises, job search, prolonged unemployment, dual incomes, caregiving, changing childcare, education, housing decisions, disability or long-term healthcare. |
-| Time and inflation | Every five spaces in the city or four in the Club produces one payday. A roll can cross zero, one or two. | No shared calendar, bill due dates, inflation, wage growth, savings compounding, retirement horizon or changing purchasing power. |
-| Surprises and insurance | Life events are one-time amounts. Risk gives a 50% chance of losing half one category's income for one payday. Protection costs half that possible loss, rounded up, when offered. | No deductibles, exclusions, ongoing premiums, prolonged disruption or claims process. The workshop's $400 net reward is guaranteed if both bonuses are collected. |
-| Distress | After liquidation, restructuring clears negative cash and bank credit for one lost turn. | Real relief depends on law and circumstances. Missed payments, penalties, repossession, credit damage, legal costs and future borrowing constraints are absent. |
-| Accounting | Investments stay on the balance sheet at full purchase price. Resale gains and losses enter net worth when sold. History retains about 100 entries. | No portfolio-wide fair-value statement, full transaction journal, cashflow statement by activity, tax basis, performance over time or historical statements. |
-| Financial freedom | Two covered paydays plus one month of expenses in cash net of bank credit. A dream requires two payouts with a Club investment and the reserve. Alternatively, add $5,000 in monthly investment income after mortgage interest. | Two paydays can occur in one roll. Neither path measures long-term retirement readiness. A single disrupted Club payout does not expel you. The income win does not require a final cash reserve. |
-| Competition | Players share an index and can negotiate with simulated buyers. Career and dream prices affect game length. | No scarce listings, player-to-player bargaining, competing bids, shared businesses or joint financing. Seeded bot games do not establish fairness between human players. |
+| Returns | The 28 city listings include zero-income land, a renovation that initially loses money and startups that can fail. The 12 Club sites pay roughly 11% to 21% per port on cash invested if approved. | Returns are accelerated for play. They are not market benchmarks. |
+| Borrowing | The bank limit is three salaries rounded up to $500, or $7,500 to $28,000. Monthly interest is 8% on bank credit, 6% on cards, 4% on store credit, 3% on consumer loans, 2% on vehicle, student and investment debt and 1% on the home mortgage. | Interest does not reduce principal. Only bank credit allows partial payments. No underwriting, refinancing or variable rates. |
+| Liquidity | A matching bid is needed to sell property or a business. Securities trade at openings. Deposits can be redeemed at face value. | Buyers close immediately. No inspection delays, financing failures, spread or order book. |
+| Markets | The four-round property and business index draws 78, 89, 100, 111 or 122. It can stay flat. Each exchange instrument draws its own quote, influenced by that index. | No sustained recession model, sector cycles, price impact from player orders or changing cost of credit. |
+| Property | Restoration takes two paydays with interest due. A repair bill or storm can cost cash or destroy a small property. Falling prices can put a loan underwater. | No sustained vacancy, management costs, property taxes, reserve accounts or foreclosure process. |
+| Businesses | A startup normally faces a one-in-four chance of failure after two paydays. A market event can open it early. A forced partnership buyout pays 65% or 180% of the stake. Club owners can expand. | Successful businesses pay passively. No staffing, inventory, competitive pricing or working capital. |
+| Securities | Stocks, a fund and gold trade in units. Buys and partial sales affect dividends and realised gains. Splits preserve value; consolidation pays fractional units in cash per lot. | No changing dividend policy, automatic reinvestment, fund fees, pensions or retirement accounts. |
+| Market Lab | Calls, puts, straddles and shorts settle once at the next opening. Losses are limited to the initial outlay. The short has a $75 fee and collateral based on the highest possible quote. | Real short losses can exceed the deposit. No margin calls, volatility pricing, early exercise or tax treatment for property swaps. |
+| Household | Childcare varies by job, up to three children. Spending can create lasting debt. Layoffs interrupt work and allow paid retraining. | No career progression, dual incomes, prolonged unemployment, housing choices or long-term healthcare. |
+| Tax and time | A fixed tax stops with salary. Passing a payday or port advances that player's finances, not everyone's calendar. | No progressive taxes, capital gains tax, deductions, depreciation, inflation, wage growth or automatic compounding. |
+| Protection | Risk selects an earning investment, exposing its category to a 50% chance of losing half one payday's income. Protection costs half that potential loss rounded up. Deposits are excluded. | No ongoing premiums, deductibles, exclusions, prolonged disruptions or claims process. |
+| Distress | While cash is negative, the lender takes back an investment for 60% of its cash cost unless a buyer pays more. Emergency shifts and a debt plan cost turns. Recovery also blocks credit and Club entry for two paydays. | The recovery floor and port wages are game rules, not legal rights. No credit files, penalties or court proceedings. |
+| Accounting | The balance sheet uses purchase prices. Sale gains and losses affect net worth at closing. History shows the last 100 activity entries and up to 40 balance samples per player. | No full fair-value statement, permanent journal, historical statements or cashflow statement by activity. |
+| Financial freedom | Passive income must exceed all expenses. The trust locks in eight times investment income after investment loan and bank credit interest. Fund a dream at its port or add $36,000 in monthly project income. | Permanent transfer, stopped household bills and the eight-route multiplier are fictional. A single profitable month is not a retirement plan. |
+| Competition | Players share quotes and buyer opportunities, negotiate referral fees, claim exclusive Club sites, collect access fees and sponsor rival dreams. | No competing auction bids, co-owned businesses or joint financing. Bot results do not establish human fairness. |
 
 ## Suggested next changes, not implemented
 
 1. **Measure human play.** Compare professions, dream choices, first-player
    advantage and time spent in each phase. Test whether players can explain
    the difference between cash received and profit after their first sale.
-2. **Give stories consequences across turns.** Let tenants renew, repairs
-   take time and businesses choose between reinvestment and cash payouts.
-   Show duration and possible losses before a commitment.
-3. **Make wealth preservation a separate challenge.** Add principal
-   payments, operating reserves, sustained downturns and negative equity
-   with a playable route out of distress. Track worst cash and concentration.
-4. **Separate markets.** Use explicit assumptions for jobs, inflation,
-   sector prices, borrowing costs and taxes. Keep advanced rules optional.
-5. **Test direct competition.** Prototype player bids and joint ventures
-   with clear ownership, income splits, turn deadlines and exit rules.
+2. **Test resilience.** Compare principal payments and operating reserves
+   over several weak months. Track worst cash balance and concentration
+   without adding new decisions to every ordinary turn.
+3. **Test shared ownership.** Prototype bids and joint ventures with clear
+   contributions, income splits, deadlines and exit rules.
 
 ## Further reading
 
