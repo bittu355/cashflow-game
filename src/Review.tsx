@@ -119,8 +119,10 @@ export function Review({
               discuss(() => {
                 if (!dialog.isConnected) return
                 suspended.current = false
+                // Let the native dialog focus the return target as it opens.
+                button.autofocus = true
                 dialog.showModal()
-                button.focus({ preventScroll: true })
+                button.autofocus = false
                 body.scrollTop = position
               })
             }}><MessageCircle size={18} /> Discuss this deal</button>}
