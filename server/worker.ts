@@ -1,19 +1,37 @@
-import type { D1Database, RateLimit } from '@cloudflare/workers-types'
-import type { OpenRoom } from '../src/room.ts'
+import type { DurableObjectNamespace, RateLimit } from '@cloudflare/workers-types'
+import { roomCode, type OpenRoom } from '../src/room.ts'
+import type { RoomEnv } from './game-room.ts'
+import { moderate } from './moderation.ts'
+import { newCode, ttl } from './room-core.ts'
+import { listRooms } from './room-directory.ts'
 import { roomService } from './room-service.ts'
+export { GameRoom } from './game-room.ts'
 
-type Env = { ROOMS: D1Database; REQUESTS: RateLimit; SEATS: RateLimit }
+type Env = RoomEnv & {
+  REQUESTS: RateLimit; SEATS: RateLimit; GAME_ROOMS: DurableObjectNamespace
+  LIVE_ROOMS: string
+}
 
 export default {
+  async scheduled(_event: unknown, env: Env) {
+    const now = Date.now()
+    await env.ROOMS.batch([
+      env.ROOMS.prepare('DELETE FROM exchange_rooms WHERE updated<=?').bind(now - ttl),
+      env.ROOMS.prepare('DELETE FROM live_lobbies WHERE updated<=?').bind(now - 86400000),
+      // The daily sweep keeps report evidence for at most 30 days.
+      env.ROOMS.prepare('DELETE FROM chat_reports WHERE created<=?').bind(now - 29 * 86400000),
+    ])
+  },
   async fetch(request: Request, env: Env) {
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
     const headers = new Headers({ 'Cache-Control': 'no-store' })
     const origin = request.headers.get('Origin')
     if (origin === 'capacitor://localhost' || origin === 'https://localhost') {
       headers.set('Access-Control-Allow-Origin', origin)
       headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
       headers.set('Access-Control-Allow-Methods', 'GET, POST')
-    }
+    } else if (origin && origin !== url.origin) return new Response(null, { status: 403 })
     const fail = (status: number, error: string) => Response.json({ error }, { status, headers })
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
     const db = env.ROOMS
@@ -35,8 +53,18 @@ export default {
         return Response.json({ status: 'ok' }, { headers })
       }
       if (pathname === '/api/open' && request.method === 'GET')
-        return Response.json(await service.list(), { headers })
-      if (pathname !== '/api/room' || request.method !== 'POST') return fail(404, 'Not found.')
+        return Response.json(await listRooms(db), { headers })
+      if (pathname === '/api/socket') {
+        const [protocol, pass, code = ''] = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(s => s.trim()) ?? []
+        if (!origin || request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'
+          || !roomCode.test(code) || !code.startsWith('1') || protocol !== 'bay.v1' || !pass)
+          return fail(400, 'Invalid subscription.')
+        return await env.GAME_ROOMS.getByName(code).fetch('https://room/socket', {
+          headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': `${protocol}, ${pass}` },
+        })
+      }
+      if (!['/api/room', '/api/pass', '/api/chat', '/api/moderate'].includes(pathname) || request.method !== 'POST')
+        return fail(404, 'Not found.')
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
         return fail(415, 'Expected JSON.')
       const length = request.headers.get('Content-Length')
@@ -44,7 +72,24 @@ export default {
       const input = await request.json().catch(() => null)
       if (['create', 'join'].includes(input?.action) && !(await env.SEATS.limit({ key })).success)
         return fail(429, 'Too many room requests. Please wait a minute.')
-      const { status, body } = await service.command(input, request.headers.get('Authorization') ?? '')
+      const auth = request.headers.get('Authorization') ?? ''
+      if (pathname === '/api/moderate') return await moderate(db, env.GAME_ROOMS, env.REVIEWER_SECRET, auth, input)
+      const create = pathname === '/api/room' && input?.action === 'create'
+      if (create ? env.LIVE_ROOMS === 'on' : typeof input?.code === 'string' && input.code.startsWith('1')) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const code = create ? newCode('1') : input.code
+          if (!roomCode.test(code)) return fail(400, 'Invalid code.')
+          const result = await env.GAME_ROOMS.getByName(code).fetch(`https://room${pathname.slice(4)}`, {
+            method: 'POST', headers: { Authorization: auth }, body: JSON.stringify(input),
+          })
+          if (create && result.status === 409) continue
+          headers.set('Content-Type', 'application/json')
+          return new Response(result.status === 204 ? null : await result.text(), { status: result.status, headers })
+        }
+        return fail(409, 'Please create a room again.')
+      }
+      if (pathname !== '/api/room') return fail(400, 'Not a live room.')
+      const { status, body } = await service.command(input, auth)
       return body ? Response.json(body, { status, headers }) : new Response(null, { status, headers })
     } catch (error) {
       console.error('Room service failure', error instanceof Error ? error.name : 'unknown')

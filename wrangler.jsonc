@@ -7,6 +7,10 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "./dist" },
+  "vars": { "LIVE_ROOMS": "off", "LIVE_SOCKETS": "off", "TABLE_CHAT": "off" },
+  "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
+  "exports": { "GameRoom": { "type": "durable-object", "storage": "sqlite" } },
+  "triggers": { "crons": ["17 3 * * *"] },
   "d1_databases": [
     {
       "binding": "ROOMS",
@@ -17,5 +21,17 @@
   "ratelimits": [
     { "name": "REQUESTS", "namespace_id": "35501", "simple": { "limit": 300, "period": 60 } },
     { "name": "SEATS", "namespace_id": "35502", "simple": { "limit": 20, "period": 60 } }
-  ]
+  ],
+  "env": {
+    "integration": {
+      "workers_dev": false,
+      "vars": { "LIVE_ROOMS": "on", "LIVE_SOCKETS": "on", "TABLE_CHAT": "text", "CHAT_PILOT": "supervised" },
+      "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
+      "d1_databases": [{ "binding": "ROOMS", "database_name": "test-rooms", "database_id": "local-only" }],
+      "ratelimits": [
+        { "name": "REQUESTS", "namespace_id": "35503", "simple": { "limit": 300, "period": 60 } },
+        { "name": "SEATS", "namespace_id": "35504", "simple": { "limit": 60, "period": 60 } }
+      ]
+    }
+  }
 }
