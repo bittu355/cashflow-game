@@ -56,13 +56,14 @@ LAN address. Use a trusted network: this example uses HTTP, not HTTPS.
 
 ```sh
 npm run build
-HOST=0.0.0.0 PORT=5183 INVITE_ORIGIN=http://192.168.1.20:5183 npm start
+ROOM_DB=:memory: HOST=0.0.0.0 PORT=5183 INVITE_ORIGIN=http://192.168.1.20:5183 npm start
 ```
 
 The host can now open `http://127.0.0.1:5183` and the QR code points
-to the Wi-Fi address. Without `INVITE_ORIGIN`, open the Wi-Fi address
-directly on the host. A loopback address only works on that device, so
-the game hides the QR code for loopback links.
+to the Wi-Fi address. These test rooms disappear when the server stops.
+Without `INVITE_ORIGIN`, open the Wi-Fi address directly on the host.
+A loopback address only works on that device, so the game hides the QR
+code for loopback links.
 
 ### At the table
 
@@ -83,9 +84,9 @@ illustrated story appears with the result and choices. **Roll details**
 or **See what changed** opens the receipt. It records the original roll,
 not later trades. All paydays settle before the landing event. Check
 **History** for a timeline and a chart of net worth or monthly cashflow.
-**Money changes** filters to moves that changed the acting player's cash
-or monthly cashflow. The detailed log retains the original stories, including
-older saves that don't have timeline entries.
+**Money changes** shows moves that changed the acting player's cash or
+monthly cashflow, plus purchases where another player accepted the fee.
+The detailed log also works for older saves without timeline entries.
 
 Every roll, landing, deal, bill, sale and win has its own sound. Other
 players' moves are quieter than yours and a chime marks your turn. The
@@ -93,14 +94,64 @@ speaker button turns sound off or on and the choice is saved on the
 device. The first tap of a visit wakes the speaker, so its own click is
 silent. On an iPhone, sound follows the ring/silent switch.
 The sliders button opens **Game settings** for volume, optional music,
-vibration on supported browsers and local bot pace. These settings stay on
-your device. Reduced motion skips the cash count and victory animation.
+vibration on supported browsers and local bot pace (Quick, Normal or
+Relaxed). Online bots play on the server. A catch-up shows new moves
+received while watching. Rejoining keeps past moves in History without
+replaying the recap. Reduced motion skips the cash count and victory
+animation.
 
 In multiplayer, tap **Players** to compare cash, net worth and progress
 on both boards. Select a player to open their statements. The turn strip
 shows who is deciding, even if someone else rolled. A gold dot on **Board**
 means it's your move. Tap the gold turn button to return. When the game
 ends, open any player's final statements and balance history.
+
+### Work it out
+
+Standard play goes straight to the review. To try the numbers first,
+switch on **Work it out** in **Game settings** or on the guided solo
+profession card. It applies to ordinary city properties and businesses
+that start paying next payday. Shares, special projects and Club sites
+keep their own reviews. The setting is local, per seat in pass-and-play.
+
+1. Read the price, cash due, any fee, rent or payout and loan terms. If
+   cash falls short, estimate the smallest bank loan. Otherwise estimate
+   the cash left. Choose **Down**, **Same** or **Up** for the change in
+   monthly cashflow, not the new household total.
+2. **Check my numbers** compares your work with the calculation. Retry or
+   use **Show me how** to skip the arithmetic. Neither sends a move.
+   Answers are not saved or shared. You can go back, pass or offer an
+   eligible deal without filling anything in. Online play does not pause.
+3. **Visit bank** opens a preview. Compare **Loan only** with **If you
+   also buy**. Only **Borrow** takes credit. Return to the offer to make
+   a separate purchase. Passing, a declined counteroffer or an expired
+   decision does not cancel a confirmed loan.
+4. Open the **Decision receipt** on the board or in **History**. Compare
+   the whole decision with the purchase alone, inspect the entries or
+   try **Check the books**. The game posts the real amounts only once.
+
+### Practice table
+
+Choose **Practice table** on the menu. You don't need a particular roll
+or a new save. Leaving resets the exercise. Your local game, saved seat
+and regular Work it out setting stay intact.
+
+- **Open three-bed house:** start with $3,000. Try the same house with
+  $4,000 and $15,000. What changed about the risk? What stayed the same?
+- **A referral for Ben:** play both seats. Try **Suggest a lower fee**,
+  **Show financing** and **Compare both fees** before borrowing. Compare
+  the two receipts if Ana accepts. Replay and decline instead.
+- **Buy or repay?** Compare the vending machines, clearing bank credit
+  and keeping cash under **What else could I do?**
+- **First train:** read the notice, choose an evening out and investigate
+  the listings. Revisit the notice in History. Replay with different
+  terms or try applying the idea to the power cuts.
+- **More situations:** try a morning shift, negotiate a partnership or
+  compare cash and project income at the same dream port. Staffing,
+  joint ownership and the station story are exercises, not match rules.
+
+See [the worked examples](REALISM.md#example-the-three-bed-house) after
+trying the cases.
 
 ### Rat Race
 
@@ -133,8 +184,9 @@ ends, open any player's final statements and balance history.
   The next time it reverses and pays odd half units in cash.
 - **Offer to another player:** pass an eligible deal to one city player
   for a fee of $0 to $5,000. They can buy, decline or propose a lower fee
-  they can afford. Acceptance completes both payments at once. A refusal
-  closes the deal without payment.
+  they can afford. They must have the cash to cover the purchase and fee
+  before sending a binding counteroffer. Acceptance completes both
+  payments at once. A refusal closes the deal without a purchase or fee.
 - **Spending:** the bill is mandatory. There are 42 cards and most are a
   few hundred dollars. The largest, a $4,500 boat, can go on credit
   instead, as can 13 others.
@@ -242,7 +294,7 @@ are Capital Bay's own:
 - A split keeps the value of a holding the same instead of doubling it.
 - Dreams are funded at one of four ports on a 20-space Club board.
 - Bankruptcy also halves the bank loan and writes off the unpaid balance.
-- Statements are calculated for you. There is no auditor.
+- The game keeps the official books. Practising a posting is optional.
 
 ### Follow the money
 
@@ -251,8 +303,10 @@ and today's **Assets** and **Liabilities**. Assets are cash and
 investments only. Your home and car are not listed as assets because
 they pay nothing, but their loans are liabilities, so most players start
 with a negative net worth. On phones, tap **Details** for
-individual amounts and arithmetic. Gold marks the most recent financial
-change, not every action this turn. Use **Highlights** to hide it.
+individual amounts and arithmetic. Gold marks changed rows. When a
+purchase follows financing, switch between **Whole decision** and
+**Last move only**. Only the comparison changes, not the balances.
+Use **Highlights** to hide it.
 Duplicate investments share a statement row. The Club statement includes
 the assets and debts in trust, with the old city accounts available to
 expand. They are not counted twice.
@@ -311,6 +365,28 @@ or server. The last 100 activity entries are a feed, not a full journal.
    moves in one response. Use a normal and private browser window to
    try two seats yourself. The local Worker does not use production D1.
 
+### Trace a deal from the card to the books
+
+1. `practiceDeal(3000)` in `src/practice.ts` selects the $8,000-down
+   listing in `src/listings.ts`. It uses the same `play` moves as a match.
+   `src/session.ts` keeps this game in memory instead of the save slot.
+2. In `src/game.ts`, `draw` records the player's opening balances with
+   `openingSide`. `refer` adds the recipient's own starting point.
+   `src/useDealWork.ts` keeps guesses outside that shared game state.
+3. `src/DealSheet.tsx` and Bank in `src/Board.tsx` use `dealPreview` in
+   `src/investments.ts`. `purchasePreview` models a purchase from **now**.
+   Subtract the **opening** household cashflow from the projected one
+   for the combined result. After borrowing, the interest is already in
+   expenses. Subtracting it again would charge it twice.
+4. On a confirmed move, `logChange` records the posting. `resolveDeal` in
+   `src/deals.ts` attaches each side's result to the closing move before
+   the turn advances. `src/DecisionReceipt.tsx` and `src/Worksheet.tsx`
+   read those changes, never replay them. Older offers without an opening
+   balance compare from now rather than guessing what happened earlier.
+
+Run `node --test tests/deals.test.ts tests/practice.test.ts` to follow
+these examples without a browser.
+
 ### Cloudflare production
 
 Release the web/PWA from `mobile/bay-exchange`, not `main`. The `capital-bay`
@@ -322,18 +398,22 @@ browser saves and room seats are specific to the device and site origin.
 1. Branch from an up-to-date `mobile/bay-exchange`, make a small change and
    try it with `npm run dev`. For the Cloudflare runtime, use `npm run build`
    then `npm run preview:cloud` (local D1, `http://127.0.0.1:14175`).
-2. Push the change and open a PR **into `mobile/bay-exchange`**. Check
+   Stop here for a local preview.
+2. After local review, open a PR **into `mobile/bay-exchange`**. Check
    the test results before merging. Neither pushing nor merging deploys.
-3. Switch back to `mobile/bay-exchange`, run `git pull --ff-only`, `npm ci`
-   and `npx wrangler whoami`. Use `npx wrangler login` if needed.
-4. Run `npm run deploy`. This checks the branch against GitHub, runs lint,
+3. For an approved release, switch back to `mobile/bay-exchange`, run
+   `git pull --ff-only`, `npm ci` and `npx wrangler whoami`. Use
+   `npx wrangler login` if needed.
+4. Run `npm run deploy` from a clean checkout matching the remote release
+   branch. This checks the branch against GitHub, runs lint,
    rules, build and local Worker browser tests, applies pending D1 migrations
    and publishes the Worker and assets tagged with the Git commit. Review
    SQL changes **before** releasing. Keep schema and game state compatible
    with old clients, saved rooms and the previous Worker.
-5. Check `/health` for `{"status":"ok"}`, then open the site on two devices,
-   join a private room, roll and refresh. Existing PWA tabs may need to be
-   closed and reopened for new code. Keep the same hostname for saves.
+5. Check `/health` for `{"status":"ok"}`, resume an existing local save,
+   then join a private room on two devices, roll and refresh. Existing PWA
+   tabs may need to be closed and reopened for new code. Keep the same
+   hostname for saves.
 
 If a release breaks play, use `npx wrangler deployments list` and
 `npx wrangler rollback <previous-version-id>` to restore a known good
@@ -393,9 +473,12 @@ npx cap open android
 `npm run native` rebuilds `dist/` without a service worker and syncs both
 native projects. Run `npm run build` again for the web/PWA release.
 Run the App scheme on an iOS simulator and launch the Android debug APK
-on an emulator. Check the menu renders, start solo and roll once. A build
-alone will not detect lifecycle errors at launch. The iOS scene manifest
-loads the Capacitor bridge from the Main storyboard.
+on an emulator. Check the menu, roll once offline, terminate the app and
+resume the same turn. Repeat cold launches on iOS: a successful first
+launch alone missed a WebView stall fixed by the Capacitor 8.7.1 update.
+Keep the npm and Swift package versions in sync. Try the house with the
+keyboard open and check both the active field and **Check my numbers**
+remain visible. Repeat on physical phones before distribution.
 
 Every card shows one of 44 pictures of its own subject: a pay slip on payday, the
 car wash on the car wash deal, a nursery on Baby. `src/tales.ts` names the
@@ -420,11 +503,17 @@ npm run balance
 npm run build
 npx playwright install chromium webkit
 npm run test:ui
+npm run test:cloud
 ```
 
 `npm run test:ui` starts an isolated Node server with an in-memory database
 on port 4175. `npm run test:cloud` runs the same suite against a local Worker
-and local D1 on port 14175. The previous game, scratch script, and Firebase hosting
+and local D1 on port 14175. Run `npm run preview:cloud` separately, not
+while the tests own that port. With two browser profiles and two bots,
+check that one profile can practise without polling the room, rejoin its
+seat and find past bot moves in History without a duplicate recap.
+
+The previous game, scratch script and Firebase hosting
 workflows are preserved as inactive historical files in `legacy/`. They
 are not part of the app, checks or deployment. This branch does not
 change any previously deployed site or Firebase rules.

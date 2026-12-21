@@ -7,11 +7,78 @@ deck, by contrast, can actually reduce one payday. All amounts are fictional gam
 
 ## Example: the three-bed house
 
-At the standard asking price, the house costs $20,500, not $8,000. That
-smaller number is the down payment. The $12,500 mortgage costs 2% per
-game month, or $250. Subtract that from $735 rent to get $485 net before
-any separate bank loan. A discounted or contested deal changes the down
-payment, not the rent or attached mortgage.
+Choose **Practice table** and open the three-bed house with $3,000.
+Several cards have the same name. This one costs $20,500: an $8,000 down
+payment and a $12,500 mortgage. The seller doesn't ask for $20,500 in
+cash as well as the down payment.
+
+### Why both +$485 and -$15 are right
+
+The house pays $735 rent. At 2% per game month, mortgage interest costs
+$250. That leaves **+$485 from the house**. Ana has $3,000, so she needs
+another $5,000 to close. Bank credit costs 10% per game month, or $500.
+The two moves together change cashflow by **$735 - $250 - $500 = -$15**.
+That is a change, not another bill. Her household still has a surplus.
+
+| Ana's position | Cash | New bank debt | New mortgage | Household cashflow/month |
+| --- | ---: | ---: | ---: | ---: |
+| Open the offer or pass immediately | $3,000 | $0 | $0 | $1,630 |
+| Borrow, even if she then passes | $8,000 | $5,000 | $0 | $1,130 |
+| Borrow and buy | $0 | $5,000 | $12,500 | $1,615 |
+
+In **Finances**, compare **Last move only** ($1,615 minus $1,130) with
+**Whole decision** ($1,615 minus $1,630). Try **Check the books**:
+
+- **Income:** rent rises by $735 a month, starting next payday.
+- **Expenses:** add $250 mortgage interest and $500 bank interest each
+  month. Neither payment reduces the amount owed.
+- **Assets:** add the $20,500 house at cost. Cash is down $3,000 overall:
+  $5,000 borrowed less $8,000 paid.
+- **Liabilities:** add the $12,500 mortgage and $5,000 bank credit.
+
+Assets and liabilities both rise by $17,500. Net worth does not change.
+The progress bar rises from $0 / $3,770 to $735 / $4,520, but uncovered
+bills **grow** from $3,770 to $3,785. To earn **more** than expenses
+without a salary now takes another $3,786 per month, not $3,785.
+
+Replay with $4,000. A $4,000 loan leaves **+$85/month and $0 cash**.
+With $15,000, buying without bank credit leaves **+$485/month and $7,000
+cash**. What could cover a repair before payday in each case?
+
+### A $50 fee difference
+
+In **A referral for Ben**, Ben has $4,200. In each row he borrows the
+smallest amount that covers the down payment plus the proposed fee.
+
+| Ana receives once | Ben needs today | Shortfall | Bank loan | Cash left | Monthly change |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| $250 | $8,250 | $4,050 | $5,000 | $950 | -$15 |
+| $200 | $8,200 | $4,000 | $4,000 | $0 | +$85 |
+
+The bank lends in $1,000 steps. The **smaller loan** saves $100 a month.
+The fee itself changes each player's net worth once. If Ben has already
+borrowed $5,000, negotiating $200 instead leaves $1,000 cash but still
+costs him $15 a month overall. The fee change doesn't repay the bank.
+
+Try **Suggest a lower fee**, enter `200` and compare both fees. To send
+that counter, Ben must first cover the full $8,200. Borrow $4,000, send
+the counter and let Ana decide. If she declines, nobody buys or earns a
+fee. Ben keeps $8,200 cash and the $4,000 loan costs $400 each payday.
+
+### A different use for the cash
+
+In **Buy or repay?**, $1,500 cash buys $1,200 of vending machines,
+leaving $300 and adding $75 per month. Clearing $1,000 of existing bank
+credit instead leaves $500 and saves $100 per month. Keeping all $1,500
+changes monthly cashflow by $0. What would make the reserve important?
+
+### What if rent or prices fall?
+
+The house examples here isolate the property unless stated otherwise.
+With the extra $5,000 bank loan, half rent leaves $367 after rounding.
+Subtract both interest charges: $367 - $250 - $500 = **-$383** for that
+payday. With no rent the change is **-$750**. Trying these scenarios
+does not trigger a Market event.
 
 | Question | Game answer | What a real decision also needs |
 | --- | --- | --- |
@@ -22,11 +89,9 @@ payment, not the rent or attached mortgage.
 | What if I borrow the down payment? | $8,000 in bank credit costs $800 per payday. The $485 net rent leaves you **$315 worse off** each month. The bank debt survives a sale. | Loan approval, collateral, principal payments and a plan for periods of lost rent. |
 | What if prices fall? | Bought at index 100, sold at 89 to a buyer offering 6% over market: $19,340 less $387 in costs and $12,500 mortgage leaves $6,453. That is a **$1,547 loss** on the down payment. | A local appraisal, a willing buyer, actual loan payoff, commissions, taxes and the possibility of owing more than the property is worth. |
 
-The worksheet records $735 under **Income**, $250 under **Expenses**,
-the $20,500 property under **Assets** and the $12,500 mortgage under
-**Liabilities**. Cash falls by $8,000. Net worth does not jump just
-because you bought a building. The gain or loss **on sale** excludes
-past rent, interest and any one-time referral fee.
+Sale proceeds are cash, not profit. The gain or loss **on sale** excludes
+past rent, interest and any one-time referral fee. Clearing the mortgage
+at closing does not pay off separate bank credit.
 
 ### Why an offer above market can still lose money
 
@@ -51,6 +116,20 @@ brings in $550, but the oldest eleven units cost $478, so the gain is
 The statement uses that cost, not the $200 they would fetch at the last
 quote. A split alone changes neither total cost nor total dividends.
 
+## First train: a temporary opportunity
+
+In the practice story, the early permit costs $80 and each extra cup
+contributes $2 after supplies. Forty cups cover **only the permit**, not
+the $1,800 kiosk. At six extra cups a morning, ten mornings would add
+$40 after the permit. Four mornings instead leave a $32 loss on early
+trade. The kiosk's regular $105 monthly payout is a separate amount.
+
+Replay and check site access before assuming the same plan works. What
+could the player do with the machines they already own? In a match,
+the timetable does not change payouts. The shift, spending and partnership
+exercises also have their own assumptions. The Club crossing uses match
+payouts with fixed rolls so both choices reach the same port.
+
 ## Main differences, in order of impact on strategy
 
 | Area | Current rule | Missing risk or decision |
@@ -71,7 +150,28 @@ quote. A split alone changes neither total cost nor total dividends.
 | Financial freedom | Passive income must exceed all expenses. The trust locks in 100 times investment income after investment loan and bank credit interest. Fund a dream at its port or add $50,000 in monthly project income. | Permanent transfer, stopped household bills and the hundredfold payout are fictional. A single profitable month is not a retirement plan. |
 | Competition | Players sell into each other's share cards and buyer offers, negotiate referral fees, claim exclusive Club sites and raise the price of rival dreams by landing at their port. | No competing auction bids, co-owned businesses or joint financing. Bot results do not establish human fairness. |
 
-## Suggested next changes, not implemented
+## How to test whether players learned
+
+Compare standard review with Work it out using 10 to 20 newcomers and a
+few regulars. With consent, take notes before play, after three short
+sessions and a week later. Change the numbers and the sign of the result.
+Ask before revealing any answers. Suggested pilot targets, not results:
+
+- Four in five explain both interest charges, the direction of the change
+  and cash left on an unfamiliar deal.
+- Three in four distinguish borrowing from income and proceeds from
+  profit, and give a reason for their choice or a credible alternative.
+- In First train, listen for a need before showing the listings. Can the
+  player name a fact that would rule out their idea? For the power cuts,
+  ask for a service, a paying customer and a reason the plan might fail.
+- Compare median standard decision time with the previous game, aiming
+  for no more than a 10% increase. Time optional practice separately.
+
+A player can explain a risk and still take it. Neither winning nor passing
+more often proves learning. Check comprehension before turning practice
+stories into shared match rules.
+
+## Further match experiments, not implemented
 
 1. **Measure human play.** Compare professions, dream choices, first-player
    advantage and time spent in each phase. Test whether players can explain
