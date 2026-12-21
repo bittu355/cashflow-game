@@ -14,7 +14,13 @@ function checkSource() {
 }
 
 checkSource()
-for (const task of ['lint', 'test', 'build', 'test:cloud']) run('npm', 'run', task)
+for (const task of ['lint', 'test', 'build', 'test:ui', 'test:cloud']) run('npm', 'run', task)
 checkSource()
+// Routing switches on the code prefix even when new object creation is disabled.
+const [check] = JSON.parse(execFileSync('wrangler', [
+  'd1', 'execute', 'ROOMS', '--remote', '--json', '--command',
+  "SELECT COUNT(*) AS conflicts FROM exchange_rooms WHERE code GLOB '1*'",
+], { encoding: 'utf8' }))
+if (check?.results?.[0]?.conflicts !== 0) throw Error('Check legacy room codes before enabling object routing.')
 run('wrangler', 'd1', 'migrations', 'apply', 'ROOMS', '--remote')
 run('wrangler', 'deploy', '--tag', commit.slice(0, 12))

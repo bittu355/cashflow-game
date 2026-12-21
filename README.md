@@ -51,6 +51,32 @@ Before starting, the host can fill empty seats with bots.
    the same web address to return to a saved seat. A new device can't use
    the invitation to take over that seat or join a game already in progress.
 
+### Table chat
+
+For a local live table, run `npm run build` and `npm run preview:cloud`.
+Open `http://127.0.0.1:14175` in two browser profiles. Create a private
+or listed room in one and join it in the other. Live codes start with
+the digit **1**. Use a suggested nickname or the table assigns a harbour
+animal. Local games, practice and the Node server don't use chat.
+
+- Open **Chat** beside Players. Choose a quick reply or switch to **Deal
+  talk**. Everyone seated can see quick replies unless they block a sender.
+  There are no direct messages. A mute hides the unread badge.
+- Try **Discuss this deal** when working out a purchase or referral fee.
+  Return to the same offer with your private numbers intact. The chat
+  can show a card's name, never your draft. Agreeing on a fee in chat
+  doesn't make an offer, take out a loan or stop the clock. Use the board
+  to confirm. An expired decision cannot be reopened.
+- Use the shield or a message's options to block a player or report a
+  message or nickname. Hosts can pause a seat's posting without changing
+  the game. Reports in local development only go to the local test queue.
+- Rejoin with your original seat to read the conversation since you joined,
+  including earlier pages. Results are read-only. Removed messages and
+  blocked senders are hidden. The room becomes read-only **for chat only**
+  at 5,000 messages, rather than silently losing early discussions.
+
+### Local Wi-Fi
+
 For a Wi-Fi playtest, replace the example IP below with this computer's
 LAN address. Use a trusted network: this example uses HTTP, not HTTPS.
 
@@ -328,10 +354,13 @@ with Web Audio oscillators and filtered noise, so there are no audio
 files to download and sound works offline. The compiler requires a sound
 for every event and a test checks that every event can happen.
 Local games run entirely on the device. The online client sends
-commands, never replacement state. `server/room-service.ts` owns random rolls,
-seat and turn checks, the host start rule and versioned SQLite writes.
-Room updates are polled every 1.8 seconds while visible, with a refresh
-when the tab becomes visible. A seated opponent
+commands, never replacement state. `server/room-core.ts` owns random rolls,
+seat and turn checks, the host start rule and seat-specific board views.
+`server/room-service.ts` applies versioned SQLite/D1 writes for standard rooms.
+`server/game-room.ts` commits live rooms to the SQLite storage of one Durable
+Object per code. It pushes committed snapshots over a hibernating WebSocket.
+Standard rooms and live clients without a healthy socket poll every 1.8
+seconds while visible. A seated opponent
 can skip the current decision after three minutes of inactivity. Other
 responders keep their opportunity. Bots use `src/bot.ts` on the device
 or server. The last 100 activity entries are a feed, not a full journal.
@@ -354,7 +383,7 @@ or server. The last 100 activity entries are a feed, not a full journal.
    number seen, not just the room version: several bots can play in one
    version. `src/Board.tsx` shows up to three new summaries and schedules
    the last four sounds in order. History keeps the longer list. Rejoining
-   doesn't replay old audio. This is catch-up, not a WebSocket connection.
+   doesn't replay old audio. Catch-up works with polling and live updates.
 4. To experiment with pacing, change a multiplier in `paces` in
    `src/session.ts` and play against two bots. Travel time comes from the
    same `moveTiming` as the pawn; the multiplier only changes reading time.
@@ -387,12 +416,68 @@ or server. The last 100 activity entries are a feed, not a full journal.
 Run `node --test tests/deals.test.ts tests/practice.test.ts` to follow
 these examples without a browser.
 
+### Live room operations
+
+The root Wrangler config defaults to **off** for all three switches. The
+local preview turns them on with quick replies. Do not use the isolated
+`integration` test environment for hosting. Keep the original D1 binding.
+
+| Server setting | Effect |
+| --- | --- |
+| `LIVE_ROOMS=on` | New Cloudflare rooms use a `GameRoom`. Turning it off changes only new room creation. |
+| `LIVE_SOCKETS=on` | Advertise live board delivery. When off, use the same object's HTTP API. |
+| `TABLE_CHAT=preset` | Allow approved quick replies. `off` removes chat, independently of the board. |
+
+`POST /api/room` is the only game command path. A seat requests a 20-second
+single-use socket pass from `/api/pass`. The upgrade uses subprotocols,
+not the seat token or a room URL query. Never log authorisation headers,
+WebSocket protocol headers, message bodies or room codes. A disconnect
+falls back to sync, never automatic repetition of an uncertain game action.
+Chat uses `/api/chat`, independent sequence numbers, per-seat send IDs and
+50-message pages. The server limits sends to five per seat and 20 per room
+in ten seconds. Closing a table clears local drafts. Message history is
+not a game save or a PWA asset.
+
+D1 still owns pre-existing rooms. For live rooms, D1 holds **only** listed
+lobby summaries and a separate report queue. `0002_live_lobbies.sql` and
+`0003_chat_reports.sql` are additive. Discovery merges both directories;
+only the authoritative room admits a join. Unlisting is versioned. The
+object's alarm retries pending directory updates and purges the game and
+chat seven days after the last game or lobby change. Chat and presence
+do not extend this period. A daily sweep prunes old D1 rooms, stale listings
+and reports (29-30 days). Provider backups may outlive active rows; agree
+and disclose their retention and deletion process before launch.
+
+**Supervised testing only.** Local Playwright uses a disposable operator
+credential and synthetic players. Free text needs `TABLE_CHAT=text`,
+`CHAT_PILOT=supervised`, a server-only `REVIEWER_SECRET` of at least 32
+characters, a per-seat invitation and acceptance of the rules. No guest
+or host can grant invitations. The pilot's basic text filter and operator
+secret are not a child consent system or a production moderation service.
+Never use a real operator credential in tests, a `VITE_` variable or a URL.
+
+The operator API is `POST /api/moderate`, JSON with a separate bearer
+credential. `queue` returns up to 50 open reports. `dismiss`, `remove`
+and `restrict` take a report `id`; `remove` needs a reported message.
+`invite` and `revoke` take the live `code` and zero-based `target` seat.
+The queue keeps evidence and disposition separately from the conversation.
+Restrictions are table-specific, not cross-room bans. Test a report
+through resolution with `npm run test:cloud -- tests/live.spec.ts`.
+
+**Release gate:** keep public free text off. Before enabling it, assign
+reviewers and escalation coverage, add verified staff identity and audit,
+publish support, privacy and community policies, review regions and age
+requirements, verify adult-managed child controls and test moderation
+failures. An unknown seat receives presets at most. Test with adult volunteers
+on an isolated staging Worker, D1 database and object namespace. Check
+store disclosures and ratings separately for native releases.
+
 ### Cloudflare production
 
 Release the web/PWA from `mobile/bay-exchange`, not `main`. The `capital-bay`
 Worker serves `dist/` and runs the API in `server/worker.ts`. The
-`capital-bay-rooms` D1 database holds multiplayer games separately from the
-code and assets. Local SQLite games are not copied to Cloudflare. Local
+`capital-bay-rooms` D1 database and `GameRoom` objects hold their respective
+tables separately from the code and assets. Local games are not copied to Cloudflare. Local
 browser saves and room seats are specific to the device and site origin.
 
 1. Branch from an up-to-date `mobile/bay-exchange`, make a small change and
@@ -406,7 +491,8 @@ browser saves and room seats are specific to the device and site origin.
    `npx wrangler login` if needed.
 4. Run `npm run deploy` from a clean checkout matching the remote release
    branch. This checks the branch against GitHub, runs lint,
-   rules, build and local Worker browser tests, applies pending D1 migrations
+   rules, build and both browser suites, checks for legacy codes beginning
+   with `1` in the existing remote database, applies pending D1 migrations
    and publishes the Worker and assets tagged with the Git commit. Review
    SQL changes **before** releasing. Keep schema and game state compatible
    with old clients, saved rooms and the previous Worker.
@@ -415,9 +501,17 @@ browser saves and room seats are specific to the device and site origin.
    tabs may need to be closed and reopened for new code. Keep the same
    hostname for saves.
 
-If a release breaks play, use `npx wrangler deployments list` and
-`npx wrangler rollback <previous-version-id>` to restore a known good
-Worker and its assets. This does **not** revert D1, Git or browser saves.
+Provision the class in a separate approved release with creation disabled.
+Class lifecycle changes cannot use a gradual deployment or be crossed by a
+Worker rollback. Establish a known-good object-aware version first. Check
+the private and listed paths, a legacy seat, restart and HTTP fallback on
+staging before enabling new rooms. `/health` alone only probes D1.
+
+If a release breaks play, first disable chat, sockets or new creation as
+appropriate. Codes starting with `1` must still route to their original
+object, never an empty D1 row. Use `npx wrangler deployments list` and
+`npx wrangler rollback <previous-version-id>` **only for compatible versions
+after class provisioning**. This does not revert D1, objects, Git or browser saves.
 Fix the branch before the next deploy. Do not replace the database binding
 on updates. Keep Wrangler credentials out of the repository.
 
@@ -425,7 +519,11 @@ Monitor [Workers](https://developers.cloudflare.com/workers/platform/pricing/)
 and [D1](https://developers.cloudflare.com/d1/platform/pricing/) usage.
 The free plan allows 100,000 dynamic requests daily across the account.
 Four visible players polling every 1.8 seconds use up to 8,000 per hour
-before moves. Static assets do not use that allowance. Online play can
+before moves. Healthy live connections avoid recurring board polls, but
+[object requests, duration and storage](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+have separate limits. Set budget alerts before the pilot and watch failed
+joins, reconnects, stale moves, delivery time and the report queue.
+Static assets do not use that allowance. Online play can
 stop until the quota resets; local games do not need the API.
 
 ### Alternative Node hosting
@@ -507,8 +605,10 @@ npm run test:cloud
 ```
 
 `npm run test:ui` starts an isolated Node server with an in-memory database
-on port 4175. `npm run test:cloud` runs the same suite against a local Worker
-and local D1 on port 14175. Run `npm run preview:cloud` separately, not
+on port 4175. `npm run test:cloud` runs the same suite plus live checks
+against a local Worker, D1 and SQLite Durable Objects on port 14175. Its
+separate local environment allows both browser projects to create seats
+on one IP without changing production limits. Run `npm run preview:cloud` separately, not
 while the tests own that port. With two browser profiles and two bots,
 check that one profile can practise without polling the room, rejoin its
 seat and find past bot moves in History without a duplicate recap.
