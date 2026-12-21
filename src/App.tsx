@@ -360,6 +360,12 @@ function Guide({ close }: { close: () => void }) {
       <h3>First, replace your salary</h3>
       <p>Roll one die to move. Each Payday you pass or land on pays your monthly cashflow: income minus expenses. Tap a space to see what happens there.</p>
       <p>Every second space is a Deal. Choose a small deal ({money(5000)} or less) or a big deal ({money(6000)} or more down) before you see it. Compare the cash you need with what you keep each month. Buy, offer an eligible deal to a neighbour or pass.</p>
+      <details>
+        <summary>Work it out</summary>
+        <p>Turn on Work it out in Game settings to try a property or business deal before seeing the calculation. Check your numbers or choose Show me how. Your working stays on this device and never changes your accounts.</p>
+        <p>The loan attached to an investment is separate from the bank credit you take to pay for it. Borrow is a real move. If you pass or a counteroffer fails, you still owe the bank.</p>
+        <p>Open a decision receipt in History to check both loans together or practise placing an entry. Rates here are per game month.</p>
+      </details>
       <p>Make your <b>passive income</b> (rent, interest, dividends and business payouts) higher than all your monthly expenses. Sales and salary do not count. Join the Harbor Club before your next roll.</p>
       <h3>Then win at the harbour</h3>
       <p>Land at the port for your dream and pay for it, or earn another <b>{money(goal)} a month</b> from Club projects. The first player to do either wins.</p>
@@ -424,6 +430,11 @@ function Preferences({ session, loud }: { session: Session; loud: boolean }) {
   return (
     <Review className="icon" title="Game settings" trigger={<SlidersHorizontal aria-label="Game settings" />}>
       <div className="preferences">
+        <button className="switch" role="switch" aria-checked={session.workItOut}
+          onClick={() => session.setWorkItOut(!session.workItOut)}>
+          Work it out{session.sharedSeat && ` · ${session.sharedSeat}`} <i />
+        </button>
+        <small>Try the numbers first on property and business deals. Skip any time with Show me how. {session.sharedSeat ? 'Just for this seat.' : 'Only on this device.'}</small>
         <label>Volume · {options.level}%
           <input type="range" min="0" max="100" step="5" value={options.level} aria-label="Volume"
             onChange={e => change('level', +e.target.value)} onPointerUp={() => sound.cue('toggle')} />

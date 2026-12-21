@@ -10,6 +10,7 @@ const localKey = 'bay.exchange.local.v2'
 const roomKey = 'bay.exchange.seat.v2'
 const guideKey = 'bay.first-turn.v1'
 const paceKey = 'bay.pace.v1'
+const practiceKey = 'bay.deal-practice.v1'
 export const paces = { Quick: 0.65, Normal: 1, Relaxed: 1.7 }
 type Pace = keyof typeof paces
 function load<T>(key: string): T | null {
@@ -42,7 +43,10 @@ export function useSession() {
   const [local, setLocal] = useState(() => load<Game>(localKey))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
   const [room, setRoom] = useState<(Snapshot & { since?: number }) | null>(null)
-  const [mode, setMode] = useState<'home' | 'local' | 'online'>('home')
+  const [mode, setMode] = useState<'home' | 'local' | 'online' | 'practice'>('home')
+  const [exercise, setExercise] = useState<Game | null>(null)
+  const [practice, setPractice] = useState(() => load<Record<string, boolean>>(practiceKey) ?? {})
+  const [exerciseHints, setExerciseHints] = useState(true)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -52,9 +56,25 @@ export function useSession() {
   const [pace, setPace] = useState<Pace>(() => load<Pace>(paceKey) ?? 'Normal')
   const generation = useRef(0)
   const changing = useRef(false)
-  const game = mode === 'local' ? local : mode === 'online' ? room?.game : null
+  const game = mode === 'local' ? local : mode === 'online' ? room?.game : mode === 'practice' ? exercise : null
+  const shared = mode === 'local' && game && game.players.filter(p => !p.bot).length > 1
+  const preference = shared ? `seat-${game.active}` : 'personal'
+  function setWorkItOut(value: boolean) {
+    if (mode === 'practice') return setExerciseHints(value)
+    const next = { ...practice, [preference]: value }
+    setPractice(next)
+    save(practiceKey, next)
+  }
+  function rehearse(next: Game) {
+    setExercise(next)
+    setExerciseHints(true)
+    setMode('practice')
+    setIntro(false)
+    setError('')
+  }
   function home() {
     generation.current++
+    setExercise(null)
     setMode('home')
     setIntro(false)
     setRoom(null)
@@ -188,7 +208,9 @@ export function useSession() {
     if (!game || game.players[game.active].bot || intro) return
     if (mode === 'online') return void request({ action: 'move', version, move: action }, ticket)
     try {
-      start(play(game, action))
+      const next = play(game, action)
+      if (mode === 'practice') setExercise(next)
+      else start(next)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Move unavailable.')
     }
@@ -196,6 +218,10 @@ export function useSession() {
   return {
     home,
     start,
+    rehearse,
+    workItOut: mode === 'practice' ? exerciseHints : (practice[preference] ?? false),
+    setWorkItOut,
+    sharedSeat: shared ? game.players[game.active].name : undefined,
     intro,
     guide: mode === 'local' && game?.players.length === 1 && guide,
     guideTurn,

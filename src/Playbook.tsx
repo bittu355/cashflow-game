@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Anchor, Bird, Compass, Fish, Sailboat, Shell, ShipWheel, X } from 'lucide-react'
-import { finances, jobs, money, net } from './game'
+import { finances, jobs, money } from './game'
 import type { Game, Moment } from './game'
-import { currentSpace } from './landing'
+import { currentSpace, currentStory } from './landing'
+import { DecisionReceipt, DecisionReport } from './DecisionReceipt'
 import { StatementTrend } from './Trading'
+import type { Estimate } from './useDealWork'
 
 const pieces = [Sailboat, Anchor, Fish, Shell, ShipWheel, Bird]
 export function Piece({ seat, color, name, size = 30 }: {
@@ -52,7 +54,7 @@ function lesson(game: Game) {
   if (p.cash < 0) return ['Cover the gap', `You need ${money(-p.cash)}. Check the monthly cost of credit before borrowing.`]
   if (!game.roll) return ['Tap the dice to roll', `Pass Payday to collect ${money(finances(p).flow)} after expenses.`]
   if (game.exchange) return ['Read the quote', 'Try a quantity to see the cost. You can pass without placing an order.']
-  if (deal) return ['Review before buying', `Open ${deal.name}. Compare ${money(deal.price)} up front with ${deal.remaining ? 'the wait for income' : `${signed(net(deal))} a month before bank credit`}. You can still pass.`]
+  if (deal) return ['Review before buying', `Open ${deal.name}. You need ${money(deal.price)} up front. ${deal.remaining ? 'When will it start paying?' : 'What stays with you after interest?'} You can still pass.`]
   switch (currentSpace(p)) {
     case 'Deal': return ['Pick a deck', 'Try Small deal to risk less cash. Drawing a card never commits you to buying.']
     case 'Charity': return ['Choose your pace', 'Donate for extra dice or keep your savings. End turn to keep the cash.']
@@ -87,7 +89,7 @@ export function Recap({ items, game, show }: { items: Moment[]; game: Game; show
   )
 }
 
-function MomentRow({ item, game }: { item: Moment; game: Game }) {
+function MomentRow({ item, game, seat, estimate }: { item: Moment; game: Game; seat: number; estimate?: Estimate }) {
   return (
     <li>
       {item.scene ? <img alt="" loading="lazy" src={`/${item.scene}.webp`} /> : <span className="turn-dot" />}
@@ -98,17 +100,20 @@ function MomentRow({ item, game }: { item: Moment; game: Game }) {
           {!!item.cash && <span className={item.cash < 0 ? 'sale-loss' : 'sale-gain'}>{signed(item.cash)} cash</span>}
           {!!item.flow && <span className={item.flow < 0 ? 'sale-loss' : 'sale-gain'}>{signed(item.flow)}/mo</span>}
         </div>}
+        {item.decision && <DecisionReceipt decision={item.decision} game={game} seat={seat} estimate={estimate} />}
       </div>
     </li>
   )
 }
 
-export function Journal({ game, seat }: { game: Game; seat: number }) {
+export function Journal({ game, seat, estimate }: { game: Game; seat: number; estimate?: Estimate }) {
   const [moneyOnly, setMoneyOnly] = useState(false)
-  const items = (game.moments ?? []).filter(m => !moneyOnly || m.cash || m.flow).reverse()
+  const story = currentStory(game)
+  const items = (game.moments ?? []).filter(m => !moneyOnly || m.cash || m.flow || m.decision?.outcome === 'bought').reverse()
   return (
     <>
       <StatementTrend player={game.players[seat]} />
+      <DecisionReport report={game.reports?.[seat]} />
       <h3>Recent activity</h3>
       {!!game.moments?.length && <>
         <div className="tabs" role="group" aria-label="Activity filter">
@@ -116,13 +121,15 @@ export function Journal({ game, seat }: { game: Game; seat: number }) {
           <button aria-pressed={moneyOnly} onClick={() => setMoneyOnly(true)}>Money changes</button>
         </div>
         <ol className="timeline">
-          {items.map(item => <MomentRow key={item.n} item={item} game={game} />)}
+          {items.map(item => <MomentRow key={item.n} item={item} game={game} seat={seat} estimate={estimate} />)}
         </ol>
         {!items.length && <p>No recent moves changed the acting player's cash or cashflow.</p>}
       </>}
       <details className="archive" open={!game.moments?.length}>
         <summary>Detailed log ({game.log.length})</summary>
-        {game.log.map((line, i) => <p className="entry" key={i}>{line}</p>)}
+        {game.log.map((line, i) => <p className="entry" key={i}>
+          {story && game.story && story !== game.story ? line.replace(game.story.text, story.text) : line}
+        </p>)}
       </details>
     </>
   )

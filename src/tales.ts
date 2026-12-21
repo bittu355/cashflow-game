@@ -268,13 +268,13 @@ export const leads: Record<string, Story> = {
 // The second and later cards of one kind. Each explains why its price, loan and income differ.
 export const variants: Record<string, Story[]> = {
   'Two-bed condo': [
-    tale('apartments', 'A quick sale on the third floor', 'The owner has taken a job abroad and wants a fast sale. The down payment is small, but so is what is left after the mortgage.'),
+    tale('apartments', 'A quick sale on the third floor', 'The owner has taken a job abroad and wants a fast sale. The tenant works nearby and wants to renew the lease.'),
     tale('apartments', 'The corner flat', 'A corner condo with a long-standing tenant comes up at a fair price. Half the cost is cash, so the mortgage stays light.'),
-    tale('apartments', 'A repossession', 'The bank is selling a repossessed condo for almost nothing down. The rent does not cover the mortgage, so it costs you each month until a buyer comes.'),
+    tale('apartments', 'A repossession', 'The bank wants this repossessed condo off its books. The tenant has six months left on a fixed lease.'),
   ],
   'One-bed condo': [tale('apartments', 'Near the hospital', 'A one-bedroom condo two streets from the hospital. Nurses on short contracts keep it let all year.')],
-  'Studio flat': [tale('apartments', 'A room over the chemist', 'A tiny studio comes with a big mortgage. A student pays the rent, and very little is left over.')],
-  'Starter house': [tale('house', 'Almost nothing down', 'A builder will hand over a small house for a token deposit if you take on the loan. The rent barely covers it. Would a buyer pay more later?')],
+  'Studio flat': [tale('apartments', 'A room over the chemist', 'A student rents this tiny studio during term. There is a separate entrance behind the chemist.')],
+  'Starter house': [tale('house', 'Almost nothing down', 'A builder will hand over a small house for a token deposit if you take on the loan. What would you need from a future buyer?')],
   'Family house': [tale('house', 'The house with the apple tree', 'A well-kept family house costs every dollar a small deal can. The tenants have just signed for three more years.')],
   'Certificate of deposit': [tale('bank', 'A larger certificate', 'The bank offers a better rate on a bigger deposit. It is safe and you can cash it in at any time, but it will not make you rich.')],
   'Online shop': [tale('startup', 'Handmade, shipped anywhere', 'A neighbour makes furniture and needs a partner to sell it online. Two paydays will show whether the orders come in.')],
@@ -285,9 +285,9 @@ export const variants: Record<string, Story[]> = {
   'Parking spaces': [tale('garages', 'Spaces behind the high street', 'Shop staff rent spaces by the month behind the high street. The plot is mostly paid for.')],
   'Fixer-upper house': [tale('renovation', 'Good bones, bad wiring', 'A solid house needs new wiring before anyone can live there. You pay more up front and borrow less. Rent starts after two paydays.')],
   'Three-bed house': [
-    tale('house', 'A house on the bus route', 'A three-bedroom house on the bus route needs the smallest deposit a big deal allows. The loan is large and takes much of the rent.'),
-    tale('house', 'Newly painted, fully let', 'The seller has just redecorated and found a tenant. You pay more cash, borrow less and keep more of the rent.'),
-    tale('house', 'A street on the way up', 'New shops are opening nearby and prices are rising. Today the rent does not cover the mortgage. This one is a bet on a buyer.'),
+    tale('house', 'A house on the bus route', 'The new bus stop is just outside. A hospital porter has asked about moving in before the winter timetable starts.'),
+    tale('house', 'Newly painted, fully let', 'The seller has just redecorated and found a tenant. A larger deposit is part of the agreement.'),
+    tale('house', 'A street on the way up', 'New shops are opening nearby. The agent expects prices to rise, but nobody has made an offer yet.'),
   ],
   'Rental cottages': [tale('house', 'Cottages by the college', 'The college leases a row of cottages for visiting staff. The lease is long and the loan is modest.')],
   Duplex: [

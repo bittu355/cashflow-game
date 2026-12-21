@@ -2,6 +2,7 @@ import { ChevronRight, UsersRound } from 'lucide-react'
 import { dreamPrice, dreams, finances, jobs, milestones, money } from './game'
 import type { Game, Player } from './game'
 import { portName, track } from './landing'
+import { DecisionReport } from './DecisionReceipt'
 import { Review } from './Review'
 import { Piece } from './Playbook'
 import { StatementTrend } from './Trading'
@@ -55,6 +56,7 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
           <button key={i} className={style} onClick={() => inspect(i)}>{row}</button>
         ) : (
           <Review key={i} className={style} trigger={row} title={`${p.name}: final statements`}>
+            <DecisionReport report={game.reports?.[i]} />
             <Worksheet player={p} />
             <StatementTrend player={p} />
           </Review>
@@ -95,6 +97,7 @@ export function FinalStatements({ game, colors }: Table) {
   if (game.players.length === 1) return (
     <details className="final-sheets">
       <summary>Final statements</summary>
+      <DecisionReport report={game.reports?.[0]} />
       <Worksheet player={game.players[0]} />
       <StatementTrend player={game.players[0]} />
     </details>

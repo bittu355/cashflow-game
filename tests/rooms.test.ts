@@ -67,6 +67,32 @@ test('private rooms sync seats, enforce turn order and recover after inactivity'
   assert.equal((await post(sync, host.token)).status, 404)
 })
 
+test('a financed offer survives room sync and an expired decision never cancels the loan', async (t) => {
+  let now = Date.now()
+  const { post } = await startServer(t, () => now)
+  const profile = { name: 'Ana', job: -1, dream: 0 }
+  const host = await (await post({ action: 'create', profile })).json()
+  const code = host.snapshot.code
+  const guest = await (await post({ action: 'join', code, profile: { ...profile, name: 'Ben' } })).json()
+  await post({ action: 'start', version: 2, code }, host.token)
+  const act = (version: number, move: object) => post({ action: 'move', code, version, move }, host.token)
+  await act(3, { type: 'roll' })
+  await act(4, { type: 'draw', size: 'large' })
+  const loan = await act(5, { type: 'borrow', amount: 5000 })
+  assert.equal(loan.status, 200)
+  const restored: Snapshot = (await (await post({ action: 'sync', code, version: -1 }, host.token)).json()).snapshot
+  const before = restored.game!.deal!.sides[0].before
+  assert.deepEqual([before.cash, before.flow, restored.game!.players[0].cash], [3730, 1630, 8730])
+  now += 181000
+  const skipped: Snapshot = (await (await post({ action: 'skip', version: 6, code }, guest.token)).json()).snapshot
+  assert.equal((await act(6, { type: 'buy', index: 0 })).status, 409)
+  const receipt = skipped.game!.moments!.at(-1)!.decision!
+  assert.equal(receipt.outcome, 'timeout')
+  assert.equal(receipt.sides[0].after.flow, 1130)
+  assert.equal(receipt.sides[0].after.credit, 5000)
+  assert.equal(skipped.game!.reports![0].passed, 0)
+})
+
 test('listed six-seat rooms let every holder answer a share card before advancing the roller', async (t) => {
   // Six jobs and starter lots, six opening dice, a tie-break, the roll and its story, then a share card.
   let calls = 0

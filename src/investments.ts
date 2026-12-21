@@ -5,12 +5,11 @@ import {
   creditCost,
   finances,
   milestones,
-  net,
-  roundLoan,
   saleQuote,
   service,
 } from './game.ts'
 import type { Game, Holding, Player } from './game.ts'
+import { balance, combinedEntries, funding } from './deals.ts'
 
 // Keep the stories out of saved games and multiplayer snapshots.
 export const stories: Record<string, [string, string]> = {
@@ -216,29 +215,44 @@ export const stories: Record<string, [string, string]> = {
   ],
 }
 
-export function purchasePreview(player: Player, asset: Holding, fee = 0) {
-  const shortfall = Math.max(0, asset.price + fee - player.cash)
-  const loan = roundLoan(shortfall)
-  const canFinance = loan > 0 && loan <= availableCredit(player)
-  const cash = player.cash + (canFinance ? loan : 0) - asset.price - fee
+export function purchasePreview(player: Player, asset: Holding, fee = 0, requestedLoan?: number) {
+  const terms = funding(asset, player.cash, availableCredit(player), fee, requestedLoan)
   const projected = {
     ...player,
-    cash,
-    credit: player.credit + (canFinance ? loan : 0),
+    cash: terms.cash,
+    credit: player.credit + (terms.canFinance ? terms.loan : 0),
     assets: [...player.assets, asset],
   }
   const progress = milestones(projected)
   return {
-    cash,
+    ...terms,
     progress,
     after: finances(projected),
     entries: changes(accounts(player), accounts(projected)),
-    shortfall,
-    canFinance,
-    loan,
-    increase: net(asset) - (canFinance ? creditCost(loan) : 0),
   }
 }
+
+// The loan may already be on the books. Compare balances rather than subtracting interest twice.
+export function dealPreview(game: Game, options: { seat?: number; fee?: number; loan?: number } = {}) {
+  const seat = options.seat ?? game.referral?.to ?? game.active
+  const player = game.players[seat]
+  const asset = game.offers[0]
+  const fee = options.fee ?? game.referral?.fee ?? 0
+  const side = game.deal?.sides.find(s => s.seat === seat)
+  const before = side?.before ?? balance(player)
+  const preview = purchasePreview(player, asset, fee, options.loan)
+  const credit = player.credit + (preview.canFinance ? preview.loan : 0)
+  return {
+    ...preview, asset, player, fee, before, credit,
+    fromStart: !!side,
+    possible: preview.cash >= 0 && (!options.loan || preview.canFinance),
+    interest: creditCost(credit) - creditCost(before.credit),
+    combined: preview.after.flow - before.flow,
+    entries: combinedEntries(side?.entries, preview.entries),
+  }
+}
+
+export type DealPreview = ReturnType<typeof dealPreview>
 
 export function salePreview(game: Game, index: number, exchange = false) {
   const player = game.players[game.active]

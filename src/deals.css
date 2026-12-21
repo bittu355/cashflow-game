@@ -1,0 +1,218 @@
+.deal-offer .outlay,
+.deal-offer > svg {
+  color: var(--ink);
+}
+.deal-offer small {
+  color: var(--muted);
+}
+.review .deal-terms h3,
+.review .work-heading h3,
+.review .deal-math h3 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+.review .deal-terms h3:not(:first-child),
+.review .deal-math h3 {
+  margin-top: 12px;
+}
+.deal-terms .calc,
+.deal-math .calc {
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+.deal-terms small,
+.deal-math small,
+.working small {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.working {
+  border-top: 2px dashed #9bb4a5;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.reveal { scroll-margin-block: 12px; }
+.reveal:focus-visible { outline-offset: 4px; }
+.work-heading,
+.working label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.review .work-heading h3 {
+  margin: 0;
+}
+.working label input,
+.working label select {
+  width: 39%;
+  min-width: 96px;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.working b {
+  font-size: 14px;
+}
+.working .tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.scratch svg {
+  vertical-align: middle;
+}
+.scratch output {
+  display: block;
+  font-weight: 750;
+  margin-block: 8px;
+}
+.checked-work {
+  background: #f8ebbb;
+  border-left: 3px solid var(--gold);
+  padding: 12px 12px 0;
+  margin-bottom: 16px;
+}
+.checked-work .calc b {
+  flex-wrap: wrap;
+}
+.deal-result {
+  --ticket-edge: radial-gradient(circle, var(--paper) 0 5px, transparent 6px);
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: var(--ticket-edge) left -8px center / 16px 16px no-repeat,
+              var(--ticket-edge) right -8px center / 16px 16px no-repeat, var(--ink);
+  color: var(--paper);
+  border-radius: 9px;
+}
+.deal-result .calc:first-child {
+  font-weight: 700;
+}
+.deal-result .calc:first-child b {
+  color: var(--gold);
+  font-size: 19px;
+}
+.scratch-row,
+.scenario-fields,
+.choices-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.scratch-row {
+  grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
+}
+.choices-grid {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  font-size: 14px;
+  row-gap: 0;
+}
+.choice-row {
+  display: contents;
+}
+.choices-grid :is(b, span) {
+  text-align: right;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.choices-grid :is(b, span):nth-child(3n+1) {
+  text-align: left;
+}
+.deal-math {
+  margin-bottom: 12px;
+}
+.decision-slip {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 10px 6px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--ink);
+  border-block: 1px dashed #98ad9a;
+}
+.decision-slip > svg:last-child {
+  margin-left: auto;
+}
+.decision-slip small {
+  margin-top: 3px;
+}
+.timeline .decision-slip {
+  margin-top: 7px;
+  padding-left: 0;
+  font-size: 14px;
+}
+.decision-report {
+  text-align: left;
+}
+.decision-report small,
+.book-practice small {
+  color: var(--muted);
+}
+.decision-report h4 {
+  margin: 12px 0 0;
+}
+.posting-period {
+  margin-bottom: 12px;
+  max-width: 430px;
+}
+.book-practice summary {
+  padding: 14px 0;
+  color: var(--green);
+  font-weight: 750;
+  cursor: pointer;
+}
+.book-practice {
+  text-align: left;
+  max-width: 495px;
+  margin-block: 12px;
+  border-top: 1px dashed #9bb4a5;
+}
+.book-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
+.book-choices button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.practice-entry,
+.book-feedback {
+  padding: 12px;
+  margin-block: 12px;
+  border-radius: 10px;
+}
+.practice-entry {
+  background: #fffef7;
+  border: 1px solid var(--edge);
+}
+.book-feedback {
+  background: #fff1c4;
+  border-left: 3px solid #dda136;
+  font-size: 15px;
+}
+.review-body .tabs button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal .deal-result,
+  .checked-work {
+    animation: arrive .2s ease-out;
+  }
+}
+@media (max-width: 365px) {
+  .working label {
+    font-size: 13px;
+  }
+  .deal-result .calc {
+    font-size: 13px;
+  }
+  .review-foot:has(.primary) {
+    gap: 8px;
+  }
+  .review-foot .primary {
+    padding-inline: 7px;
+  }
+}

@@ -74,7 +74,7 @@ export function Progress({ player: p }: { player: Player }) {
           {p.out ? 'Retired from the game.'
             : covered && p.contract ? 'Wait for your contract to settle before entering the Club.'
             : p.cash < 0 ? 'Cover the shortfall to continue.'
-            : `Earn more than ${money(f.expenses)} a month without a salary.`}
+            : `Uncovered bills: ${money(f.expenses - f.income)}/mo. Earn ${money(f.expenses - f.income + 1)} more to get ahead.`}
         </small>
       )}
     </div>

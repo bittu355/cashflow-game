@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { accounts, money, total } from './game'
 import type { Accounts, Player, StatementChange } from './game'
+import type { Decision } from './deals'
 import './worksheet.css'
 
 const sides = {
@@ -174,11 +175,51 @@ function explainChange(change: StatementChange) {
   }
 }
 
-export function EntryPreview({ entries }: { entries: Accounts }) {
+export function BookPractice({ entries }: { entries: Accounts }) {
+  const [index, setIndex] = useState(0)
+  const [answer, setAnswer] = useState<Side>()
+  const order: Side[] = ['liabilities', 'expenses', 'income', 'assets']
+  const items = order.flatMap(side => Object.entries(entries[side]).map(([label, value]) => ({ side, label, value })))
+  const item = items[index]
+  if (!item) return null
+  const section = sides[item.side]
   return (
-    <details className="entry-preview">
-      <summary>What changes on my statements?</summary>
-      {pages.map((page) => (
+    <details className="book-practice">
+      <summary>Check the books</summary>
+      <small>Optional practice. Your real accounts are already up to date.</small>
+      <div className="practice-entry" aria-live="polite">
+        <small>Entry {index + 1} of {items.length}</small>
+        <div className="entry-line"><b>{item.label}</b><b>{signed(item.value)}</b></div>
+      </div>
+      <fieldset>
+        <legend>Where does this change belong?</legend>
+        <div className="book-choices">
+          {(Object.keys(sides) as Side[]).map(side =>
+            <button className="quiet" key={side} aria-pressed={answer === side}
+              onClick={() => setAnswer(side)}>{sides[side].name}</button>)}
+        </div>
+      </fieldset>
+      {answer && <>
+        <div className="book-feedback" role="status">
+          <b>{answer === item.side ? 'That matches.' : `You chose ${sides[answer].name}.`} Posted to {section.name}.</b>
+          <p>{section.help}</p>
+          <div className="entry-line"><span>{item.label}</span><strong>{signed(item.value)}</strong></div>
+        </div>
+        {items.length > 1 && <button className="explain" onClick={() => {
+          setAnswer(undefined)
+          setIndex((index + 1) % items.length)
+        }}>{index === items.length - 1 ? 'Start again' : 'Next entry'} <ChevronRight size={16} /></button>}
+      </>}
+    </details>
+  )
+}
+
+export function EntryPreview({ entries, posted = false }: { entries: Accounts; posted?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="entry-preview" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>{posted ? 'Posted statement entries' : 'What changes on my statements?'}</summary>
+      {open && pages.map((page) => (
         <div key={page.title}>
           <b>{page.title}</b>
           {[page.left, page.right].map((side) => (
@@ -255,14 +296,24 @@ function StatementPair({
   )
 }
 
-export function Worksheet({ player, guide = false }: { player: Player; guide?: boolean }) {
+export function Worksheet({ player, guide = false, decision }: {
+  player: Player; guide?: boolean; decision?: Decision['sides'][number]
+}) {
   const [highlight, setHighlight] = useState(true)
+  const [lastOnly, setLastOnly] = useState(false)
   const rows = accounts(player)
   const last = guide ? undefined : player.lastChange
-  const delta = highlight ? last?.entries : undefined
+  const multiple = decision && last && (decision.after.flow - decision.before.flow !== last.flow ||
+    decision.after.cash - decision.before.cash !== last.cash)
+  const together = multiple && !lastOnly
+  const delta = highlight ? together ? decision.entries : last?.entries : undefined
   return (
     <div className="worksheet">
       {player.freeAt !== null && <strong className="trust-heading">Harbor Club statement</strong>}
+      {multiple && <div className="tabs posting-period" role="group" aria-label="Compare changes">
+        <button aria-pressed={together} onClick={() => setLastOnly(false)}>Whole decision</button>
+        <button aria-pressed={lastOnly} onClick={() => setLastOnly(true)}>Last move only</button>
+      </div>}
       <div className="books">
         {pages.map((page) => (
           <StatementPair key={page.title} page={page} rows={rows} delta={delta} />
@@ -272,7 +323,7 @@ export function Worksheet({ player, guide = false }: { player: Player; guide?: b
         <>
           <div className="posting" role="status">
             <span>
-              <small>Last change · Turn {last.turn}</small>
+              <small>{together ? 'Since the offer' : 'Last change'} · Turn {last.turn}</small>
               <b>{last.title}</b>
             </span>
             <button role="switch" aria-checked={highlight} onClick={() => setHighlight(!highlight)}>
@@ -283,14 +334,17 @@ export function Worksheet({ player, guide = false }: { player: Player; guide?: b
           {highlight && (
             <p className="change-story">
               {last.closing && `${last.closing} `}
-              {explainChange(last)}
+              {together
+                ? `Monthly cashflow changed by ${signed(decision.after.flow - decision.before.flow)} since the offer. The last move alone changed it by ${signed(last.flow)}. Both views use the same balances.`
+                : explainChange(last)}
             </p>
           )}
         </>
       )}
       {delta && (
-        <small className="key-note">Gold marks the last change. Totals already include it.</small>
+        <small className="key-note">Gold marks {together ? 'the combined changes' : 'the last change'}. Totals already include it.</small>
       )}
+      {delta && <BookPractice key={`${last?.turn}-${last?.action}-${together}`} entries={delta} />}
       {player.trust && (
         <details className="archive">
           <summary>City accounts at transfer</summary>

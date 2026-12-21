@@ -50,15 +50,21 @@ import {
 } from './game'
 import type { Game, Move, Player } from './game'
 import { moveTiming, sound } from './audio'
+import { regularOffer } from './deals'
 import { issuers } from './exchange'
+import { dealPreview } from './investments'
 import { dreamPort, harbor, ownerOf, portName, track, ventureAt } from './landing'
 import type { Session } from './session'
 import { ports } from './tales'
 import { Actions } from './Decisions'
+import { DecisionReceipt } from './DecisionReceipt'
+import { DealRisk, Impact } from './DealSheet'
 import { FinalStatements, Players } from './Players'
 import { Change, HoldingReview, Line, MoneyGuide, Review } from './Review'
 import { Cash, Coach, Journal, Piece, Recap } from './Playbook'
 import { Crossing, Progress } from './Turn'
+import { useDealWork } from './useDealWork'
+import type { DealWork } from './useDealWork'
 import { ChangeLink, Worksheet } from './Worksheet'
 
 const tiles = {
@@ -242,9 +248,11 @@ function Row({ title, value }: { title: string; value: number }) {
 function Statement({ game, seat, move }: { game: Game; seat: number; move?: Action }) {
   const p = game.players[seat]
   const c = p.contract
+  const closed = game.moments?.findLast(m => m.turn === p.lastChange?.turn && m.decision?.outcome === 'bought')
+  const side = closed?.decision?.sides.find(s => s.seat === seat)
   return (
     <>
-      <Worksheet key={seat} player={p} />
+      <Worksheet key={`${seat}-${p.lastChange?.turn}`} player={p} decision={side} />
       <MoneyGuide player={p} />
       {c && <p className="response">{issuers[c.security].symbol} {c.kind} · {c.size} units at {money(c.strike)}. Settles automatically at the next share card.</p>}
       <h3>Investments ({p.assets.length})</h3>
@@ -286,12 +294,18 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
     </>
   )
 }
-function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?: Action; initial: number; borrowOnly: boolean }) {
-  const [amount, setAmount] = useState(initial)
+function Bank({ game, player: p, move, initial, work }: {
+  game: Game; player: Player; move?: Action; initial: number; work: DealWork
+}) {
+  const [amount, setAmount] = useState(work.hidden && work.counter === undefined ? 0 : initial)
   const [repay, setRepay] = useState(loanStep)
   const limit = availableCredit(p)
   const loan = Math.min(amount, limit)
   const f = finances(p)
+  const offer = regularOffer(game) && p === game.players[game.active] && !game.referral?.counter
+  const fee = work.counter !== '' ? Number(work.counter) : NaN
+  const counter = game.referral && Number.isInteger(fee) && fee >= 0 && fee < game.referral.fee
+  const purchase = offer && loan ? dealPreview(game, { loan, fee: counter ? fee : undefined }) : null
   if (p.freeAt !== null) return <p>The trust manages your city debts. There is no borrowing in the Club.</p>
   return (
     <>
@@ -299,11 +313,13 @@ function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?:
       {!move && <p className="response">Review only. Make changes when it’s your decision.</p>}
       <Row title="You owe" value={p.credit} />
       <Row title="You can borrow" value={limit} />
+      {offer && <p>{game.offers[0].name} is still on the table. A confirmed loan stays with you even if you pass.</p>}
       {!!limit && (
         <>
           <label>
             Borrow
             <select value={loan} onChange={(e) => setAmount(+e.target.value)}>
+              {!loan && <option value="0" disabled>Choose an amount</option>}
               {Array.from({ length: limit / loanStep }, (_, i) => (i + 1) * loanStep).map((n) => (
                 <option key={n} value={n}>
                   {money(n)}
@@ -311,11 +327,11 @@ function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?:
               ))}
             </select>
           </label>
-          <p>
-            Monthly interest: {money(creditCost(loan))} ({creditRate}%). Your monthly cashflow
-            would be {money(f.flow - creditCost(loan))}.
-          </p>
-          <Review
+          {!work.hidden && <p>
+            Monthly interest: {money(creditCost(loan))} ({creditRate}%). Your monthly cashflow would be {money(f.flow - creditCost(loan))}.
+          </p>}
+          {work.hidden && <p>Bank interest is {creditRate}% per month. Review a loan to see the calculation before borrowing.</p>}
+          {!!loan && <Review
             title="Review bank credit"
             className="primary"
             trigger={`Review loan · ${money(loan)}`}
@@ -325,10 +341,13 @@ function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?:
               run: () => move?.({ type: 'borrow', amount: loan }),
             }}
           >
-            <p>
+            {purchase ? <>
+              <h3>Loan only</h3>
+              <p>Passing or a failed counteroffer will not cancel this loan. Interest continues until you repay it.</p>
+            </> : <p>
               Borrowing gives you cash today, not new income. Every payday you pay interest on the
               full balance until you repay it.
-            </p>
+            </p>}
             <Change label="Cash" before={p.cash} after={p.cash + loan} />
             <Change label="Bank debt" before={p.credit} after={p.credit + loan} />
             <Change label="Total debt" before={f.liabilities} after={f.liabilities + loan} />
@@ -338,14 +357,24 @@ function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?:
             </Line>
             <Change label="Monthly cashflow" before={f.flow} after={f.flow - creditCost(loan)} />
             {f.flow <= creditCost(loan) && <p role="alert" className="note">This leaves no spare income each payday. You could run out of cash.</p>}
+            {purchase && <>
+              <h3>If you also buy: {purchase.asset.name}</h3>
+              {game.referral && <Line label={counter ? 'Proposed fee (once)' : 'Referral fee (once)'}>{money(purchase.fee)}</Line>}
+              {counter && <p>The current fee is {money(game.referral!.fee)}. This assumes your lower fee is accepted. You still need to send it.</p>}
+              {purchase.possible ? <Impact deal={purchase} /> : <>
+                <Line label="Due at closing">{money(purchase.asset.price + purchase.fee)}</Line>
+                <p className="note">This loan leaves you {money(-purchase.cash)} short of the purchase.</p>
+              </>}
+              <DealRisk deal={purchase} />
+            </>}
             <p className="note">
               The game charges a monthly rate, not an annual one. Holding this extra debt for 12
               paydays costs {money(12 * creditCost(loan))} in interest alone.
             </p>
-          </Review>
+          </Review>}
         </>
       )}
-      {borrowOnly ? <p>Finish the referral before repaying debts.</p> : <>
+      {game.referral ? <p>Finish the referral before repaying debts.</p> : <>
       <h3>Repay debts</h3>
       <p>Repay bank credit in {money(loanStep)} steps. Other personal debts need full payment. Investment loans close when you sell.</p>
       {debtKeys.filter((debt) => p[debt] > 0).map((debt) => {
@@ -446,6 +475,11 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
         {game.players.length === 1 &&
           <button className="switch tutorial-switch" role="switch" aria-checked={session.guide}
             onClick={() => session.guideTurn(!session.guide)}>Guide my first turn <i /></button>}
+        {session.guide && <>
+          <button className="switch tutorial-switch" role="switch" aria-checked={session.workItOut}
+            onClick={() => session.setWorkItOut(!session.workItOut)}>Work it out <i /></button>
+          <small>Try the deal maths before you see the answer. You can always skip.</small>
+        </>}
         <button className="primary" onClick={session.begin}>Go to board</button>
       </div>
     </section>
@@ -496,6 +530,7 @@ export function Board({ game, session, home }: Props) {
   const [inspect, setInspect] = useState<number | null>(null)
   const active = game.players[game.active]
   const seat = session.room?.seat ?? (active.bot ? 0 : game.active)
+  const work = useDealWork(game, seat, session.workItOut && !active.bot)
   const selected = inspect ?? seat
   const player = game.players[selected]
   const free = player.freeAt !== null
@@ -518,6 +553,8 @@ export function Board({ game, session, home }: Props) {
   const since = session.room?.since
   const updates = since === undefined ? [] : game.moments?.filter(m => m.n > since) ?? []
   const last = game.moments?.at(-1)
+  const recentDeal = game.moments?.findLast(m => m.turn >= game.turn - game.players.length &&
+    m.decision?.sides.some(s => s.seat === seat))?.decision
   const recap = updates.length > 1 ? updates : last && game.players[last.seat].bot && !game.roll ? [last] : []
   useEffect(() => {
     // Only a move made while this screen is open is heard, never a game being resumed.
@@ -703,6 +740,7 @@ export function Board({ game, session, home }: Props) {
                 ) : (
                   <Actions
                     game={game}
+                    work={work}
                     seat={seat}
                     session={session}
                     move={mine ? action : undefined}
@@ -710,6 +748,7 @@ export function Board({ game, session, home }: Props) {
                   />
                 )}
               </fieldset>
+              {recentDeal && !game.roll && <DecisionReceipt game={game} decision={recentDeal} seat={seat} estimate={work.estimate} />}
               {recentChange && (!game.roll || change.turn === game.turn) && (
                 <ChangeLink change={change} show={() => open('Finances')} />
               )}
@@ -755,10 +794,10 @@ export function Board({ game, session, home }: Props) {
             </>
           )}
           {tab === 'Bank' && (free ? <ClubRegister game={game} seat={seat} /> :
-            <Bank player={player} initial={loan} borrowOnly={!!game.referral}
+            <Bank game={game} player={player} initial={loan} work={work}
               move={mine && !session.busy && !session.offline && !game.referral?.counter ? action : undefined} />
           )}
-          {tab === 'History' && <Journal game={game} seat={selected} />}
+          {tab === 'History' && <Journal game={game} seat={selected} estimate={work.estimate} />}
         </div>
       </section>
     </div>

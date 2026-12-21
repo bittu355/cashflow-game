@@ -1,4 +1,4 @@
-import { finances } from './economy.ts'
+import { availableCredit, creditCost, finances, net, roundLoan } from './economy.ts'
 import type { Accounts, Game, Move, Player } from './game.ts'
 import type { Holding } from './listings.ts'
 
@@ -13,6 +13,18 @@ export function balance(p: Player) {
   return { cash: p.cash, credit: p.credit, flow, worth, income, expenses, liabilities }
 }
 
+export function funding(asset: Holding, available: number, limit: number, fee: number, requestedLoan?: number) {
+  const shortfall = Math.max(0, asset.price + fee - available)
+  const loan = requestedLoan ?? roundLoan(shortfall)
+  const canFinance = loan > 0 && loan === roundLoan(loan) && loan <= limit
+  const used = canFinance ? loan : 0
+  return {
+    shortfall, loan, canFinance,
+    cash: available + used - asset.price - fee,
+    increase: net(asset) - creditCost(used),
+  }
+}
+
 export type Balance = ReturnType<typeof balance>
 export type DealSide = { seat: number; before: Balance; entries: Accounts }
 export type OpenDeal = { id: number; sides: DealSide[] }
@@ -21,6 +33,7 @@ export type Decision = {
   asset: Holding
   buyer: number
   fee: number
+  declinedTerms?: { fee: number; limit: number }
   outcome: 'bought' | 'passed' | 'declined' | 'timeout'
   sides: (DealSide & { after: Balance })[]
 }
@@ -65,6 +78,7 @@ export function resolveDeal(g: Game, action: Move['type'] | 'timeout'): Decision
   const fee = bought ? g.referral?.fee ?? 0 : 0
   const result: Decision = {
     id, asset: g.offers[0], buyer, fee,
+    declinedTerms: action === 'pass' ? { fee: g.referral?.fee ?? 0, limit: availableCredit(g.players[buyer]) } : undefined,
     outcome: bought ? 'bought' : action === 'timeout' ? 'timeout' : g.referral ? 'declined' : 'passed',
     sides: sides.map(side => ({ ...side, after: balance(g.players[side.seat]) })),
   }

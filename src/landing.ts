@@ -113,6 +113,13 @@ export function reveal(g: Game, size: 'small' | 'large', rng: Random) {
   return { story: earlier ? variants[listing.name][earlier - 1] : leads[listing.name] }
 }
 
+// Older saves copied the story into both the card and the log, sometimes including the answer.
+export function currentStory(g: Game) {
+  const a = g.offers[0]
+  if (!g.chosen || !a || g.deal || !g.story) return g.story
+  return variants[a.name]?.find(v => v.title === g.story?.title) ?? g.story
+}
+
 const buyer = (group: Group, premium: number) => ({ kind: 'buyer', group, premium }) as const
 const planning = (premium: number) => ({ kind: 'buyer', group: 'land', premium }) as const
 const repair = (bill: number) => ({ kind: 'repair', bill }) as const

@@ -27,7 +27,7 @@ import {
 import type { Game, Holding, Player } from './game'
 import { issuers } from './exchange'
 import { incomeScenario, purchasePreview, salePreview, stories } from './investments'
-import { currentSpace, topPremium } from './landing'
+import { currentSpace, currentStory, topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
 import { EntryPreview, Worksheet } from './Worksheet'
 import './review.css'
@@ -39,6 +39,7 @@ type ReviewProps = {
   children: ReactNode | ((close: () => void) => ReactNode)
   className?: string
   decision?: Decision
+  footer?: ReactNode
   disabled?: boolean
 }
 
@@ -48,6 +49,7 @@ export function Review({
   className = 'explain',
   children,
   decision,
+  footer,
   disabled,
 }: ReviewProps) {
   const [open, setOpen] = useState(false)
@@ -92,8 +94,9 @@ export function Review({
           </div>
           <div className="review-foot">
             <button className="quiet" onClick={() => ref.current?.close()}>
-              {decision ? 'Back' : 'Done'}
+              {decision || footer ? 'Back' : 'Done'}
             </button>
+            {footer}
             {decision && (
               <button
                 className="primary"
@@ -158,9 +161,12 @@ function kind(a: Holding) {
   return a.kind
 }
 
-function StressTest({ asset }: { asset: Holding }) {
+export function StressTest({ asset, impact }: {
+  asset: Holding; impact?: { combined: number; after: { flow: number } }
+}) {
   const [loss, setLoss] = useState(50)
   const { received, remaining } = incomeScenario(asset, loss)
+  const lost = asset.income - received
   return (
     <details className="risk">
       <summary>What if income falls?</summary>
@@ -178,11 +184,15 @@ function StressTest({ asset }: { asset: Holding }) {
       <div aria-live="polite">
         <Line label={earnings[asset.kind]}>{money(received)}</Line>
         {!!asset.mortgage && <Line label="Loan interest">{money(-service(asset.mortgage))}</Line>}
-        <Line label="From this investment">{money(remaining)}</Line>
+        <Line label="Investment alone">{money(remaining)}</Line>
+        {impact && <>
+          <Line label="Change including financing">{money(impact.combined - lost)}</Line>
+          <Line label="Household payday">{money(impact.after.flow - lost)}</Line>
+        </>}
         <small>
-          {remaining < 0
+          {(impact ? impact.combined - lost : remaining) < 0
             ? 'You would pay the difference from other funds.'
-            : 'Before any separate bank credit or real-world costs.'}
+            : impact ? 'One illustrative payday only. Interest still applies.' : 'Before any separate bank credit or real-world costs.'}
         </small>
       </div>
     </details>
@@ -305,7 +315,7 @@ export function Offer({
             ? ` The smallest available loan is ${money(loan)}. It costs ${money(creditCost(loan))} per month. The preview assumes that loan.`
             : p.freeAt !== null
               ? ' The Club offers no new bank credit. Save for the next site.'
-              : ' Available credit cannot cover the gap. Consider passing.'}
+              : ' Available credit cannot cover the gap.'}
         </p>
       )}
       {cash >= 0 && <InvestmentImpact player={p} cash={cash} after={after} />}
@@ -529,7 +539,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
       <div className="story-copy">
         <h3>{game.story?.title ?? space}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
-        <p>{game.story?.text ?? game.news}</p>
+        <p>{currentStory(game)?.text ?? game.news}</p>
         {space === 'Baby' && !r.childAdded && <strong>No extra costs this time.</strong>}
         {r.updates.map((text, i) => <strong key={i}>{text}</strong>)}
       </div>
