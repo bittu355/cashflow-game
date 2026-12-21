@@ -7,6 +7,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "./dist" },
+  "version_metadata": { "binding": "BUILD" },
   "vars": { "LIVE_ROOMS": "off", "LIVE_SOCKETS": "off", "TABLE_CHAT": "off" },
   "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
   "exports": { "GameRoom": { "type": "durable-object", "storage": "sqlite" } },
@@ -23,8 +24,22 @@
     { "name": "SEATS", "namespace_id": "35502", "simple": { "limit": 20, "period": 60 } }
   ],
   "env": {
+    "staging": {
+      "name": "capital-bay-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "version_metadata": { "binding": "BUILD" },
+      "vars": { "LIVE_ROOMS": "on", "LIVE_SOCKETS": "on", "TABLE_CHAT": "preset" },
+      "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
+      "d1_databases": [{ "binding": "ROOMS", "database_name": "capital-bay-staging-rooms" }],
+      "ratelimits": [
+        { "name": "REQUESTS", "namespace_id": "35505", "simple": { "limit": 300, "period": 60 } },
+        { "name": "SEATS", "namespace_id": "35506", "simple": { "limit": 20, "period": 60 } }
+      ]
+    },
     "integration": {
       "workers_dev": false,
+      "version_metadata": { "binding": "BUILD" },
       "vars": { "LIVE_ROOMS": "on", "LIVE_SOCKETS": "on", "TABLE_CHAT": "text", "CHAT_PILOT": "supervised" },
       "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
       "d1_databases": [{ "binding": "ROOMS", "database_name": "test-rooms", "database_id": "local-only" }],

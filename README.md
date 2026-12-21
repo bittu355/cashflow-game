@@ -480,32 +480,20 @@ Worker serves `dist/` and runs the API in `server/worker.ts`. The
 tables separately from the code and assets. Local games are not copied to Cloudflare. Local
 browser saves and room seats are specific to the device and site origin.
 
-1. Branch from an up-to-date `mobile/bay-exchange`, make a small change and
-   try it with `npm run dev`. For the Cloudflare runtime, use `npm run build`
-   then `npm run preview:cloud` (local D1, `http://127.0.0.1:14175`).
-   Stop here for a local preview.
-2. After local review, open a PR **into `mobile/bay-exchange`**. Check
-   the test results before merging. Neither pushing nor merging deploys.
-3. For an approved release, switch back to `mobile/bay-exchange`, run
-   `git pull --ff-only`, `npm ci` and `npx wrangler whoami`. Use
-   `npx wrangler login` if needed.
-4. Run `npm run deploy` from a clean checkout matching the remote release
-   branch. This checks the branch against GitHub, runs lint,
-   rules, build and both browser suites, checks for legacy codes beginning
-   with `1` in the existing remote database, applies pending D1 migrations
-   and publishes the Worker and assets tagged with the Git commit. Review
-   SQL changes **before** releasing. Keep schema and game state compatible
-   with old clients, saved rooms and the previous Worker.
-5. Check `/health` for `{"status":"ok"}`, resume an existing local save,
-   then join a private room on two devices, roll and refresh. Existing PWA
-   tabs may need to be closed and reopened for new code. Keep the same
-   hostname for saves.
+Follow the [web release walkthrough](WEB-RELEASE.md) for the commands,
+checks and stop conditions. `npm run deploy` requires an explicit phase.
+`staging` publishes the pushed candidate to a separate public test site.
+`prepare` provisions the class on production without enabling new live
+tables. `live` publishes the staged source from `mobile/bay-exchange`
+with live creation, sockets and quick replies. Never deploy `integration`.
 
 Provision the class in a separate approved release with creation disabled.
 Class lifecycle changes cannot use a gradual deployment or be crossed by a
 Worker rollback. Establish a known-good object-aware version first. Check
 the private and listed paths, a legacy seat, restart and HTTP fallback on
-staging before enabling new rooms. `/health` alone only probes D1.
+staging before enabling new rooms. `/health` checks that the Worker can
+query the required D1 tables. Its `X-Capital-Bay-Release` header identifies
+the deployed commit and phase. It does not exercise the object or a socket.
 
 If a release breaks play, first disable chat, sockets or new creation as
 appropriate. Codes starting with `1` must still route to their original
@@ -606,10 +594,10 @@ npm run test:cloud
 
 `npm run test:ui` starts an isolated Node server with an in-memory database
 on port 4175. `npm run test:cloud` runs the same suite plus live checks
-against a local Worker, D1 and SQLite Durable Objects on port 14175. Its
+against a local Worker, D1 and SQLite Durable Objects on port 14176. Its
 separate local environment allows both browser projects to create seats
-on one IP without changing production limits. Run `npm run preview:cloud` separately, not
-while the tests own that port. With two browser profiles and two bots,
+on one IP without changing production limits. `npm run preview:cloud` uses
+port 14175 with presets only. With two browser profiles and two bots,
 check that one profile can practise without polling the room, rejoin its
 seat and find past bot moves in History without a duplicate recap.
 

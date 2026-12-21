@@ -3,7 +3,7 @@ import type { ChatAction, ChatEvent, ChatPage, Content } from './chat'
 import type { Ticket } from './room'
 import { tableRequest } from './useLiveRoom'
 
-type Send = Extract<ChatAction, { action: 'send' }>
+type ChatChange = Exclude<ChatAction, { action: 'page' }>
 type Conversation = {
   open: boolean
   unread: number
@@ -14,7 +14,7 @@ type Conversation = {
   notice: string
   error: string
   page?: ChatPage
-  failed?: Send
+  failed?: ChatChange
   deal?: number
   board?: () => void
 }
@@ -134,22 +134,22 @@ export class TableFeed {
     }
   }
 
-  async act(cmd: Exclude<ChatAction, { action: 'page' }>) {
+  async act(cmd: ChatChange) {
     if (this.state.sending) return
     const signal = this.controller.signal
-    this.set({ sending: true, error: '', notice: '' })
+    this.set({ sending: true, failed: undefined, error: '', notice: '' })
     try {
       await tableRequest('chat', this.ticket, cmd, signal)
       if (signal.aborted) return
       if (cmd.action === 'send') {
-        this.set({ failed: undefined, draft: 'text' in cmd.content ? '' : this.state.draft })
+        this.set({ draft: 'text' in cmd.content ? '' : this.state.draft })
         if (this.state.open) await this.load()
-      } else if (cmd.action === 'report') this.set({ notice: 'Report sent for review.' })
+      } else if (cmd.action === 'report') this.set({ notice: 'Report received. Block the player to hide their messages now.' })
       else await this.load()
     } catch (e) {
       if (!signal.aborted) this.set({
-        failed: cmd.action === 'send' ? cmd : undefined,
-        error: e instanceof Error && e.name === 'Error' ? e.message : 'Message not confirmed. Try again.',
+        failed: cmd,
+        error: e instanceof Error && e.name === 'Error' ? e.message : 'Not confirmed. Try again.',
       })
     } finally {
       if (!signal.aborted) this.set({ sending: false })

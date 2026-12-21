@@ -19,6 +19,9 @@ import type { Holding } from './listings.ts'
 import { buyers, owners } from './tales.ts'
 import type { Story } from './tales.ts'
 
+// Neither the web content policy nor the Worker permits dynamic code generation.
+z.config({ jitless: true })
+
 export type { Holding } from './listings.ts'
 export type Moment = LastMove & {
   turn: number

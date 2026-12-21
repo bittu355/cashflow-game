@@ -97,6 +97,32 @@ test('a deferred socket falls back to HTTP and catches up without replaying the 
   await expect(page.getByRole('log').getByText('One moment')).toHaveCount(1)
 })
 
+test('retrying a failed report sends the report, not just a page refresh', async ({ page, request }) => {
+  const { enter, post } = api(request)
+  const host = await enter('Ana')
+  const { code } = host.snapshot
+  const guest = await enter('Ben', code)
+  await post('chat', { code, action: 'send', content: { phrase: 1 }, id: randomUUID() }, host.token)
+  await rejoin(page, code, guest.token)
+  let attempts = 0
+  await page.route('**/api/chat', route => {
+    if (route.request().postDataJSON().action === 'report' && ++attempts === 1)
+      return route.fulfill({ status: 503, json: { error: 'Report not confirmed.' } })
+    return route.continue()
+  })
+  const button = (name: string | RegExp) => page.getByRole('button', { name })
+  await button('Table chat').click()
+  await button(/Options for Ana/).click()
+  await button('Report message').click()
+  await button('Retry').click()
+  await expect(page.locator('.chat-notice')).toContainText('Report received')
+  expect(attempts).toBe(2)
+  const reports = await post('moderate', { action: 'queue' }, process.env.TEST_REVIEWER!)
+  const report = reports.find((item: { code: string }) => item.code === code)
+  expect(report.evidence).toBe('One moment')
+  await post('moderate', { action: 'dismiss', id: report.id }, process.env.TEST_REVIEWER!)
+})
+
 test('a supervised composer appears only after accepting rules and clears on revocation', async ({ page, request }) => {
   const { enter, post } = api(request)
   const { snapshot, token } = await enter('Ana')

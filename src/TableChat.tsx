@@ -68,7 +68,8 @@ function Controls({ room, feed, page, selection, back }: Props & {
             {reasons.map(r => <option key={r}>{r}</option>)}
           </select>
         </label>
-        <small>Only the selected {chosen?.seq ? 'message' : 'nickname'} and report details go to review.</small>
+        <small>We save the selected {chosen?.seq ? 'message' : 'nickname'} and report details.
+          Reports are not monitored live. Block the player to hide their messages now.</small>
         <button className="primary" onClick={() => {
           void feed.act({ action: 'report', target, reason, seq: chosen?.seq })
           back()

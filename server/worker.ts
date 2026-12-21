@@ -1,4 +1,4 @@
-import type { DurableObjectNamespace, RateLimit } from '@cloudflare/workers-types'
+import type { DurableObjectNamespace, RateLimit, WorkerVersionMetadata } from '@cloudflare/workers-types'
 import { roomCode, type OpenRoom } from '../src/room.ts'
 import type { RoomEnv } from './game-room.ts'
 import { moderate } from './moderation.ts'
@@ -10,6 +10,7 @@ export { GameRoom } from './game-room.ts'
 type Env = RoomEnv & {
   REQUESTS: RateLimit; SEATS: RateLimit; GAME_ROOMS: DurableObjectNamespace
   LIVE_ROOMS: string
+  BUILD: WorkerVersionMetadata
 }
 
 export default {
@@ -49,7 +50,9 @@ export default {
       if (!(await env.REQUESTS.limit({ key })).success)
         return fail(429, 'Slow down and try again shortly.')
       if (pathname === '/health' && request.method === 'GET') {
-        await db.prepare('SELECT code FROM exchange_rooms LIMIT 1').first()
+        // Compile a read against every required D1 table without fetching player data.
+        await db.prepare(`SELECT 1 FROM exchange_rooms, live_lobbies, chat_reports LIMIT 0`).all()
+        if (env.BUILD.tag) headers.set('X-Capital-Bay-Release', env.BUILD.tag)
         return Response.json({ status: 'ok' }, { headers })
       }
       if (pathname === '/api/open' && request.method === 'GET')

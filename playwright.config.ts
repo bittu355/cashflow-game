@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
 const cloud = process.env.CLOUD_TEST === '1'
-const baseURL = `http://127.0.0.1:${cloud ? 14175 : 4175}`
+const baseURL = `http://127.0.0.1:${cloud ? 14176 : 4175}`
 // An isolated local pilot only. Neither the Vite build nor the preview gets reviewer access.
 if (cloud && !process.env.TEST_WORKER_INDEX) process.env.TEST_REVIEWER = randomUUID()
 
