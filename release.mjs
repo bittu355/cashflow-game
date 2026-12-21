@@ -8,7 +8,7 @@ if (process.argv.length !== 3 || !['staging', 'prepare', 'live'].includes(phase)
   throw Error('Choose a target: npm run deploy -- staging | prepare | live')
 
 const staging = phase === 'staging'
-const branch = staging ? git('branch', '--show-current') : 'mobile/bay-exchange'
+const branch = staging ? git('branch', '--show-current') : 'web-production'
 const commit = git('rev-parse', 'HEAD')
 const environment = ['--env', staging ? 'staging' : '']
 const tag = `${commit.slice(0, 12)}-${phase}`

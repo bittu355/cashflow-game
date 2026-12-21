@@ -1,6 +1,9 @@
 name: Capital Bay checks
 on:
+  push:
+    branches: [web-production]
   pull_request:
+    branches: [web-production]
   workflow_dispatch:
 permissions:
   contents: read

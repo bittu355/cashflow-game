@@ -5,14 +5,21 @@ runs the room service. A Git push is not a web deployment. The public site
 is `https://capital-bay.azhrr-khan-3557440.workers.dev`. Keep that origin:
 changing it leaves existing saves and seat tickets in the old browser store.
 
+`web-production` is the release branch. Its first push runs checks, not
+a deployment. For the initial cutover compare against `mobile/bay-exchange`
+at `e55e264`, push only `web-production` and stage it directly. No merge
+into the former production branch is needed. Keeping the old branch saves
+the source, not a snapshot of Cloudflare data or a safe Worker rollback.
+The commands below show the process for subsequent changes.
+
 ## 1. Change one thing locally
 
 Start from the web branch, not the older Firebase game on `main`. In a
 clean checkout with Node 24.14 or newer, for example:
 
 ```sh
-git switch mobile/bay-exchange
-git pull --ff-only origin mobile/bay-exchange
+git switch web-production
+git pull --ff-only origin web-production
 git switch -c offer-wording
 npm ci
 npm run dev
@@ -46,9 +53,9 @@ publishing. The repository is public. Inspect new files as well as edits.
 
 ```sh
 git status --short --branch
-git diff --stat origin/mobile/bay-exchange...HEAD
-git diff --check origin/mobile/bay-exchange...HEAD
-git log --oneline origin/mobile/bay-exchange..HEAD
+git diff --stat origin/web-production...HEAD
+git diff --check origin/web-production...HEAD
+git log --oneline origin/web-production..HEAD
 git ls-remote --heads origin
 ```
 
@@ -59,7 +66,7 @@ The web build uses its own host for all traffic. If adding a custom domain,
 check the socket policy in `public/_headers` and test saved-seat continuity.
 
 Once authorised, push the named branch without force, verify its remote
-SHA and open a pull request **into `mobile/bay-exchange`**. Check the base
+SHA and open a pull request **into `web-production`**. Check the base
 before submitting. Wait for the Capital Bay checks, not a Firebase preview.
 
 ## 3. Rehearse on staging
@@ -97,7 +104,7 @@ candidate and stage the new commit again.
 
 ## 4. Promote the tested files
 
-After review and approval, merge the PR, switch to `mobile/bay-exchange`
+After review and approval, merge the PR, switch to `web-production`
 and pull with `--ff-only`. Keep the staged commit in the local Git history.
 The release script compares Git **trees**: a merge can have a different
 commit ID, but must contain exactly the files that reached staging.

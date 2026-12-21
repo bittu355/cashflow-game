@@ -474,7 +474,8 @@ store disclosures and ratings separately for native releases.
 
 ### Cloudflare production
 
-Release the web/PWA from `mobile/bay-exchange`, not `main`. The `capital-bay`
+Release the web/PWA from `web-production`. Keep `mobile/bay-exchange` as
+the pre-Durable Object checkpoint and leave `main` alone. The `capital-bay`
 Worker serves `dist/` and runs the API in `server/worker.ts`. The
 `capital-bay-rooms` D1 database and `GameRoom` objects hold their respective
 tables separately from the code and assets. Local games are not copied to Cloudflare. Local
@@ -484,7 +485,7 @@ Follow the [web release walkthrough](WEB-RELEASE.md) for the commands,
 checks and stop conditions. `npm run deploy` requires an explicit phase.
 `staging` publishes the pushed candidate to a separate public test site.
 `prepare` provisions the class on production without enabling new live
-tables. `live` publishes the staged source from `mobile/bay-exchange`
+tables. `live` publishes the staged source from `web-production`
 with live creation, sockets and quick replies. Never deploy `integration`.
 
 Provision the class in a separate approved release with creation disabled.
