@@ -17,6 +17,9 @@ dist-ssr
 test-results/
 playwright-report/
 native-build/
+.wrangler/
+.dev.vars
+.dev.vars.*
 
 # Editor directories and files
 .vscode/*

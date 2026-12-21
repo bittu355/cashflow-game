@@ -4,9 +4,9 @@ import { botMove, play } from './game.ts'
 import type { Game, Move } from './game.ts'
 import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
 
-// Harbor Stories uses a different turn and statement format. Leave its saves alone.
-const localKey = 'bay.exchange.local.v1'
-const roomKey = 'bay.exchange.seat.v1'
+// Harbor Stories and the first Bay Exchange rules use other boards and turns. Leave their saves alone.
+const localKey = 'bay.exchange.local.v2'
+const roomKey = 'bay.exchange.seat.v2'
 function load<T>(key: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -25,6 +25,7 @@ function save(key: string, data: unknown) {
 }
 const host = import.meta.env.VITE_ROOM_ORIGIN || ''
 export const onlineReady = !Capacitor.isNativePlatform() || /^https:\/\//.test(host)
+export const webOrigin = Capacitor.isNativePlatform() ? host : location.origin
 
 export async function openRooms(): Promise<OpenRoom[]> {
   const response = await fetch(`${host}/api/open`, { cache: 'no-store' })
@@ -56,7 +57,7 @@ export function useSession() {
     changing.current = false
   }
   function start(next: Game, deal = false) {
-    setUnsaved(!save(localKey, next.winner === null ? next : null))
+    setUnsaved(!save(localKey, next))
     setLocal(next)
     setIntro(deal)
     setMode('local')
@@ -165,6 +166,7 @@ export function useSession() {
     setMode,
     setError,
     hasSave: local?.winner === null,
+    hasResult: local?.winner != null,
     connect: (body: RequestBody) => request(body),
     command: (action: 'skip' | 'start', bots = 0) => request({ action, version, bots }, ticket),
   }

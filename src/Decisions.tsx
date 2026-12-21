@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { BriefcaseBusiness, Dices, Handshake, HeartHandshake, Store, TriangleAlert } from 'lucide-react'
 import {
-  activeBid, availableCredit, canShift, debtCost, debts, diceChoices, disruptionCost,
-  finances, gift, milestones, money, net, recovery, rescueRate, roundLoan, shiftPay,
+  activeBid, availableCredit, debtCost, debts, diceChoices, disruptionCost,
+  finances, gift, milestones, money, net, recovery, rescueRate, roundLoan,
   transferable,
 } from './game'
 import type { Game, Move, Player } from './game'
@@ -67,26 +67,11 @@ function DealHandoff({ game, move }: Choice) {
   )
 }
 
-function Shift({ game, move }: Choice) {
-  const p = game.players[game.active]
-  if (game.roller !== game.active || !canShift(p, !!game.roll)) return null
-  const pay = shiftPay(p)
-  return (
-    <Review className="quiet" title="Emergency port shift" trigger={`Work a shift · earn ${money(pay)}`}
-      decision={{ label: 'Take shift', run: () => move({ type: 'shift' }) }}>
-      <p>The night crew needs a hand unloading a ship. Get paid today, but miss your next turn. You can work again after two paydays if cash is tight.</p>
-      <Change label="Cash" before={p.cash} after={p.cash + pay} />
-      <p className="note">This is one-off pay. It does not count towards financial freedom.</p>
-    </Review>
-  )
-}
-
 function Bill({ game, move }: Choice) {
   const p = game.players[game.active]
   if (!game.finance) return null
   const { debt, cost } = game.finance
   const interest = debtCost(debt, p[debt] + cost) - debtCost(debt, p[debt])
-  if (p.probation) return <p>Cash only during recovery. Credit reopens after {p.probation} paydays.</p>
   return (
     <>
       <small>Paid in cash. Keep this payment or move the bill to credit.</small>
@@ -101,18 +86,18 @@ function Bill({ game, move }: Choice) {
   )
 }
 
-function Workout({ player: p, move }: { player: Player; move: Choice['move'] }) {
+function Bankruptcy({ player: p, move }: { player: Player; move: Choice['move'] }) {
   const after = recovery(p)
   return (
-    <Review className="quiet" title="Debt recovery" trigger="Review recovery plan"
-      decision={{ label: after.out ? 'Retire from game' : 'Start recovery', run: () => move({ type: 'restructure' }) }}>
-      <p>You have no investments left to sell. A debt plan clears the bank line and halves vehicle, card, store and consumer balances. Your home mortgage and student loan stay.</p>
+    <Review className="quiet" title="Bankruptcy" trigger="Review bankruptcy"
+      decision={{ label: after.out ? 'Retire from game' : 'Declare bankruptcy', run: () => move({ type: 'restructure' }) }}>
+      <p>You have no investments left to sell. The bank writes off the unpaid balance and half of your bank loan, vehicle loan, card, store and consumer debts. Your home mortgage and student loan stay.</p>
       <Change label="Debts" before={finances(p).liabilities} after={finances(after).liabilities} />
       <Change label="Monthly cashflow" before={finances(p).flow} after={finances(after).flow} />
       <Change label="Cash" before={p.cash} after={after.cash} />
       <p className="note">{after.out
-        ? 'Your repeat recovery would still leave no money each month. Accepting retires your seat.'
-        : 'Work two turns at the port for a fresh cash buffer. New credit and Club entry are closed for two paydays. This is a game rule, not a real bankruptcy process.'}</p>
+        ? 'Even with half the debts gone, nothing would be left each month. Accepting retires your seat.'
+        : 'You miss three turns and start again with no cash. This is a game rule, not a real bankruptcy process.'}</p>
     </Review>
   )
 }
@@ -125,7 +110,7 @@ function Give({ game, move }: Choice) {
     <Review className="quiet" title="Support the community" trigger={<><HeartHandshake /> Donate {money(cost)}</>}
       decision={p.cash >= cost ? { label: `Donate ${money(cost)}`, run: () => move({ type: 'give' }) } : undefined}>
       <p>{p.freeAt === null
-        ? 'Give one twelfth of your monthly income before bills, rounded up. Choose one or two dice on each of your next two rolls.'
+        ? 'Give 10% of your total monthly income, rounded up. Choose one or two dice on each of your next three rolls.'
         : 'This one-off gift lets you choose one, two or three dice on every remaining roll.'}</p>
       <p>Use fewer dice to aim for a nearby space or more to reach a payday sooner.</p>
       {p.cash >= cost ? <Change label="Cash" before={p.cash} after={p.cash - cost} />
@@ -161,7 +146,6 @@ function Ready({ game, move }: Choice) {
         </>
       )}
       <small>{steps} {steps === 1 ? 'space' : 'spaces'} to {p.freeAt === null ? 'payday' : 'the next port'}</small>
-      <Shift game={game} move={move} />
     </>
   )
 }
@@ -176,7 +160,7 @@ export function Actions({ game, seat, session, move, open }: {
   const p = game.players[game.active]
   const roller = game.players[game.roller]
   const space = currentSpace(roller)
-  const risk = space === 'Risk' && !!disruptionCost(p).loss
+  const risk = !!game.risk && !!disruptionCost(p).loss
   const shared = game.active !== game.roller
   const r = game.referral
   const showChange = move && p.lastChange?.turn === game.turn &&
@@ -197,7 +181,7 @@ export function Actions({ game, seat, session, move, open }: {
   const limit = availableCredit(p)
   const next = game.queue[0]
   const endLabel = r ? 'Decline deal' : game.exchange ? 'Pass on trading' : risk ? 'Take the risk'
-    : activeBid(game) ? 'Keep investment' : shared ? 'Finish response' : 'End turn'
+    : activeBid(game) ? 'Keep investment' : shared ? 'Finish response' : game.offers.length ? 'Pass on this deal' : 'End turn'
   return (
     <div className="actions">
       {shared && <b className="response">{r ? `${roller.name} offers you this deal for a ${money(r.fee)} fee.` :
@@ -208,24 +192,23 @@ export function Actions({ game, seat, session, move, open }: {
         <>
           <h3>Cash shortfall: {money(-p.cash)}</h3>
           <p>Cover the shortfall before continuing.</p>
-          <Shift {...props} />
           {!!limit && <button className="primary" onClick={() => open('Bank', Math.min(limit, roundLoan(-p.cash)))}>Review bank credit</button>}
           {p.assets.length ? (
             <>
               <button className="quiet" onClick={() => open('Finances')}>Sell investments</button>
-              <small>Recover {rescueRate}% of the cash invested, or take a better buyer offer if available. Deposits return the full amount.</small>
+              <small>The bank pays {rescueRate}% of the cash you put in, unless a buyer offers more. Deposits return the full amount.</small>
             </>
-          ) : <Workout player={p} move={move} />}
+          ) : <Bankruptcy player={p} move={move} />}
         </>
       ) : (
         <>
           {space === 'Deal' && !game.chosen && (
             <div className="decks">
               <button onClick={() => move({ type: 'draw', size: 'small' })}>
-                <Store /><b>Small deal</b><small>Up to $4,200 or trading</small>
+                <Store /><b>Small deal</b><small>$5,000 or less, or shares</small>
               </button>
               <button onClick={() => move({ type: 'draw', size: 'large' })}>
-                <BriefcaseBusiness /><b>Big deal</b><small>Up to $16,200 down</small>
+                <BriefcaseBusiness /><b>Big deal</b><small>$6,000 or more down</small>
               </button>
             </div>
           )}
@@ -239,16 +222,9 @@ export function Actions({ game, seat, session, move, open }: {
           {game.bid && <BuyerOffer {...props} />}
           {space === 'Port' && <Port {...props} />}
           {risk && <RiskChoice {...props} />}
-          {space === 'Community' && <Give {...props} />}
-          {space === 'Layoff' && (
-            <>
-              <p className="response">Salary and tax pause. Miss {p.skip} turns. Your ferry pass ends, but shared deals stay open.</p>
-              <Review className="quiet" title="Return to work sooner" trigger="Retrain · $850"
-                decision={p.cash >= 850 ? { label: 'Pay $850', run: () => move({ type: 'train' }) } : undefined}>
-                <p>Training saves one missed turn. Your salary and tax return at the start of your next active turn.</p>
-                {p.cash >= 850 ? <Change label="Cash" before={p.cash} after={p.cash - 850} /> : <p>You need {money(850 - p.cash)} more.</p>}
-              </Review>
-            </>
+          {space === 'Charity' && <Give {...props} />}
+          {space === 'Downsized' && !shared && (
+            <p className="response">You paid one month of expenses. Miss {p.skip} turns. Any charity pass ends, but you can still sell when a card names what you own.</p>
           )}
           {next !== undefined && <small>Next to respond: {game.players[next].name}</small>}
           <button className={space === 'Deal' || game.offers.length || game.exchange || game.bid || r ? 'quiet finish' : 'primary finish'}

@@ -1,3 +1,4 @@
+import { small } from '../src/listings.ts'
 import test from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
@@ -66,10 +67,10 @@ test('private rooms sync seats, enforce turn order and recover after inactivity'
   assert.equal((await post(sync, host.token)).status, 404)
 })
 
-test('listed six-seat rooms collect every exchange response before advancing the roller', async (t) => {
-  // Six jobs, six opening dice and a tie-break, then a five to reach the exchange.
+test('listed six-seat rooms let every holder answer a share card before advancing the roller', async (t) => {
+  // Six jobs and starter lots, six opening dice, a tie-break, the roll and its story, then a share card.
   let calls = 0
-  const { post, open } = await startServer(t, Date.now, () => calls++ === 13 ? 4 : 0)
+  const { post, open } = await startServer(t, Date.now, () => calls++ === 21 ? small.length : 0)
   const tokens: string[] = []
   let room: Snapshot
   const send = async (seat: number, action: string, body = {}, status = 200) => {
@@ -82,22 +83,25 @@ test('listed six-seat rooms collect every exchange response before advancing the
     return room
   }
   const profile = (i: number) => ({ name: `Player ${i}`, job: 2, dream: 0 })
-  const created = await send(0, 'create', { profile: profile(0), listed: true })
-  assert.deepEqual(await open(), [{ code: created!.code, players: 1, lab: false }])
+  const created = await send(0, 'create', { profile: profile(0), listed: true, lab: true })
+  assert.deepEqual(await open(), [{ code: created!.code, players: 1, lab: true }])
   for (let i = 1; i < 6; i++) await send(i, 'join', { profile: profile(i) })
   await send(6, 'join', { profile: profile(6) }, 409)
   assert.deepEqual(await open(), [])
   await send(0, 'start', { bots: 1 }, 403)
   const started = await send(0, 'start')
   assert.equal(new Set(started!.game!.players.map((p) => p.job)).size, 6)
-  const rolled = await send(0, 'move', { move: { type: 'roll' } })
-  assert.ok(rolled!.game!.exchange)
+  await send(0, 'move', { move: { type: 'roll' } })
+  const dealt = await send(0, 'move', { move: { type: 'draw', size: 'small' } })
+  assert.ok(dealt!.game!.exchange)
+  assert.deepEqual(dealt!.game!.queue, [1, 2, 3, 4, 5])
   const pass = { move: { type: 'pass' } }
   await send(0, 'move', pass)
   await send(0, 'move', pass, 403)
   await send(1, 'move', { move: { type: 'roll' } }, 422)
-  const order = await send(1, 'move', { move: { type: 'trade', security: 0, quantity: 3 } })
-  assert.equal(order!.game!.players[1].assets[0].units, 3)
+  await send(1, 'move', { move: { type: 'trade', security: 0, quantity: 3 } }, 422)
+  const order = await send(1, 'move', { move: { type: 'trade', security: 0, quantity: -3 } })
+  assert.equal(order!.game!.players[1].assets[0].units, 57)
   assert.equal(order!.game!.roller, 0)
   for (let i = 2; i < 5; i++) await send(i, 'move', pass)
   const next = await send(5, 'move', pass)
@@ -132,5 +136,5 @@ test('the server resolves bot moves in one version but waits for the human to ac
   assert.equal(closed.game?.turn, 4)
   assert.equal(closed.game?.active, 0)
   assert.equal(closed.game?.players[0].cash, 3880)
-  assert.equal(closed.game?.players[1].assets[1].name, 'Pier lockers')
+  assert.equal(closed.game?.players[1].assets[1].name, 'Vending machines')
 })

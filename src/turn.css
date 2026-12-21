@@ -2,18 +2,11 @@
 .playing:has(.club)::after {
   background: linear-gradient(165deg, #0b3657ed, #081b37ed 67%, #164258);
 }
-.tile.Buyer {
-  background: #83dace;
-}
-.tile.Risk,
-.tile.Layoff,
+.tile.Downsized,
 .tile.Divorce,
 .tile.Audit,
 .tile.Lawsuit {
   background: #ff9679;
-}
-.tile.Exchange {
-  background: #88e1f0;
 }
 .tile.Spending {
   background: #ffcfad;
@@ -352,7 +345,7 @@
     flex-direction: row;
   }
   .scene img {
-    max-height: min(11.5vh, 124px);
+    max-height: min(16vh, 128px);
   }
   .actions .offer {
     padding-block: 8px;
@@ -366,7 +359,7 @@
     padding-block: 7px;
   }
   .scene img {
-    max-height: 10vh;
+    max-height: 15vh;
   }
   .story-copy {
     padding-block: 9px 7px;

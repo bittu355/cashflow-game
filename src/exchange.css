@@ -234,7 +234,7 @@ header::before {
   font: 750 max(13px, 2.5cqw)/1.1 'DM Sans Variable', sans-serif;
 }
 .club .tile span {
-  font-size: 1.65cqw;
+  font-size: max(10px, 1.65cqw);
 }
 .owner-flag {
   display: flex;
@@ -537,6 +537,9 @@ header::before {
   .table .other-board,
   .table .tile span {
     display: none;
+  }
+  .table .tile {
+    min-height: 0;
   }
   .playing .table:not([data-tab='Finances']) .panel {
     height: var(--board-size);

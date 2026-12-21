@@ -65,7 +65,8 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
   const q = game.quotes[security]
   const company = issuers[security]
   const { units, cost } = position(p, security)
-  const [side, setSide] = useState<'Buy' | 'Sell' | 'Contract'>('Buy')
+  const drawer = game.active === game.roller
+  const [side, setSide] = useState<'Buy' | 'Sell' | 'Contract'>(drawer ? 'Buy' : 'Sell')
   const [quantity, setQuantity] = useState('1')
   const [strategy, setStrategy] = useState<Contract['kind']>('Call')
   const sell = side === 'Sell'
@@ -113,8 +114,8 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
       {units > 0 && <Line label={`${units} owned · paid ${money(cost)}`}>Now {money(units * q.price)}</Line>}
       <div className="tabs" role="group" aria-label="Order type">
         {(['Buy', 'Sell', 'Contract'] as const).map((name) =>
-          (name !== 'Contract' || game.lab) && (
-            <button key={name} disabled={name === 'Sell' && !units} aria-pressed={side === name}
+          (name !== 'Contract' || (game.lab && drawer)) && (
+            <button key={name} disabled={name === 'Sell' ? !units : !drawer} aria-pressed={side === name}
               onClick={() => { setSide(name); setQuantity('1') }}>{name}</button>
           ))}
       </div>
@@ -125,7 +126,7 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
               {contractKinds.map((kind) => <option key={kind}>{kind}</option>)}
             </select>
           </label>
-          <p>{strategies[strategy]} Settles automatically at the next exchange opening, before any split.</p>
+          <p>{strategies[strategy]} Settles automatically at the next share card, before any split.</p>
           <Line label="Reference price">{contract.size} units at {money(contract.strike)}</Line>
           <Line label={strategy === 'Short' ? 'Collateral and fee' : 'Premium at risk'}>{money(contract.cost)}</Line>
           {p.cash >= contract.cost && <Change label="Cash" before={p.cash} after={p.cash - contract.cost} />}
@@ -168,18 +169,27 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
           )}
         </>
       )}
-      <small>One order per opening. Confirming passes the decision on.</small>
+      <small>One order per card. Confirming passes the decision on.</small>
     </Review>
   )
 }
 
 export function Trading({ game, move }: Choice) {
+  if (game.featured === undefined) return null
+  const drawer = game.active === game.roller
+  const { name, prices } = issuers[game.featured]
+  const q = game.quotes[game.featured]
+  const [low, high] = [prices[0], prices.at(-1)!].map((price) => price / (q.split ? 2 : 1))
+  const income = dividend(game.featured, q)
   return (
     <section className="trading" aria-label="Exchange">
       {game.settlements?.[game.active] && <p className="response">{game.settlements[game.active]}</p>}
-      <b>Choose one order</b>
-      <small>Tap to review a purchase or sale. Each price shows the change since the last opening.</small>
-      {issuers.map((issuer, i) => <Ticket key={issuer.symbol} game={game} move={move} security={i} />)}
+      <b>{drawer ? 'Only you can buy at this price' : 'Sell at this price or keep your units'}</b>
+      <small>{drawer
+        ? 'Buy as many units as you can afford, or sell what you own. Other owners can sell after you.'
+        : `${game.players[game.roller].name} drew this card, so only they can buy. The price shows the change since the last quote.`}</small>
+      <Ticket key={game.featured} game={game} move={move} security={game.featured} />
+      <small>{name} usually trades between {money(low)} and {money(high)}. {income ? `Each unit pays ${money(income)} a month.` : 'It pays no monthly income.'}</small>
     </section>
   )
 }

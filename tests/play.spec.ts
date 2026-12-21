@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { stockLot } from '../src/exchange.ts'
 import { createGame, play } from '../src/game.ts'
 import type { Game } from '../src/game.ts'
 import { large, small } from '../src/listings.ts'
@@ -32,9 +33,18 @@ async function startSolo(page: Page) {
   await press(page, 'Go to board')
 }
 
+// A first-roll bill can exceed a small starting balance. Every bill that large can go on credit.
+async function endTurn(page: Page) {
+  if (await page.getByRole('heading', { name: /Cash shortfall/ }).isVisible()) {
+    await activate(page.getByRole('button', { name: /^Use .+\/mo$/ }))
+    await press(page, 'Use credit')
+  }
+  await activate(page.locator('.actions .finish'))
+}
+
 async function resume(page: Page, state: Game) {
   await page.goto('/')
-  await page.evaluate((game) => localStorage.setItem('bay.exchange.local.v1', JSON.stringify(game)), state)
+  await page.evaluate((game) => localStorage.setItem('bay.exchange.local.v2', JSON.stringify(game)), state)
   await page.reload()
   await press(page, 'Resume local game')
 }
@@ -49,7 +59,7 @@ test('the board guide and Finances show the same four labelled totals without sc
     for (const [heading, value] of Object.entries({
       Income: '$5,400',
       Expenses: '$3,770',
-      Assets: '$69,730',
+      Assets: '$3,730',
       Liabilities: '$76,500',
     })) {
       const section = sheet.getByRole('region', { name: heading, exact: true })
@@ -73,11 +83,11 @@ test('solo game reconciles bank interest, persists and resumes mid-turn', async 
   await startSolo(page)
   await fixedRolls(page)
   await press(page, 'Bank')
-  await press(page, 'Review loan · $500')
-  await press(page, 'Borrow $500')
-  await expect(page.locator('.cash b')).toHaveText('$4,230')
+  await press(page, 'Review loan · $1,000')
+  await press(page, 'Borrow $1,000')
+  await expect(page.locator('.cash b')).toHaveText('$4,730')
   await press(page, 'Finances')
-  await expect(page.locator('.book-result').first()).toContainText('$1,590')
+  await expect(page.locator('.book-result').first()).toContainText('$1,530')
   await expect(page.getByRole('heading', { name: 'Balance sheet' })).toBeVisible()
   await expect(page.locator('.expenses .posted')).toContainText('Bank credit interest')
   await expect(page.locator('.liabilities .posted')).toContainText('Bank credit')
@@ -102,7 +112,9 @@ test('the installed shell restores the same story and decisions without a connec
   await page.reload()
   await press(page, 'Resume local game')
   await expect(page.locator('.postcard h3')).toHaveText(title)
-  await expect(page.locator('.offer')).toContainText('Pier lockers')
+  await expect(page.locator('.postcard img')).toHaveAttribute('src', '/vending.webp')
+  await expect.poll(() => page.locator('.postcard img').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(page.locator('.offer')).toContainText('Vending machines')
   await activate(page.locator('.offer'))
   await press(page, 'Buy · $1,200')
   await expect(page.locator('.cash b')).toHaveText('$2,530')
@@ -111,7 +123,7 @@ test('the installed shell restores the same story and decisions without a connec
 test('a sideways phone keeps the whole board, navigation and a three-dice roll in reach', async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 })
   const game = createGame([{ name: 'Ana', job: 0, dream: 0 }])
-  Object.assign(game.players[0], { freeAt: 35000, pass: 1, cash: 100000 })
+  Object.assign(game.players[0], { freeAt: 350000, pass: 1, cash: 1000000 })
   await resume(page, game)
   await expect(page.locator('.circuit')).toBeInViewport({ ratio: 1 })
   await expect(button(page, 'Club')).toBeInViewport()
@@ -121,7 +133,7 @@ test('a sideways phone keeps the whole board, navigation and a three-dice roll i
   await expect(page.locator('.postcard h3')).toHaveText('A line across the strait')
   await checkWidth(page)
   await activate(page.locator('.offer'))
-  await expect(button(page, 'Buy · $138,000')).toBeInViewport()
+  await expect(button(page, 'Buy · $1,380,000')).toBeInViewport()
   await checkWidth(page)
 })
 
@@ -129,11 +141,12 @@ test('a long landing scrolls the player and cash below the phone cutout', async 
   await page.setViewportSize({ width: 375, height: 760 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
-  g.players[0].position = 4
+  g.decks.small = [small.length]
   await resume(page, g)
   await page.addStyleTag({ content: ':root { --top: 54px; --bottom: 34px; }' })
   await fixedRolls(page)
   await press(page, 'Roll on board')
+  await activate(page.getByRole('button', { name: /Small deal/ }))
   await expect(page.getByRole('region', { name: 'Exchange' })).toBeVisible()
   const headerTop = () => page.locator('.identity').evaluate((el) => el.getBoundingClientRect().top)
   await expect.poll(headerTop).toBeLessThan(100)
@@ -145,11 +158,13 @@ test('choose before reveal, inspect a reversible preview and sell only to a matc
 }) => {
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
   g.decks.small = [5]
+  // The next Market card is a buyer who pays 18% over market for anything.
+  g.decks.market = [6]
   const rolled = play(g, { type: 'roll' }, first)
   await resume(page, rolled)
   await fixedRolls(page)
   const preview = page.getByRole('dialog')
-  const flat = page.getByRole('button', { name: /Garden flat/ })
+  const flat = page.getByRole('button', { name: /Two-bed condo/ })
   await expect(flat).toHaveCount(0)
   await activate(page.getByRole('button', { name: /Small deal/ }))
   await expect(page.getByText('A spare key under the pot')).toBeVisible()
@@ -165,7 +180,7 @@ test('choose before reveal, inspect a reversible preview and sell only to a matc
   await expect(page.locator('.cash b')).toHaveText('$3,730')
   await activate(flat)
   await activate(preview.getByText('What changes on my statements?'))
-  await expect(preview.locator('.entry-preview')).toContainText('Garden flat mortgage')
+  await expect(preview.locator('.entry-preview')).toContainText('Two-bed condo mortgage')
   await press(page, 'Buy · $2,700 down')
   await expect(page.locator('.cash b')).toHaveText('$1,030')
   await activate(page.getByText('View statement changes'))
@@ -174,9 +189,9 @@ test('choose before reveal, inspect a reversible preview and sell only to a matc
   }
   await expect(page.locator('.income .posted')).toBeVisible()
   await expect(page.locator('.liabilities .posted')).toBeVisible()
-  await expect(page.locator('.income .posted')).toContainText('Garden flat rent')
-  await expect(page.locator('.expenses .posted')).toContainText('Garden flat interest')
-  await expect(page.locator('.assets .posted').filter({ hasText: 'Garden flat' })).toContainText(
+  await expect(page.locator('.income .posted')).toContainText('Two-bed condo rent')
+  await expect(page.locator('.expenses .posted')).toContainText('Two-bed condo interest')
+  await expect(page.locator('.assets .posted').filter({ hasText: 'Two-bed condo' })).toContainText(
     '$7,700',
   )
   await expect(page.locator('.liabilities .posted')).toContainText('$5,000')
@@ -195,10 +210,119 @@ test('choose before reveal, inspect a reversible preview and sell only to a matc
   await press(page, 'Sell · receive $3,904')
   await expect(page.locator('.cash b')).toHaveText('$4,934')
   await press(page, 'Finances')
-  await expect(page.locator('.posting')).toContainText('Sold Garden flat')
+  await expect(page.locator('.posting')).toContainText('Sold Two-bed condo')
   await expect(page.locator('.liabilities .posted')).toContainText('Was $5,000')
   await expect(page.locator('.income .posted strong')).toHaveText('$0')
   await expect(page.locator('.book-result').first()).toContainText('$1,630')
+})
+
+test('sounds follow the game, stop when muted and stay muted after a reload', async ({ page }) => {
+  // Count every oscillator and noise burst the page starts.
+  await page.addInitScript(() => {
+    const count = window as unknown as { started: number }
+    count.started = 0
+    for (const node of [AudioScheduledSourceNode, AudioBufferSourceNode]) {
+      const start = node.prototype.start
+      node.prototype.start = function (this: AudioBufferSourceNode, ...args: [number?, number?, number?]) {
+        count.started++
+        return start.apply(this, args)
+      }
+    }
+  })
+  const started = () => page.evaluate(() => (window as unknown as { started: number }).started)
+  const lastMove = () => page.evaluate(() => JSON.parse(localStorage.getItem('bay.exchange.local.v2')!).last.events)
+  const speaker = page.getByRole('button', { name: 'Sound effects' })
+  await startSolo(page)
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  // Menu taps made while the speaker is still waking are skipped, so only the roll is counted.
+  const taps = await started()
+  await fixedRolls(page)
+  await press(page, 'Roll dice')
+  expect(await lastMove()).toEqual(['rolled', 'deal'])
+  // Six rattles and two thuds for the die, one step, the landing and the deal.
+  await expect.poll(started).toBeGreaterThanOrEqual(taps + 16)
+  await activate(speaker)
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false')
+  const muted = await started()
+  await activate(page.getByRole('button', { name: /Small deal/ }))
+  expect(await lastMove()).toEqual(['drew', 'business'])
+  await activate(page.locator('.offer'))
+  await press(page, 'Back')
+  await page.waitForTimeout(300)
+  expect(await started()).toBe(muted)
+  await page.reload()
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false')
+  await press(page, 'Resume local game')
+  await activate(speaker)
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  // Two notes confirm the switch. The roll from before the reload is not replayed.
+  await expect.poll(started).toBe(2)
+  await press(page, 'Pass on this deal')
+  expect(await lastMove()).toEqual(['passed'])
+  // The move is always heard. The button's own click is skipped if the speaker is still waking.
+  await expect.poll(started).toBeGreaterThanOrEqual(3)
+})
+
+test('each landing shows a picture of what the card is about', async ({ page }) => {
+  const landings: [string, string, (g: Game) => Game][] = [
+    ['deals', 'Before the office opens', (g) => play(g, { type: 'roll' }, first)],
+    ['carwash', 'A queue on a sunny Saturday', (g) => {
+      g.decks.large = [7]
+      return play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'large' }, first)
+    }],
+    ['gold', 'A price in the coin shop window', (g) => {
+      g.decks.small = [small.length]
+      g.decks.shares = [3]
+      return play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
+    }],
+    ['boat', 'A boat with your name on it', (g) => {
+      g.players[0].position = 9
+      g.decks.spending = [3]
+      return play(g, { type: 'roll' }, first)
+    }],
+    ['downsized', 'The last shift', (g) => {
+      g.players[0].position = 11
+      return play(g, { type: 'roll' }, first)
+    }],
+    ['showroom', 'A newer car', (g) => {
+      g.players[0].position = 9
+      g.decks.spending = [39]
+      return play(g, { type: 'roll' }, first)
+    }],
+    ['pet', 'An evening at the vet', (g) => {
+      g.players[0].position = 9
+      g.decks.spending = [19]
+      return play(g, { type: 'roll' }, first)
+    }],
+    ['baby', 'A room for one more', (g) => {
+      g.players[0].position = 19
+      return play(g, { type: 'roll' }, first)
+    }],
+  ]
+  for (const [scene, title, land] of landings) {
+    await resume(page, land(createGame([{ name: 'Ana', job: 0, dream: 0 }])))
+    const card = page.getByRole('article', { name: 'Landing story' })
+    await expect(card.getByRole('heading')).toHaveText(title)
+    await expect(card.locator('img')).toHaveAttribute('src', `/${scene}.webp`)
+    await expect.poll(() => card.locator('img').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(1440)
+  }
+})
+
+test('cards of one kind differ in terms, and a card that loses money each month says so', async ({ page }) => {
+  const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
+  // The fourth two-bed condo in the small deck: $500 down with rent below the mortgage interest.
+  g.decks.small = [19]
+  await resume(page, play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first))
+  await expect(page.getByRole('article', { name: 'Landing story' }).getByRole('heading')).toHaveText('A repossession')
+  await expect(page.locator('.offer')).toContainText('Two-bed condo')
+  await expect(page.locator('.offer')).toContainText('-$28/mo net')
+  await activate(page.locator('.offer'))
+  const review = page.getByRole('dialog')
+  await expect(review).toContainText('This costs you $28 each month after interest.')
+  await expect(review).toContainText('pays up to 34% above its market value')
+  await checkWidth(page)
+  await press(page, 'Buy · $500 down')
+  await expect(page.locator('.progress-report')).toContainText('$1,602')
 })
 
 test('a big deal can be financed from its review without changing the offer', async ({ page }) => {
@@ -207,17 +331,17 @@ test('a big deal can be financed from its review without changing the offer', as
   await press(page, 'Roll on board')
   await activate(page.getByRole('button', { name: /Big deal/ }))
   await activate(page.locator('.offer'))
-  await expect(page.getByRole('dialog')).toContainText('smallest available loan is $3,000')
+  await expect(page.getByRole('dialog')).toContainText('smallest available loan is $5,000')
   await press(page, 'Visit bank')
-  await press(page, 'Review loan · $3,000')
-  await press(page, 'Borrow $3,000')
-  await expect(page.locator('.offer')).toContainText('Market hall')
+  await press(page, 'Review loan · $5,000')
+  await press(page, 'Borrow $5,000')
+  await expect(page.locator('.offer')).toContainText('Fourplex')
   await activate(page.locator('.offer'))
-  await press(page, 'Buy · $6,400 down')
+  await press(page, 'Buy · $8,400 down')
   await expect(page.locator('.cash b')).toHaveText('$330')
-  await expect(page.locator('.progress-report')).toContainText('$1,900')
+  await expect(page.locator('.progress-report')).toContainText('$1,680')
   await press(page, 'Bank')
-  await press(page, 'Bank credit · $3,000')
+  await press(page, 'Bank credit · $5,000')
   await page.getByLabel('Repayment').selectOption('1000')
   await expect(page.getByRole('dialog')).toContainText('You need $670 more')
   await expect(button(page, 'Repay $1,000')).toHaveCount(0)
@@ -227,15 +351,16 @@ test('a payday and a one-time bill show the roll net separately from regular inc
   page,
 }) => {
   const start = createGame([{ name: 'Ana', job: 0, dream: 0 }])
-  start.players[0].position = 19
+  start.players[0].position = 23
+  start.decks.spending = [12]
   const rolled = play(start, { type: 'roll' }, (limit) => (limit === 6 ? 2 : 0))
   await resume(page, rolled)
-  await expect(page.locator('.landing-label')).toHaveText('Rolled 3 · Life')
-  await expect(page.locator('.roll-heading')).toContainText('+$780 cash')
+  await expect(page.locator('.landing-label')).toHaveText('Rolled 3 · Spending')
+  await expect(page.locator('.roll-heading')).toContainText('+$1,030 cash')
   await expect(page.locator('.receipt')).toContainText('Repair the roof')
   await activate(page.getByText('See what changed'))
   await press(page, 'View statements')
-  await expect(page.locator('.assets .posted strong')).toHaveText('$4,510')
+  await expect(page.locator('.assets .posted strong')).toHaveText('$4,760')
   await expect(page.locator('.expenses .posted')).toHaveCount(0)
   await expect(page.locator('.book-result').first()).toContainText('No change')
 })
@@ -272,7 +397,7 @@ test('an illustrated buyer story survives a refresh and a counteroffer does not 
   await expect(page.getByText(/basket of tomatoes/)).toBeVisible()
   await press(page, 'End turn')
   await press(page, 'History')
-  await expect(page.getByText(/Sold Garden flat to Rae/)).toContainText('Gain $902')
+  await expect(page.getByText(/Sold Two-bed condo to Rae/)).toContainText('Gain $902')
 })
 test('a premium can still mean a loss and a withdrawn bid closes the sale window', async ({
   page,
@@ -305,11 +430,13 @@ test('a premium can still mean a loss and a withdrawn bid closes the sale window
 test('a risk explains the exposure and protecting it only spends cash once', async ({ page }) => {
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
   g.players[0].assets.push(small[5])
-  g.players[0].position = 8
+  g.players[0].position = 5
+  g.decks.market = [1]
   await resume(
     page,
     play(g, { type: 'roll' }, () => 0),
   )
+  await expect(page.locator('.landing-label')).toHaveText('Rolled 1 · Market')
   await expect(page.getByText('Water in the basements')).toBeVisible()
   await expect(page.locator('.risk-choice')).toContainText('50% chance of losing $148')
   await press(page, 'Protect income · $74')
@@ -323,11 +450,12 @@ test('cross into the Club, play its own route, earn payouts and pay for a dream'
   page,
 }) => {
   const g = createGame([{ name: 'Sam', job: 0, dream: 5 }])
-  Object.assign(g.players[0], { cash: 45000, position: 9, assets: large })
+  Object.assign(g.players[0], { cash: 45000, position: 9, assets: large.slice(0, 19) })
   await resume(page, g)
-  await expect(page.locator('.tile')).toHaveCount(20)
+  await expect(page.locator('.tile')).toHaveCount(24)
+  await expect(page.locator('.tile.Deal')).toHaveCount(12)
   await press(page, 'Join the Harbor Club')
-  await expect(page.getByRole('dialog')).toContainText('$76,920')
+  await expect(page.getByRole('dialog')).toContainText('100 times that income$1,732,300')
   await press(page, 'Enter the Club')
   await expect(page.getByRole('group', { name: 'Harbor Club board' }).locator('.tile')).toHaveCount(
     20,
@@ -341,25 +469,62 @@ test('cross into the Club, play its own route, earn payouts and pay for a dream'
     await press(page, 'Show income and expenses')
   await expect(page.locator('.income .posted').filter({ hasText: 'Salary' })).toContainText('Salary$0')
   await activate(page.getByText('City accounts at transfer'))
-  await expect(page.locator('.archive')).toContainText('Market hall')
+  await expect(page.locator('.archive')).toContainText('Fourplex')
   await checkWidth(page)
   await press(page, 'Board')
   await fixedRolls(page, 0.18)
   await press(page, 'Roll on board')
   await expect(page.getByText('Five islands, one ticket')).toBeVisible()
   await activate(page.locator('.offer'))
-  await press(page, 'Buy · $75,000')
+  await press(page, 'Buy · $750,000')
   await expect(page.locator('.owner-flag')).toHaveCount(1)
-  await expect(page.locator('.cash b')).toHaveText('$46,920')
+  await expect(page.locator('.cash b')).toHaveText('$1,027,300')
   await fixedRolls(page, 0.34)
   await press(page, 'Roll dice')
   await expect(page.locator('.roll-heading')).toContainText('Port')
   await expect(page.locator('.receipt')).toContainText('2 paydays')
   await checkWidth(page)
-  await press(page, 'Fund dream · $180,000')
+  await press(page, 'Fund dream · $1,800,000')
   await press(page, 'Fund dream')
   await expect(page.getByRole('heading', { name: 'Sam wins!' })).toBeVisible()
   await expect(page.getByText(/Tuition is covered/)).toBeVisible()
+})
+
+test('compare both boards, then reopen the other player’s full statement after the game', async ({ page }) => {
+  const game = createGame([{ name: 'Arun', job: 1, dream: 5 }, { name: 'Lee', job: 0, dream: 4 }], 0, first)
+  Object.assign(game.players[0], { cash: 250000, assets: large.slice(0, 19) })
+  game.players[1].assets.push(small[5])
+  const club = play(game, { type: 'enter' })
+  club.players[0].position = 6
+  await resume(page, play(club, { type: 'roll' }, () => 1))
+  await expect(page.locator('.postcard')).toContainText('Your marker adds $2,600,000 to the price Lee must pay')
+  await activate(page.getByRole('button', { name: /^Players \(2\)/ }))
+  const roster = page.getByRole('dialog')
+  await expect(roster).toContainText('Harbor Club')
+  await expect(roster).toContainText('New income / goal$0 / $50,000')
+  await expect(roster).toContainText('Rat Race')
+  await expect(roster).toContainText('Passive income / expenses$295 / $3,870')
+  await checkWidth(page)
+  await activate(roster.getByRole('button', { name: /Lee/ }))
+  await expect(page.getByLabel('View statements')).toHaveValue('1')
+  await expect(page.locator('.income .account-total b')).toHaveText('$5,695')
+  await press(page, 'Return to your decision')
+  await press(page, 'Club')
+  await expect(page.locator('.register')).toContainText('Marked by Arun')
+  await expect(page.locator('.register')).toContainText('$5,200,000')
+  await press(page, 'Board')
+  await press(page, 'Fund dream · $1,800,000')
+  await press(page, 'Fund dream')
+  await expect(page.getByRole('heading', { name: 'Arun wins!' })).toBeVisible()
+  await page.reload()
+  await press(page, 'Last local result')
+  await activate(page.getByRole('button', { name: /Lee/ }))
+  await expect(roster).toHaveAccessibleName('Lee: final statements')
+  await expect(roster.locator('.income .account-total b')).toHaveText('$5,695')
+  await expect(roster.locator('.expenses .account-total b')).toHaveText('$3,870')
+  await press(page, 'Show assets and liabilities')
+  await expect(roster).toContainText('Two-bed condo')
+  await checkWidth(page)
 })
 
 test('pass and play negotiates a referral on the same turn, then returns to the buyer', async ({ page }) => {
@@ -376,6 +541,9 @@ test('pass and play negotiates a referral on the same turn, then returns to the 
   await press(page, 'Send offer')
   await expect(page.getByText('Pass to Player 2')).toBeVisible()
   await press(page, 'I’m ready')
+  await expect(page.locator('.player-strip')).toContainText('Your decision')
+  await press(page, 'History')
+  await press(page, 'Return to your decision')
   await expect(page.locator('.offer')).toContainText('$1,450')
   await activate(page.locator('.offer'))
   await expect(page.getByRole('dialog')).toContainText('Fee to Player 1')
@@ -391,7 +559,7 @@ test('pass and play negotiates a referral on the same turn, then returns to the 
   await expect(page.locator('.cash b')).toHaveText('$1,383')
   await expect(button(page, 'Roll dice')).toBeEnabled()
   await press(page, 'Finances')
-  await expect(page.locator('.holding')).toContainText('Pier lockers')
+  await expect(page.locator('.holding')).toContainText('Vending machines')
   await page.getByLabel('View statements').selectOption('0')
   await expect(page.locator('.cash b')).toHaveText('$3,855')
   await checkWidth(page)
@@ -411,30 +579,82 @@ test('bot moves without player input', async ({ page }) => {
 
 test('a cash shortfall keeps the story and offers a one-time bill on credit', async ({ page }) => {
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
-  g.players[0].position = 11
+  g.players[0].position = 9
   g.decks.spending = [3]
   await resume(page, play(g, { type: 'roll' }, first))
   await expect(page.locator('.postcard')).toContainText('A boat with your name on it')
-  await expect(page.getByRole('heading', { name: 'Cash shortfall: $2,070' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cash shortfall: $770' })).toBeVisible()
   await expect(button(page, 'End turn')).toHaveCount(0)
-  await press(page, 'Use consumer loan · $174/mo')
-  await expect(page.getByRole('dialog')).toContainText('$1,456')
+  await press(page, 'Use consumer loan · $135/mo')
+  await expect(page.getByRole('dialog')).toContainText('$1,495')
   await press(page, 'Use credit')
   await expect(page.locator('.cash b')).toHaveText('$3,730')
-  await expect(button(page, 'Use consumer loan · $174/mo')).toHaveCount(0)
+  await expect(button(page, 'Use consumer loan · $135/mo')).toHaveCount(0)
   await press(page, 'End turn')
   await press(page, 'Finances')
   await expect(page.locator('.liabilities .posted')).toContainText('Consumer loan')
   await expect(page.locator('.expenses .posted')).toContainText('Consumer loan interest')
 })
 
-test('an exchange ticket previews the order and a partial sale keeps the remaining dividend', async ({ page }) => {
+test('downsizing charges a month of expenses and bankruptcy writes off half the short-term debts', async ({ page }) => {
+  const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
+  Object.assign(g.players[0], { position: 11, cash: 1000, credit: 17000 })
+  await resume(page, play(g, { type: 'roll' }, first))
+  await expect(page.locator('.landing-label')).toHaveText('Rolled 1 · Downsized')
+  await expect(page.locator('.receipt')).toContainText('One month of expenses-$5,470')
+  await expect(page.getByRole('heading', { name: 'Cash shortfall: $4,470' })).toBeVisible()
+  await expect(button(page, 'Review bank credit')).toHaveCount(0)
+  await press(page, 'Review bankruptcy')
+  const plan = page.getByRole('dialog')
+  await expect(plan).toContainText('miss three turns')
+  await expect(plan).toContainText('$93,500')
+  await expect(plan).toContainText('$80,250')
+  await checkWidth(page)
+  await press(page, 'Declare bankruptcy')
+  await expect(page.locator('.cash b')).toHaveText('$0')
+  await expect(page.getByText(/Turn 5 ·/)).toBeVisible()
+  await press(page, 'Bank')
+  await expect(page.locator('.row').filter({ hasText: 'You owe' })).toContainText('$8,000')
+})
+
+test('on a share card only the drawer can buy, while another owner sells at the same price', async ({ page }) => {
+  const g = createGame([{ name: 'Ana', job: 0, dream: 0 }, { name: 'Ben', job: 1, dream: 2 }], 0, first)
+  g.decks.small = [small.length]
+  g.decks.shares = [2]
+  g.players[1].assets = [stockLot(2, g.quotes[2], 20)]
+  await resume(page, play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first))
+  const exchange = page.getByRole('region', { name: 'Exchange' })
+  await expect(exchange).toContainText('Only you can buy at this price')
+  await press(page, 'Pass on trading')
+  await expect(page.getByText('Pass to Ben')).toBeVisible()
+  await press(page, 'I’m ready')
+  await expect(exchange).toContainText('Sell at this price or keep your units')
+  await expect(exchange).toContainText('Ana drew this card, so only they can buy')
+  await activate(exchange.getByRole('button', { name: /SUN/ }))
+  await expect(button(page, 'Buy')).toBeDisabled()
+  await press(page, 'All')
+  await expect(page.getByRole('dialog')).toContainText('Loss on sale')
+  await checkWidth(page)
+  await press(page, 'Sell 20 SUN · $440')
+  await expect(page.locator('.cash b')).toHaveText('$3,148')
+  await expect(button(page, 'Roll dice')).toBeEnabled()
+})
+
+test('a share card previews the order and a partial sale keeps the remaining dividend', async ({ page }) => {
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }])
   g.players[0].position = 4
+  // One share card for the index fund, then a Market card with no property for sale reopens it.
+  g.decks.small = [small.length]
+  g.decks.shares = [1, 1]
   if (test.info().project.use.hasTouch) await page.setViewportSize({ width: 320, height: 640 })
   await resume(page, play(g, { type: 'roll' }, first))
   await fixedRolls(page)
-  const ticket = page.getByRole('region', { name: 'Exchange' }).getByRole('button', { name: /BAY/ })
+  await activate(page.getByRole('button', { name: /Small deal/ }))
+  const exchange = page.getByRole('region', { name: 'Exchange' })
+  await expect(exchange).toContainText('Only you can buy at this price')
+  await expect(exchange).toContainText('usually trades between $34 and $76')
+  await expect(exchange.getByRole('button')).toHaveCount(1)
+  const ticket = exchange.getByRole('button', { name: /BAY/ })
   await activate(ticket)
   await expect(button(page, 'Contract')).toHaveCount(0)
   await page.getByLabel('Units', { exact: true }).fill('10000')
@@ -463,8 +683,11 @@ test('an exchange ticket previews the order and a partial sale keeps the remaini
 test('Market Lab shows a contract cost before opening and the net result on settlement', async ({ page }) => {
   const g = createGame([{ name: 'Ana', job: 0, dream: 0 }], 0, first, true)
   g.players[0].position = 4
+  g.decks.small = [small.length]
+  g.decks.shares = [1, 1]
   await resume(page, play(g, { type: 'roll' }, first))
   await fixedRolls(page)
+  await activate(page.getByRole('button', { name: /Small deal/ }))
   await activate(page.getByRole('button', { name: /BAY/ }))
   await press(page, 'Contract')
   await page.getByLabel(/Contract type/).selectOption('Put')
@@ -504,6 +727,38 @@ test('a host can opt into a listed room and a second device can find it without 
   await guest.close()
 })
 
+test('an invite prefills an explicit join, keeps a saved seat safe and reopens the same room', async ({
+  page, browser,
+}) => {
+  const guest = await browser.newPage({ hasTouch: test.info().project.use.hasTouch })
+  await page.goto('/?source=menu#join=bad')
+  await activate(page.getByText('Play online'))
+  await page.getByLabel('Your name').fill('Eva')
+  await activate(page.locator('form .primary'))
+  const code = (await page.locator('.code').innerText()).trim()
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await press(page, 'Copy link')
+  const link = await page.getByRole('textbox').inputValue()
+  expect(link).toBe(`${new URL(page.url()).origin}/#join=${code}`)
+  await guest.goto(link)
+  await expect(guest.getByLabel('Room code')).toHaveValue(code)
+  await guest.getByLabel('Your name').fill('Lee')
+  await activate(guest.locator('form .primary'))
+  await expect(guest.getByText('Waiting for the host to start…')).toBeVisible()
+  await expect(guest).toHaveURL(new URL('/', link).href)
+  await expect(page.locator('.lobby-players')).toContainText('Players (2/6)', { timeout: 8000 })
+  await press(guest, 'Back to menu')
+  await guest.goto(`/#join=${code === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA'}`)
+  await activate(guest.locator('form .primary'))
+  await expect(guest.getByRole('alert')).toContainText(`saved seat in ${code}`)
+  await press(guest, 'Back')
+  await guest.goto(link)
+  await press(guest, `Rejoin ${code}`)
+  await expect(guest.locator('.lobby-players')).toContainText('Lee (you)')
+  await expect(guest.locator('.lobby-players')).toContainText('Players (2/6)')
+  await guest.close()
+})
+
 test('private room: two devices, host starts, one refreshes and both take a turn', async ({
   page,
   browser,
@@ -527,17 +782,19 @@ test('private room: two devices, host starts, one refreshes and both take a turn
   await press(roller, 'Roll dice')
   const headline = await roller.locator('.postcard h3').innerText()
   await expect(next.locator('.postcard h3')).toHaveText(headline, { timeout: 8000 })
-  const exchange = await roller.locator('.trading').isVisible()
-  await activate(roller.locator('.actions .finish'))
-  await expect(next.locator('.actions .finish, .actions .roll')).toBeVisible({ timeout: 8000 })
+  await press(next, 'Finances')
+  await expect(next.locator('.turn-due')).toHaveCount(0)
+  await endTurn(roller)
+  await expect(next.locator('nav .turn-due')).toHaveAccessibleDescription('Your turn', { timeout: 8000 })
+  await expect(next).toHaveTitle('Your turn | Capital Bay')
+  await expect(button(next, 'Finances')).toHaveAttribute('aria-pressed', 'true')
+  await press(next, 'Board')
+  await expect(next.locator('.actions .roll')).toBeVisible({ timeout: 8000 })
   await next.reload()
   await press(next, `Rejoin ${code}`)
-  if (exchange) await press(next, 'Pass on trading')
   await press(next, 'Roll dice')
   await expect(next.locator('.postcard')).toBeVisible()
-  const shared = await next.locator('.trading').isVisible()
-  await activate(next.locator('.actions .finish'))
-  if (shared) await press(roller, 'Pass on trading')
+  await endTurn(next)
   await expect(roller.getByText(/Turn 3 ·/)).toBeVisible({ timeout: 8000 })
   await guest.close()
 })

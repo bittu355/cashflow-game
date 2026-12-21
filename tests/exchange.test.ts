@@ -9,25 +9,29 @@ const first = () => 0
 const sam = { name: 'Sam', job: 0, dream: 0 }
 const pair = () => createGame([sam, { ...sam, name: 'Lou' }], 0, first)
 
-test('a new quote opens a single order per city seat, including laid-off players but not the Club', () => {
-  const g = createGame([sam, { ...sam, name: 'B' }, { ...sam, name: 'C' }], 0, first)
-  g.players[1].layoff = 1
-  g.players[1].skip = 2
-  g.players[1].position = 1
-  g.players[2].freeAt = 40000
-  const bell = play(g, { type: 'roll' }, (n) => n === 6 ? 4 : 0)
+test('only the player who draws a share card may buy; any city holder may sell, even while missing turns', () => {
+  const g = createGame([sam, ...['B', 'C', 'D'].map((name) => ({ ...sam, name }))], 0, first)
+  const lot = stockLot(1, g.quotes[1], 5)
+  Object.assign(g.players[1], { skip: 2, assets: [lot] })
+  Object.assign(g.players[2], { freeAt: 40000, assets: [lot] })
+  g.decks.small = [small.length]
+  g.decks.shares = [1]
+  const bell = play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
+  assert.equal(bell.featured, 1)
   assert.deepEqual(bell.queue, [1])
+  assert.throws(() => play(bell, { type: 'trade', security: 0, quantity: 3 }))
   const next = play(bell, { type: 'trade', security: 1, quantity: 3 })
   assert.deepEqual([next.turn, next.active, next.roller], [1, 1, 0])
   assert.equal(finances(next.players[0]).flow, finances(g.players[0]).flow + 6)
   assert.equal(next.players[0].cash, g.players[0].cash - 3 * bell.quotes[1].price)
   assert.throws(() => play(next, { type: 'draw', size: 'small' }))
-  assert.throws(() => play(next, { type: 'trade', security: 1, quantity: -1 }))
-  assert.throws(() => play(next, { type: 'trade', security: 0, quantity: 99999 }))
-  const end = play(next, { type: 'trade', security: 3, quantity: 2 })
+  assert.throws(() => play(next, { type: 'trade', security: 1, quantity: 1 }), /drew this card/)
+  assert.throws(() => play(next, { type: 'trade', security: 1, quantity: -6 }))
+  const end = play(next, { type: 'trade', security: 1, quantity: -5 })
   assert.deepEqual([end.turn, end.active, end.roller, end.players[1].skip], [3, 2, 2, 1])
-  assert.equal(finances(end.players[1]).flow, finances(g.players[1]).flow)
-  assert.equal(end.players[1].assets[0].name, 'Minted gold')
+  assert.equal(end.players[1].cash, g.players[1].cash + 5 * bell.quotes[1].price)
+  assert.deepEqual(end.players[1].assets, [])
+  assert.equal(end.featured, undefined)
   assert.throws(() => play(end, { type: 'trade', security: 1, quantity: 1 }))
 })
 
@@ -48,19 +52,20 @@ test('partial sales use the oldest units first and book the realised gain, not t
 
 test('a shared split and consolidation preserve price, dividends and basis, paying out odd units', () => {
   const g = pair()
-  g.players[0].position = 3
-  g.players[1].position = 3
-  g.players[1].assets = [stockLot(1, g.quotes[1], 3)]
-  g.decks.market = [3, 11]
-  const split = (n: number) => n === 3 ? 1 : 0
-  const bell = play(g, { type: 'roll' }, split)
+  g.players[1].assets = [stockLot(1, { ...g.quotes[1], price: 34 }, 3)]
+  // The last small-deal card is the split. The same card comes up for each player in turn.
+  g.decks.small = [small.length + 22, small.length + 22]
+  const split = (n: number) => n === 5 ? 1 : 0
+  const bell = play(play(g, { type: 'roll' }, split), { type: 'draw', size: 'small' }, split)
   const lot = bell.players[1].assets[0]
-  assert.deepEqual([lot.units, lot.price, lot.income, bell.quotes[1].price], [6, 150, 6, 17])
+  assert.deepEqual([lot.units, lot.price, lot.income, bell.quotes[1].price], [6, 102, 6, 17])
   assert.equal(g.players[1].assets[0].units, 3)
-  const tradeIn = play(play(bell, { type: 'pass' }), { type: 'trade', security: 1, quantity: 3 })
-  const reverse = play(tradeIn, { type: 'roll' }, split)
+  assert.deepEqual([bell.featured, bell.queue], [1, [1]])
+  const tradeIn = play(play(bell, { type: 'pass' }), { type: 'trade', security: 1, quantity: -1 })
+  assert.deepEqual(position(tradeIn.players[1], 1), { units: 5, cost: 85 })
+  const reverse = play(play(tradeIn, { type: 'roll' }, split), { type: 'draw', size: 'small' }, split)
   assert.equal(reverse.quotes[1].split, false)
-  assert.deepEqual(position(reverse.players[1], 1), { units: 4, cost: 184 })
+  assert.deepEqual(position(reverse.players[1], 1), { units: 2, cost: 68 })
   assert.equal(reverse.players[1].cash - tradeIn.players[1].cash, 17)
   assert.equal(finances(reverse.players[1]).worth, finances(tradeIn.players[1]).worth)
 })
@@ -89,8 +94,10 @@ test('a referral counter binds both players to one transfer, never a free fee or
 
 test('an idle responder only forfeits their own trading window', () => {
   const g = createGame([sam, { ...sam, name: 'Jo' }], 1, first)
-  g.players[0].position = 4
-  const firstOrder = play(g, { type: 'roll' }, first)
+  g.decks.small = [small.length]
+  for (const p of g.players.slice(1)) p.assets = [stockLot(0, g.quotes[0], 2)]
+  const firstOrder = play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
+  assert.deepEqual(firstOrder.queue, [1, 2])
   const pending = play(firstOrder, { type: 'pass' })
   const skipped = play(pending, { type: 'timeout' })
   assert.deepEqual([skipped.roller, skipped.active, skipped.turn], [0, 2, 1])
@@ -100,17 +107,19 @@ test('an idle responder only forfeits their own trading window', () => {
 
 test('optional contracts have bounded outcomes and settle before a new order or split', () => {
   const g = pair()
-  g.players[0].position = 4
-  g.players[1].position = 4
-  const bell = play(g, { type: 'roll' }, first)
+  g.decks.small = [small.length, small.length]
+  const bell = play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
   const move = { type: 'contract', security: 0, kind: 'Call' } as const
   assert.throws(() => play(bell, move))
   bell.lab = true
+  assert.throws(() => play(bell, { ...move, security: 1 }))
   const investor = bell.players[0]
   const opened = play(bell, move)
   const c = opened.players[0].contract!
   assert.equal(finances(opened.players[0]).worth, finances(investor).worth)
-  const next = play(play(opened, { type: 'pass' }), { type: 'roll' }, (n) => n === 6 ? 0 : n - 1)
+  const rng = (n: number) => n === 6 ? 0 : n - 1
+  const next = play(play(opened, { type: 'roll' }, rng), { type: 'draw', size: 'small' }, rng)
+  assert.notEqual(next.featured, 0)
   assert.equal(next.players[0].contract, undefined)
   assert.equal(next.players[0].cash, investor.cash - c.cost + redemption(c, next.quotes[0].price))
   assert.match(next.settlements?.[0] ?? '', /WAKE Call paid/)
@@ -146,6 +155,6 @@ test('a property swap pays off the old loan and books the new one, or changes no
   lab.market = 89
   lab.players[0].cash = 0
   assert.throws(() => play(lab, swap))
-  assert.equal(lab.players[0].assets[0].name, 'Garden flat')
+  assert.equal(lab.players[0].assets[0].name, 'Two-bed condo')
   assert.equal(lab.players[0].cash, 0)
 })

@@ -14,57 +14,61 @@ import type { Game, Holding, Player } from './game.ts'
 
 // Keep the stories out of saved games and multiplayer snapshots.
 export const stories: Record<string, [string, string]> = {
-  'Lighthouse deposit': [
+  'Vending machines': [
+    'Snack and drink machines earn a little from every sale. A supplier restocks them for you.',
+    'A quiet month or a broken machine means no sales until it is fixed.',
+  ],
+  'Certificate of deposit': [
     'A certificate of deposit pays interest each month. Redeem it at face value in Finances.',
     'This is liquid but pays less than most operating businesses.',
   ],
-  'Oyster nursery': [
-    'New beds need two paydays to mature. If successful they generate a monthly payout.',
+  'Online shop': [
+    'A new online shop needs two paydays to find customers. If it does, it pays you every month.',
     'There is a one in four chance of losing the entire investment at the trial.',
   ],
-  'Tidepool maps': [
-    'The ferry operator is testing a navigation app. A successful trial earns a licensing fee.',
+  'Mobile app': [
+    'The city is testing a timetable app. A successful trial earns a licensing fee each month.',
     'A failed trial leaves nothing to sell. You can lose all the cash invested.',
   ],
-  'Salt marsh plot': [
-    'The marsh pays no rent. A planning decision may bring a buyer willing to pay more.',
+  'Ten acres of land': [
+    'Empty land pays no rent. A planning decision may bring a builder willing to pay far more.',
     'You could wait a long time, and selling land still incurs closing costs.',
   ],
-  'North pier land': [
+  'Twenty acres of land': [
     'The vacant plot generates no rent. A change in land use may attract a rail operator.',
     'The project may never receive permission while you own the site.',
   ],
-  'Slipway workshop': [
-    'Pay interest through two paydays of repairs. Once open the workshop collects $315 in rent.',
-    'A forced sale before opening means paying interest without collecting any rent.',
+  'Fixer-upper house': [
+    'Pay interest through two paydays of repairs. Once finished the house collects $315 in rent.',
+    'A forced sale before the work is done means paying interest without collecting any rent.',
   ],
-  'Tea bar share': [
-    'A limited partnership pays a share of profits without a day job.',
+  'Café partnership': [
+    'A limited partnership pays a share of the café’s profits without a day job.',
     'The family can buy you out at a gain or a loss, ending your income.',
   ],
-  'Ice plant stake': [
-    'A limited partnership earns a share of the ice plant’s income.',
+  'Clinic partnership': [
+    'A limited partnership earns a share of the rent the clinic pays for its building.',
     'You cannot block a buyout by the other partners.',
   ],
-  'Cedar apartments': [
+  'Eight-unit apartments': [
     'Eight apartments bring a combined rent and a single large loan.',
     'Repairs can interrupt rent while interest remains due.',
   ],
-  'Dockyard rentals': [
-    'Twelve workers rent flats close to the yard. The lender takes interest each month.',
-    'A slowdown at the yard can hurt many tenants at once.',
+  'Twelve-unit apartments': [
+    'Twelve workers rent flats close to the factory. The lender takes interest each month.',
+    'A slowdown at the factory can hurt many tenants at once.',
   ],
-  'Laundry network': [
-    'Four self-service laundries share technicians and collect cash around the clock.',
-    'Loan payments continue during outages.',
+  'Apartment complex': [
+    'Twenty-four households pay rent on one site with a manager on the premises.',
+    'The loan is large. A few empty flats can take most of what is left after interest.',
   ],
-  'Boardwalk arcade': [
+  Laundromat: [
+    'A self-service laundromat collects coins around the clock. The seller finances the machines.',
+    'Loan payments continue when machines are out of order.',
+  ],
+  'Game arcade': [
     'The arcade collects game fees. The seller finances the equipment.',
-    'Quiet weather can hurt foot traffic while equipment interest still comes due.',
-  ],
-  'Pier lockers': [
-    'Visitors pay to store luggage while exploring the waterfront.',
-    'A quiet tourist season can leave lockers empty while you still owe pier rent.',
+    'A wet summer keeps people at home while equipment interest still comes due.',
   ],
   'Harbor index fund': [
     'One purchase gives you a stake in a group of companies. Their distributions pay you.',
@@ -74,57 +78,93 @@ export const stories: Record<string, [string, string]> = {
     'Members own rooftop panels together and share proceeds from selling electricity.',
     'A change in utility prices or an inverter failure can reduce the payout.',
   ],
-  'Kayak rentals': [
-    'A beach kiosk earns rental fees from visitors who want to paddle the bay.',
-    'Rough weather cuts rental days. Storage, insurance and equipment replacement still cost money.',
+  'Food cart': [
+    'A food cart with a regular pitch sells lunches to park visitors and office workers.',
+    'Rain cuts trading days. The pitch fee, insurance and equipment loan still cost money.',
   ],
-  'Ferry dividends': [
-    'You own shares in the ferry operator, not a boat. Your income is a share of its profits.',
-    'Fuel prices or a costly refit could lead the operator to suspend dividends.',
-  ],
-  'Garden flat': [
-    'A tenant rents a small apartment. You put down cash and finance the rest.',
+  'Two-bed condo': [
+    'A tenant rents a two-bedroom condo. You put down cash and finance the rest.',
     'An empty month means no rent, but the lender still expects interest.',
   ],
-  'Photo booth': [
-    'An automated booth sells souvenir prints to visitors on the promenade.',
-    'A broken printer can stop sales altogether until a technician arrives.',
+  'Coffee kiosk': [
+    'A small kiosk sells coffee to commuters and pays you a share of each morning’s takings.',
+    'A broken machine can stop sales altogether until a technician arrives.',
   ],
   'Parking spaces': [
-    'Commuters lease reserved spaces near the ferry terminal.',
+    'Commuters lease reserved spaces near the station.',
     'New transit routes could cut demand while maintenance and loan costs continue.',
   ],
-  'Market hall': [
-    'Local vendors rent covered stalls. You collect rent and pay interest on the building.',
-    'Several tenants could leave at once if customer traffic shifts to another neighborhood.',
+  'Starter house': [
+    'A family rents an older three-bedroom house. The rent covers the mortgage interest with some to spare.',
+    'An old boiler or roof can take several months of rent in one bill.',
   ],
-  'Old town duplex': [
+  'Studio flat': [
+    'A single tenant rents a one-room flat near the shops and the college.',
+    'Tenants move often. Each gap is a month of interest with no rent.',
+  ],
+  'One-bed condo': [
+    'A single tenant rents a one-bedroom condo. You put down cash and finance the rest.',
+    'A small flat lets quickly but tenants move on often, leaving gaps with no rent.',
+  ],
+  'Ice cream van': [
+    'An ice cream van works a regular round of streets, parks and school gates.',
+    'A cool summer melts the takings while the freezer loan stays the same.',
+  ],
+  Triplex: [
+    'Three households rent separate homes in one converted house.',
+    'One staircase and one roof serve all three. A repair to either affects every tenant.',
+  ],
+  'Courier franchise': [
+    'A delivery franchise is paid per parcel. A manager runs the depot and the drivers.',
+    'Fuel, vans and wages rise with the workload, and the franchise fee comes first.',
+  ],
+  'Family house': [
+    'A three-bedroom house with a garden rents to a family on a long lease.',
+    'One tenant pays all the rent. If they leave, the whole income stops.',
+  ],
+  Fourplex: [
+    'Four households rent separate homes in one financed building.',
+    'Shared plumbing and one roof mean a single repair can affect every tenant.',
+  ],
+  Duplex: [
     'Two households rent separate units in one financed building.',
     'A vacancy in one unit can cut rent in half. Both units depend on the same roof.',
   ],
-  'Coffee roastery': [
-    'The roastery buys green beans, roasts them and supplies local cafés.',
-    'Bean prices can rise faster than wholesale contracts allow you to raise prices.',
+  'Sandwich shop': [
+    'The shop sells lunches to nearby offices. A manager runs it day to day.',
+    'Food prices can rise faster than you can raise the price of a sandwich.',
   ],
-  'Tidal energy trust': [
-    'You buy units in a trust that distributes income from power projects.',
-    'Turbine repairs and changing electricity contracts can reduce distributions.',
+  'Three-bed house': [
+    'You rent out a three-bedroom house near the school. The tenant pays rent and you cover the mortgage interest.',
+    'Insurance, repairs and time between tenants can eat into rental income.',
   ],
-  'Waterfront loft': [
-    'You rent out a loft near the marina. The tenant pays rent; you cover the mortgage interest.',
-    'Flood insurance, repairs and time between tenants can eat into rental income.',
+  'Pizza franchise': [
+    'You own a franchise. The brand supplies the recipes and advertising and takes a fee.',
+    'Staff, ingredients and the franchise fee are due even in a slow month.',
   ],
-  'Bike share network': [
-    'Riders pay for short trips between docking stations across town.',
-    'Bikes need repairs and redistribution. A second network also exposes you to the same weather risk.',
+  'Lock-up garages': [
+    'Tradespeople and car owners rent garages by the month.',
+    'A break-in or a leaking roof could cost you rent and a repair bill.',
   ],
-  'Fish market stalls': [
-    'Seafood merchants lease your refrigerated space at the docks.',
-    'A refrigeration failure could cost you rent and create a large repair bill.',
+  'Car wash': [
+    'An automatic car wash earns a fee from every driver, with one attendant on site.',
+    'Water, power and machine repairs cost money even when it rains all week.',
   ],
-  'Harbor ferry line': [
-    'You own an operating business that sells tickets on a commuter route.',
-    'Crew, fuel and inspections cost money even when passenger numbers fall.',
+  'Rental cottages': [
+    'The hospital rents a row of small homes for staff working shifts.',
+    'One lease covers every cottage. Losing it means losing all the rent at once.',
+  ],
+  'Row of shops': [
+    'Three street-level tenants pay rent on the same corner.',
+    'A change in foot traffic could hurt all three tenants together.',
+  ],
+  'Bed and breakfast': [
+    'Six guest rooms earn nightly rates. A manager handles bookings and breakfast.',
+    'Rooms stand empty out of season while the loan and the manager still need paying.',
+  ],
+  'Self-storage units': [
+    'Households and small firms rent lockable units by the month.',
+    'A new competitor nearby can empty units faster than you can fill them.',
   ],
   'Offshore wind farm': [
     'A coastal turbine project earns money by supplying electricity to the grid.',
@@ -141,22 +181,6 @@ export const stories: Record<string, [string, string]> = {
   'Shipyard studios': [
     'Artists rent converted workshops in a former shipyard.',
     'Renovation overruns and safety upgrades can delay the first rent payment.',
-  ],
-  'Station kiosk': [
-    'A breakfast vendor rents your counter by the ticket office.',
-    'Station construction could divert commuters away from the kiosk.',
-  ],
-  Boathouse: [
-    'A rowing club pays to store boats and use the slipway.',
-    'If the club loses its members you may wait months for a replacement tenant.',
-  ],
-  'Canal cottages': [
-    'The hospital rents a row of small homes for staff working shifts.',
-    'One lease covers every cottage. Losing it means losing all the rent at once.',
-  ],
-  'Bakery block': [
-    'Three street-level tenants pay rent on the same corner.',
-    'A change in foot traffic could hurt all three tenants together.',
   ],
   'Reef ferry fleet': [
     'Connecting five islands brings in monthly passes and tourist fares.',

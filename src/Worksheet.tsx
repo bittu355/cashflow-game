@@ -29,7 +29,7 @@ const sides = {
     name: 'Assets',
     hint: 'What you own',
     icon: Wallet,
-    help: 'Cash, home, vehicle and investments. Prices show what you paid, not what you might get in a sale.',
+    help: 'Cash and investments that can pay you. Your home and car are not listed, because they cost money each month. Prices show what you paid, not what you might get in a sale.',
   },
   liabilities: {
     name: 'Liabilities',
@@ -153,7 +153,7 @@ function explainChange(change: StatementChange) {
     case 'trade':
       return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(change.flow)}.`
     case 'contract':
-      return 'The contract now counts as an asset. It settles at the next exchange opening, not on payday.'
+      return 'The contract now counts as an asset. It settles at the next share card, not on payday.'
     case 'swap':
       return `The first loan closed and a new investment replaced the old one. Monthly cashflow changes by ${signed(change.flow)}.`
     case 'refer':
@@ -168,11 +168,7 @@ function explainChange(change: StatementChange) {
     case 'protect':
       return 'You paid once to protect your next payday. Your regular income and expenses stay the same.'
     case 'restructure':
-      return 'The bank cleared its credit and cut consumer balances in half. The home mortgage and student loan remain.'
-    case 'shift':
-      return 'This extra work is a one-time payment. It costs a turn and does not count towards passive income.'
-    case 'train':
-      return 'Retraining costs cash once and saves one missed turn.'
+      return 'The bank wrote off the unpaid balance and half of your bank, vehicle, card, store and consumer debts. The home mortgage and student loan remain.'
     case 'dream':
       return 'You used cash to fund a dream. Your recurring income stayed the same.'
   }

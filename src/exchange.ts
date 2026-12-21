@@ -1,4 +1,5 @@
 import { money, net } from './economy.ts'
+import { note } from './events.ts'
 import type { Game, Player, Random } from './game.ts'
 import type { Holding } from './listings.ts'
 
@@ -15,6 +16,12 @@ export const issuers = [
   { symbol: 'GOLD', name: 'Minted gold', type: 'Metal', dividend: 0,
     prices: [50, 64, 78, 94, 112, 132],
     story: 'The mint trades small gold bars by weight. There is no monthly income. Only a higher sale price pays you.' },
+  { symbol: 'KELP', name: 'Kelp Biotech', type: 'Stock', dividend: 0,
+    prices: [4, 10, 16, 26, 40, 58],
+    story: 'A small laboratory is testing a medicine made from seaweed. It pays no dividend, and its price swings on every result.' },
+  { symbol: 'GRID', name: 'Bay Power preferred', type: 'Stock', dividend: 4,
+    prices: [96, 98, 100, 100, 102, 104],
+    story: 'The regulator sets what the power company can charge, so the price hardly moves. You buy it for the steady dividend.' },
 ]
 
 export type Listing = { price: number; history: number[]; split: boolean }
@@ -120,8 +127,13 @@ function rebase(g: Game, security: number) {
   }
 }
 
-export function openExchange(g: Game, rng: Random, split?: number) {
+// One share card names one security. Its drawer may buy; any city player who holds it may sell.
+export function openExchange(g: Game, rng: Random, featured: number, split = false) {
   g.exchange = true
+  g.featured = featured
+  // A game saved before a security was listed gets its opening quote now.
+  for (let i = g.quotes.length; i < issuers.length; i++) g.quotes.push(initialMarket()[i])
+  note(g, issuers[featured].type === 'Metal' ? 'gold' : 'shares')
   for (const [i, q] of g.quotes.entries()) {
     const prices = issuers[i].prices
     const draw = rng(prices.length)
@@ -135,23 +147,25 @@ export function openExchange(g: Game, rng: Random, split?: number) {
     const value = redemption(c, g.quotes[c.security].price)
     p.cash += value
     delete p.contract
+    note(g, 'settled')
     const result = `${issuers[c.security].symbol} ${c.kind} paid ${money(value)}. After the ${money(c.cost)} you put in: ${money(value - c.cost)}.`
     g.settlements ??= {}
     g.settlements[seat] = result
     g.log.unshift(`${p.name}: ${result}`)
   }
-  if (split !== undefined) {
-    rebase(g, split)
-    const forward = g.quotes[split].split
+  if (split) {
+    rebase(g, featured)
+    note(g, 'split')
+    const forward = g.quotes[featured].split
     g.story = {
-      scene: 'market',
-      title: `${issuers[split].symbol} ${forward ? 'splits in two' : 'combines shares'}`,
+      scene: 'shares',
+      title: `${issuers[featured].symbol} ${forward ? 'splits in two' : 'combines shares'}`,
       text: forward
         ? 'One unit becomes two at half the price and dividend. The split alone creates no wealth.'
         : 'Two units become one at twice the price. Odd half units are paid out in cash on each purchase.',
     }
   }
-  g.queue = otherSeats(g, () => true)
+  g.queue = otherSeats(g, (p) => position(p, featured).units > 0)
 }
 
 export function otherSeats(g: Game, eligible: (p: Player) => boolean) {
@@ -162,16 +176,18 @@ export function otherSeats(g: Game, eligible: (p: Player) => boolean) {
     })
 }
 
-export function settleProjects(p: Player, rng: Random) {
+export function settleProjects(g: Game, p: Player, rng: Random) {
   const updates: string[] = []
   p.assets = p.assets.filter((a) => {
     if (!a.remaining || --a.remaining) return true
     if (a.special === 'startup' && !rng(4)) {
+      note(g, 'closed')
       updates.push(`${a.name} missed its trial. The team closes and you lose ${money(a.price)}.`)
       return false
     }
+    note(g, 'opened')
     a.income = a.special === 'restoration' ? 315 : Math.round(a.price / 4)
-    updates.push(`${a.name} opens! It now pays ${money(net(a))} per month after interest.`)
+    updates.push(`${a.name} ${a.special === 'restoration' ? 'is ready to rent' : 'is up and running'}! It now pays ${money(net(a))} per month after interest.`)
     return true
   })
   return updates

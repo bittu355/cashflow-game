@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => ({
         '*.{crt,pem}',
         '**/.git/**',
         '**/*.sqlite*',
+        '**/.wrangler/**',
+        '**/.dev.vars*',
         '**/native-build/**',
         '**/legacy/**',
       ],
@@ -34,7 +36,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['apple-touch-icon.png', 'bay.webp', 'mark.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
       },
       manifest: {
         name: 'Capital Bay',

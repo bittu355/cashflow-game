@@ -15,8 +15,6 @@ import {
   Dices,
   Flag,
   Gavel,
-  HandCoins,
-  Handshake,
   HeartHandshake,
   HeartCrack,
   History,
@@ -27,8 +25,6 @@ import {
   Ship,
   ShoppingBag,
   Star,
-  TrendingUp,
-  TriangleAlert,
   Trophy,
   UserRoundMinus,
   Wallet,
@@ -52,14 +48,15 @@ import {
   net,
   saleQuote,
   rates,
-  ventureFee,
 } from './game'
 import type { Game, Move, Player } from './game'
+import { moveTiming, sound } from './audio'
 import { issuers } from './exchange'
 import { dreamPort, harbor, ownerOf, portName, track, ventureAt } from './landing'
 import type { Session } from './session'
 import { ports } from './tales'
 import { Actions } from './Decisions'
+import { FinalStatements, Players } from './Players'
 import { Change, HoldingReview, Line, MoneyGuide, Review } from './Review'
 import { StatementTrend } from './Trading'
 import { Crossing, Progress } from './Turn'
@@ -67,16 +64,12 @@ import { ChangeLink, Worksheet } from './Worksheet'
 
 const tiles = {
   Deal: BriefcaseBusiness,
-  Life: HandCoins,
   Payday: CircleDollarSign,
-  Community: HeartHandshake,
+  Charity: HeartHandshake,
   Market: ChartNoAxesCombined,
-  Family: Baby,
-  Buyer: Handshake,
-  Risk: TriangleAlert,
+  Baby,
   Spending: ShoppingBag,
-  Exchange: TrendingUp,
-  Layoff: UserRoundMinus,
+  Downsized: UserRoundMinus,
   Port: Anchor,
   Venture: Ship,
   Audit: ReceiptText,
@@ -89,8 +82,6 @@ const colors = ['#cf4530', '#12768a', '#7246a6', '#9c6002', '#126c3c', '#a83673'
 type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
-const stepTime = 105
-const rollTime = 220
 
 function Circuit({
   game,
@@ -106,6 +97,7 @@ function Circuit({
   const [tile, setTile] = useState<number | null>(null)
   const p = game.players[game.roller]
   const { spaces: route, name } = track(p)
+  const side = route.length / 4
   const club = p.freeAt !== null
   const away = game.players.filter((player) => !player.out && track(player) !== track(p))
   const target = dreamPort(game.players[seat].dream)
@@ -119,7 +111,8 @@ function Circuit({
       if (game.roll) onArrive(game.turn)
       return
     }
-    const timer = setTimeout(() => setStep(step + 1), step ? Math.min(stepTime, 760 / game.roll) : rollTime)
+    const { first, each } = moveTiming(game.roll)
+    const timer = setTimeout(() => setStep(step + 1), 1000 * (step ? each : first))
     return () => clearTimeout(timer)
   }, [step, game.roll, game.turn, onArrive])
   const position = (p.position - game.roll + step + route.length) % route.length
@@ -127,20 +120,16 @@ function Circuit({
   const descriptions = {
     Deal: 'Pick a small or big deal, then decide.',
     Payday: 'Collect monthly cashflow when passing or landing.',
-    Life: 'A surprise bill or windfall.',
-    Community: 'Give to charity for a choice of dice.',
-    Market: 'A buyer, company news or a trading window.',
-    Family: `Add ${money(jobs[p.job].child)} per month, up to three children.`,
-    Buyer: 'A buyer invites owners to sell. No listings? The exchange opens.',
-    Risk: 'Protect your next payday or take a chance.',
-    Spending: 'A bill, sometimes with a credit option.',
-    Exchange: 'All city players can buy or sell units.',
-    Layoff: 'Lose pay and miss two turns, or retrain.',
-    Port: tile === target ? 'Land here to fund your dream.' : 'Collect a payout. Land to sponsor a dream.',
+    Charity: club ? 'Give once to choose one to three dice for good.' : 'Give 10% of income to choose your dice for three rolls.',
+    Market: 'A buyer for one kind of investment, or news for owners.',
+    Baby: `Add ${money(jobs[p.job].child)} per month, up to three children.`,
+    Spending: 'A bill you must pay, sometimes with a credit option.',
+    Downsized: 'Pay a month of expenses and miss two turns.',
+    Port: tile === target ? 'Land here to fund your dream.' : 'Collect a payout. Landing marks a rival’s dream.',
     Venture: owner < 0 ? `Buy for ${money(selectedSite?.price ?? 0)}.` : `Owned by ${game.players[owner].name}.`,
-    Audit: 'Pay a quarter of your cash.',
+    Audit: 'Pay half your cash.',
     Lawsuit: 'Pay half your cash.',
-    Divorce: 'Keep a quarter of your cash.',
+    Divorce: 'Lose all your cash.',
   }
   return (
     <>
@@ -151,8 +140,8 @@ function Circuit({
           const site = club ? ventureAt(i) : undefined
           const holder = site ? ownerOf(game, site.name) : -1
           const label = type === 'Port' ? ports[i / 5].title : site?.name ?? type
-          const col = i <= 5 ? i + 1 : i <= 10 ? 6 : i <= 15 ? 16 - i : 1
-          const row = i <= 5 ? 1 : i <= 10 ? i - 4 : i <= 15 ? 6 : 21 - i
+          const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
+          const row = i <= side ? 1 : i <= 2 * side ? i - side + 1 : i <= 3 * side ? side + 1 : 4 * side + 1 - i
           const angle = (2 * Math.PI * i) / route.length
           return (
             <button
@@ -261,16 +250,16 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
     <>
       <Worksheet key={seat} player={p} />
       <MoneyGuide player={p} />
-      {c && <p className="response">{issuers[c.security].symbol} {c.kind} · {c.size} units at {money(c.strike)}. Settles automatically at the next opening.</p>}
+      {c && <p className="response">{issuers[c.security].symbol} {c.kind} · {c.size} units at {money(c.strike)}. Settles automatically at the next share card.</p>}
       <h3>Investments ({p.assets.length})</h3>
-      {!p.assets.length && <p>{p.freeAt !== null ? 'Land on an unclaimed site to start a project.' : 'Look for Deal or Exchange spaces.'}</p>}
+      {!p.assets.length && <p>{p.freeAt !== null ? 'Land on an unclaimed site to start a project.' : 'Look for Deal spaces.'}</p>}
       <div className="holdings">
         {p.assets.map((a, i) => {
           const sale = move && canSell(game, i) ? saleQuote(game, i) : null
           return <div key={i} className="holding">
             <b>
               {a.name}
-              {a.club ? ` · Club${a.level ? ` × ${a.level}` : ''}` : ''}
+              {a.club && ' · Club'}
               {a.units !== undefined && ` · ${a.units} units`}
             </b>
             <small>
@@ -287,7 +276,7 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
                 {money(sale.proceeds)} after costs and debt
               </small>
             ) : !a.club && <small>{a.security !== undefined
-              ? `Last quote ${money(game.quotes[a.security].price)} each. Trade at the exchange.`
+              ? `Last quote ${money(game.quotes[a.security].price)} each. Sell when its share card comes up.`
               : a.special === 'deposit' ? 'Redeem on your turn.' : 'Wait for a matching buyer to sell.'}</small>}
             <HoldingReview
               game={game}
@@ -314,55 +303,51 @@ function Bank({ player: p, move, initial, borrowOnly }: { player: Player; move?:
       {!move && <p className="response">Review only. Make changes when it’s your decision.</p>}
       <Row title="You owe" value={p.credit} />
       <Row title="You can borrow" value={limit} />
-      {p.probation > 0 ? (
-        <p>Credit reopens after {p.probation} more paydays.</p>
-      ) : (
-        !!limit && (
-          <>
-            <label>
-              Borrow
-              <select value={loan} onChange={(e) => setAmount(+e.target.value)}>
-                {Array.from({ length: limit / loanStep }, (_, i) => (i + 1) * loanStep).map((n) => (
-                  <option key={n} value={n}>
-                    {money(n)}
-                  </option>
-                ))}
-              </select>
-            </label>
+      {!!limit && (
+        <>
+          <label>
+            Borrow
+            <select value={loan} onChange={(e) => setAmount(+e.target.value)}>
+              {Array.from({ length: limit / loanStep }, (_, i) => (i + 1) * loanStep).map((n) => (
+                <option key={n} value={n}>
+                  {money(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            Monthly interest: {money(creditCost(loan))} ({creditRate}%). Your monthly cashflow
+            would be {money(f.flow - creditCost(loan))}.
+          </p>
+          <Review
+            title="Review bank credit"
+            className="primary"
+            trigger={`Review loan · ${money(loan)}`}
+            disabled={!move}
+            decision={{
+              label: `Borrow ${money(loan)}`,
+              run: () => move?.({ type: 'borrow', amount: loan }),
+            }}
+          >
             <p>
-              Monthly interest: {money(creditCost(loan))} ({creditRate}%). Your monthly cashflow
-              would be {money(f.flow - creditCost(loan))}.
+              Borrowing gives you cash today, not new income. Every payday you pay interest on the
+              full balance until you repay it.
             </p>
-            <Review
-              title="Review bank credit"
-              className="primary"
-              trigger={`Review loan · ${money(loan)}`}
-              disabled={!move}
-              decision={{
-                label: `Borrow ${money(loan)}`,
-                run: () => move?.({ type: 'borrow', amount: loan }),
-              }}
-            >
-              <p>
-                Borrowing gives you cash today, not new income. Every payday you pay interest on the
-                full balance until you repay it.
-              </p>
-              <Change label="Cash" before={p.cash} after={p.cash + loan} />
-              <Change label="Bank debt" before={p.credit} after={p.credit + loan} />
-              <Change label="Total debt" before={f.liabilities} after={f.liabilities + loan} />
-              <Line label="Net worth stays the same">{money(f.worth)}</Line>
-              <Line label={`${money(loan)} × ${creditRate}% per month`}>
-                {money(creditCost(loan))}
-              </Line>
-              <Change label="Monthly cashflow" before={f.flow} after={f.flow - creditCost(loan)} />
-              {f.flow <= creditCost(loan) && <p role="alert" className="note">This leaves no spare income each payday. You could run out of cash.</p>}
-              <p className="note">
-                The game charges a monthly rate, not an annual one. Holding this extra debt for 12
-                paydays costs {money(12 * creditCost(loan))} in interest alone.
-              </p>
-            </Review>
-          </>
-        )
+            <Change label="Cash" before={p.cash} after={p.cash + loan} />
+            <Change label="Bank debt" before={p.credit} after={p.credit + loan} />
+            <Change label="Total debt" before={f.liabilities} after={f.liabilities + loan} />
+            <Line label="Net worth stays the same">{money(f.worth)}</Line>
+            <Line label={`${money(loan)} × ${creditRate}% per month`}>
+              {money(creditCost(loan))}
+            </Line>
+            <Change label="Monthly cashflow" before={f.flow} after={f.flow - creditCost(loan)} />
+            {f.flow <= creditCost(loan) && <p role="alert" className="note">This leaves no spare income each payday. You could run out of cash.</p>}
+            <p className="note">
+              The game charges a monthly rate, not an annual one. Holding this extra debt for 12
+              paydays costs {money(12 * creditCost(loan))} in interest alone.
+            </p>
+          </Review>
+        </>
       )}
       {borrowOnly ? <p>Finish the referral before repaying debts.</p> : <>
       <h3>Repay debts</h3>
@@ -422,7 +407,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
   const first = game.players[game.firstSeat]
   return (
     <section className="sheet passport" aria-label="Profession card">
-      <img src="/pier.webp" alt="" />
+      <img src="/payday.webp" alt="" />
       <div className="identity">
         <ChessPawn size={34} color={colors[view]} fill={colors[view]} />
         <div>
@@ -471,18 +456,18 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
 function ClubRegister({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat]
   return (
-    <div className="register">
+    <div className="register" tabIndex={0}>
       <h3>Harbor Club</h3>
-      <p>Flags mark owners. Pay them up to {money(ventureFee)} when you land on their site. Land on your own to expand. No new bank credit here.</p>
+      <p>Flags mark owners. Each site is sold once, so the first buyer keeps it. A rival who lands at the port of your dream adds its original price again. No bank credit here.</p>
       {ports.map((port, i) => (
         <section key={i}>
           <h3><Anchor size={19} /> {port.title}</h3>
           {dreams.map((d, j) => {
-            const sponsor = game.sponsors[j]
+            const marks = game.marks[j]
             return dreamPort(j) === i * 5 && (
               <div key={j} className="row">
                 <span>{p.dream === j && <Star size={14} fill="currentColor" />} {d.name}
-                  {sponsor !== null && <small>Sponsored by {game.players[sponsor].name}</small>}
+                  {marks.length > 0 && <small>Marked by {marks.map((m) => game.players[m].name).join(', ')}</small>}
                 </span>
                 <b>{money(dreamPrice(game, j))}</b>
               </div>
@@ -492,12 +477,11 @@ function ClubRegister({ game, seat }: { game: Game; seat: number }) {
             const a = ventureAt(i * 5 + j)
             if (!a) return null
             const owner = ownerOf(game, a.name)
-            const site = game.players[owner]?.assets.find((item) => item.club && item.name === a.name)
             return <div className="row" key={a.name}>
-              <span>{a.name}{site?.level && ` × ${site.level}`}
-                <small>{money(site?.income ?? a.income)}/mo {a.trial && owner < 0 ? 'if approved' : ''}</small>
+              <span>{a.name}
+                <small>{money(a.income)}/mo {a.trial && owner < 0 ? 'if approved' : ''}</small>
               </span>
-              {owner < 0 ? <b>{money(a.price)}</b> : <strong style={{ color: colors[owner] }}><Flag size={14} /> {game.players[owner].name}</strong>}
+              {owner < 0 ? <b>{money(a.price)}</b> : <strong><Flag size={14} color={colors[owner]} fill={colors[owner]} /> {game.players[owner].name}</strong>}
             </div>
           })}
         </section>
@@ -520,12 +504,42 @@ export function Board({ game, session, home }: Props) {
   const distance = (dreamPort(player.dream) - player.position + harbor.spaces.length) % harbor.spaces.length
   const rolling = !!game.roll && arrival !== game.turn
   const mine = game.active === seat && !active.bot
+  const multiplayer = game.players.length > 1
+  const decision = !!game.roll || !!game.referral || active.cash < 0
+  const turn = `${mine ? 'Your' : `${active.name}’s`} ${decision ? 'decision' : 'turn'}`
+  const turnDue = multiplayer && mine && tab !== 'Board'
   const change = player.lastChange
   const recentChange =
     change && change.turn >= game.turn - game.players.length && change.action !== 'roll'
   const previous = game.players[ready]
   const handoff = !session.room && !active.bot && game.players.filter((p) => !p.bot).length > 1 && game.active !== ready
   const panel = useRef<HTMLElement>(null)
+  const heard = useRef(game.last?.n ?? 0)
+  const room = session.room?.seat
+  useEffect(() => {
+    // Only a move made while this screen is open is heard, never a game being resumed.
+    const move = game.last
+    if (!move || move.n === heard.current) return
+    heard.current = move.n
+    const human = (i: number) => (room === undefined ? !game.players[i]?.bot : i === room)
+    const own = human(move.seat)
+    sound.move({
+      events: move.events,
+      steps: game.roll,
+      still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      lost: game.winner !== null && !human(game.winner),
+      then: !own && game.winner === null && human(game.active) ? 'yourTurn' : undefined,
+    }, own ? 1 : 0.5)
+  }, [game, room])
+  useEffect(() => {
+    if (session.intro) sound.cue('start')
+    else if (handoff) sound.cue('handoff')
+  }, [session.intro, handoff])
+  useEffect(() => {
+    if (!multiplayer || session.intro || game.winner !== null) return
+    document.title = `${turn} | Capital Bay`
+    return () => { document.title = 'Capital Bay' }
+  }, [multiplayer, session.intro, game.winner, turn])
   useEffect(() => {
     if (handoff || session.intro || game.winner !== null) {
       window.scrollTo(0, 0)
@@ -552,9 +566,9 @@ export function Board({ game, session, home }: Props) {
     setInspect(null)
     if (!game.roll || move.type === 'pass') window.scrollTo(0, 0)
   }
-  const open = (next: Tab, amount = loanStep) => {
+  const open = (next: Tab, amount = loanStep, view: number | null = null) => {
     setLoan(amount)
-    setInspect(null)
+    setInspect(view)
     setTab(next)
     window.scrollTo(0, 0)
   }
@@ -566,21 +580,19 @@ export function Board({ game, session, home }: Props) {
       <section className="sheet victory story-end">
         <img src={dream ? '/sunset.webp' : '/club.webp'} alt="" />
         <h2>
-          {retired ? 'Recovery ended' : <><Trophy size={30} /> {winner.name} wins!</>}
+          {retired ? 'Bankrupt' : <><Trophy size={30} /> {winner.name} wins!</>}
         </h2>
         <strong>
-          {retired ? 'Review your final statement to see which bills were harder to carry.' : dream?.ending ??
-            'The partners gather on the pier to toast a business that now pays its own way.'}
+          {retired ? 'Review the final statements to see which bills were harder to carry.' : dream?.ending ??
+            (winner.freeAt === null ? 'The last business standing keeps its doors open for another season.' :
+              'The partners gather on the pier to toast a business that now pays its own way.')}
         </strong>
         <p>{game.reason}</p>
         <p>
-          Round {Math.ceil(game.turn / game.players.length)} · Net worth{' '}
-          {money(finances(winner).worth)}
+          Round {Math.ceil(game.turn / game.players.length)}
+          {!multiplayer && ` · Net worth ${money(finances(winner).worth)}`}
         </p>
-        <details className="final-sheets">
-          <summary>Final statements</summary>
-          <Worksheet player={winner} />
-        </details>
+        <FinalStatements game={game} colors={colors} />
         <button className="primary" onClick={home}>
           Main menu
         </button>
@@ -592,7 +604,7 @@ export function Board({ game, session, home }: Props) {
     return (
       <section className="sheet victory">
         <ChessPawn size={62} color={colors[seat]} />
-        <h2>Pass to {player.name}</h2>
+        <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
           <details className="final-sheets">
             <summary>
@@ -604,7 +616,7 @@ export function Board({ game, session, home }: Props) {
         <p>
           {game.roll ? 'Shared decision' : `Turn ${game.turn}`} · {jobs[active.job].name}
         </p>
-        <button className="primary" onClick={() => setReady(game.active)}>
+        <button className="primary" onClick={() => { open('Board'); setReady(game.active) }}>
           I’m ready
         </button>
       </section>
@@ -636,7 +648,7 @@ export function Board({ game, session, home }: Props) {
             <h2>{player.name}</h2>
             <small>
               {free ? 'Harbor Club' : jobs[player.job].name}
-              {player.out ? ' · Retired' : selected === seat && mine ? (game.active === game.roller ? ' · Your turn' : ' · Your decision') : ''}
+              {player.out ? ' · Retired' : multiplayer ? (selected === seat ? ' · You' : '') : ` · ${turn}`}
             </small>
           </div>
           <div className="cash">
@@ -644,20 +656,28 @@ export function Board({ game, session, home }: Props) {
             <b className={player.cash < 0 ? 'sale-loss' : ''}>{money(player.cash)}</b>
           </div>
         </div>
+        {multiplayer && (
+          <Players game={game} colors={colors} turn={turn} seat={seat}
+            inspect={(i) => open('Finances', loanStep, i)}
+            returnToBoard={turnDue ? () => open('Board') : undefined} />
+        )}
         <nav>
           {(Object.keys(tabs) as Tab[]).map((name) => {
             const register = name === 'Bank' && game.players[seat].freeAt !== null
             const Icon = register ? Anchor : tabs[name]
             return (
-              <button key={name} aria-pressed={tab === name} onClick={() => open(name)}>
+              <button key={name} aria-pressed={tab === name} onClick={() => open(name)}
+                className={turnDue && name === 'Board' ? 'turn-due' : undefined}
+                aria-description={turnDue && name === 'Board' ? turn : undefined}>
                 <Icon />
                 {register ? 'Club' : name}
               </button>
             )
           })}
         </nav>
-        <div className="panel-body" key={`${tab}-${game.turn}-${game.roll}-${game.active}-${game.chosen}`}>
-          {tab !== 'Board' && mine && game.roll > 0 && (
+        <div className="panel-body" key={tab === 'Finances' || tab === 'History' ? tab :
+          `${tab}-${game.turn}-${game.roll}-${game.active}-${game.chosen}`}>
+          {tab !== 'Board' && !multiplayer && mine && game.roll > 0 && (
             <button className="quiet" onClick={() => open('Board')}>Return to your decision</button>
           )}
           {tab === 'Board' && (

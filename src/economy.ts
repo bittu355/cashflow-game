@@ -25,23 +25,23 @@ function job(
 }
 
 export const jobs = [
-  job('Architect', 5400, 950, 1800, 2100, 8000, 6000, 60000, 2000, 500, 270),
-  job('Chef', 3600, 480, 1440, 1600, 2000, 3000, 32000, 1800, 1100, 210),
-  job('Nurse', 4900, 820, 1520, 1700, 6000, 5000, 58000, 2300, 0, 260),
-  job('Mechanic', 4100, 620, 1600, 2400, 0, 4500, 39000, 800, 1900, 240),
-  job('Teacher', 3800, 540, 1530, 1850, 5000, 0, 41000, 1500, 400, 220),
-  job('Physician', 9200, 2400, 2460, 1800, 24000, 13000, 134000, 3600, 1600, 470),
-  job('Photographer', 3200, 390, 1520, 3100, 0, 2000, 0, 3000, 1800, 195),
-  job('Engineer', 6300, 1360, 1900, 2150, 10000, 6000, 82000, 1300, 850, 300),
-  job('Pilot', 7400, 1600, 2220, 2000, 15000, 7000, 98000, 2900, 1200, 395),
-  job('Designer', 4400, 700, 1570, 1900, 4000, 3000, 52000, 2500, 600, 235),
-  job('Attorney', 7800, 1800, 2250, 1750, 16000, 8000, 110000, 4100, 1000, 410),
-  job('Florist', 3000, 320, 1350, 1850, 0, 1500, 27000, 1400, 1200, 185),
-  job('Caretaker', 2450, 240, 1150, 1450, 0, 0, 23000, 1000, 600, 160),
-  job('Office assistant', 3350, 390, 1420, 1550, 1500, 0, 32000, 1200, 1750, 200),
-  job('Truck driver', 4250, 615, 1740, 2400, 0, 8500, 36000, 800, 1200, 275),
-  job('Patrol officer', 5100, 870, 1590, 2100, 2500, 6000, 67000, 1600, 750, 285),
-  job('Business manager', 5900, 1140, 1810, 2300, 5000, 6500, 76000, 2800, 2100, 325),
+  job('Architect', 5400, 950, 1800, 2100, 8000, 6000, 60000, 2000, 500, 205),
+  job('Chef', 3600, 480, 1440, 1600, 2000, 3000, 32000, 1800, 1100, 160),
+  job('Nurse', 4900, 820, 1520, 1700, 6000, 5000, 58000, 2300, 0, 195),
+  job('Mechanic', 4100, 620, 1600, 2400, 0, 4500, 39000, 800, 1900, 180),
+  job('Teacher', 3800, 540, 1530, 1850, 5000, 0, 41000, 1500, 400, 165),
+  job('Physician', 9200, 2400, 2460, 1800, 24000, 13000, 134000, 3600, 1600, 355),
+  job('Photographer', 3200, 390, 1520, 3100, 0, 2000, 0, 3000, 1800, 145),
+  job('Engineer', 6300, 1360, 1900, 2150, 10000, 6000, 82000, 1300, 850, 225),
+  job('Pilot', 7400, 1600, 2220, 2000, 15000, 7000, 98000, 2900, 1200, 295),
+  job('Designer', 4400, 700, 1570, 1900, 4000, 3000, 52000, 2500, 600, 175),
+  job('Attorney', 7800, 1800, 2250, 1750, 16000, 8000, 110000, 4100, 1000, 310),
+  job('Florist', 3000, 320, 1350, 1850, 0, 1500, 27000, 1400, 1200, 140),
+  job('Caretaker', 2450, 240, 1150, 1450, 0, 0, 23000, 1000, 600, 120),
+  job('Office assistant', 3350, 390, 1420, 1550, 1500, 0, 32000, 1200, 1750, 150),
+  job('Truck driver', 4250, 615, 1740, 2400, 0, 8500, 36000, 800, 1200, 205),
+  job('Patrol officer', 5100, 870, 1590, 2100, 2500, 6000, 67000, 1600, 750, 215),
+  job('Business manager', 5900, 1140, 1810, 2300, 5000, 6500, 76000, 2800, 2100, 245),
 ]
 
 export const debts = {
@@ -56,8 +56,8 @@ export const debts = {
 export type Debt = keyof typeof debts
 export const debtKeys = Object.keys(debts) as Debt[]
 export const loanRate = 2
-export const creditRate = 8
-export const loanStep = 500
+export const creditRate = 10
+export const loanStep = 1000
 export const rates = {
   credit: creditRate, card: 6, store: 4, consumer: 3, education: loanRate, vehicle: loanRate, home: 1,
 }
@@ -67,29 +67,27 @@ export const creditCost = (principal: number) => debtCost('credit', principal)
 export const roundLoan = (short: number) => Math.ceil(short / loanStep) * loanStep
 export const net = (a: Holding) => a.income - service(a.mortgage)
 export const total = (rows: Record<string, number>) => Object.values(rows).reduce((sum, n) => sum + n, 0)
-export const goal = 36000
-export const ventureFee = 6500
-export const rescueRate = 60
-export const sponsorPrice = 45000
-export const trustRoutes = 8
+export const goal = 50000
+export const rescueRate = 50
+export const buyout = 100
+export const clubGift = 250000
 
 export function availableCredit(p: Player) {
-  if (p.freeAt !== null || p.probation || p.out) return 0
+  if (p.freeAt !== null || p.out) return 0
   return Math.max(0, roundLoan(jobs[p.job].salary * 3) - p.credit)
 }
 
 export function accounts(p: Player): Accounts {
   const j = jobs[p.job]
-  const working = p.freeAt === null && !p.layoff && !p.out
+  const working = p.freeAt === null && !p.out
   const rows: Accounts = {
     income: { Salary: working ? j.salary : 0 },
     expenses: { Taxes: working ? j.tax : 0 },
     assets: { Cash: p.cash },
     liabilities: {},
   }
+  // The home and the car are not assets: they pay nothing. Only their loans are listed.
   if (p.freeAt === null) {
-    rows.assets.Home = j.home
-    rows.assets.Vehicle = j.vehicle
     rows.expenses['Living costs'] = j.living
     rows.expenses.Childcare = p.children * j.child
     for (const key of debtKeys) {
@@ -149,14 +147,14 @@ export function milestones(p: Player) {
   const covered = f.income > f.expenses
   return {
     covered,
-    ready: p.freeAt === null && covered && !p.layoff && !p.contract && !p.out && !p.probation && p.cash >= 0,
-    // The cooperative finances eight routes, each earning the net rate of the original portfolio.
-    distribution: trustRoutes * (f.passive - creditCost(p.credit)),
+    ready: p.freeAt === null && covered && !p.contract && !p.out && p.cash >= 0,
+    // The trust pays a hundred times what the original portfolio earned after loan interest.
+    distribution: buyout * (f.passive - creditCost(p.credit)),
   }
 }
 
 export function gift(p: Player) {
-  return p.freeAt !== null ? 28000 : Math.ceil(total(accounts(p).income) / 12)
+  return p.freeAt !== null ? clubGift : Math.ceil(total(accounts(p).income) / 10)
 }
 
 export function diceChoices(p: Player) {
@@ -171,22 +169,12 @@ export function disruptionCost(p: Player) {
 }
 
 export function recovery(p: Player): Player {
-  // Home and education debt survive the workout. A second failed plan retires the seat.
-  const restored = { ...p, cash: 0, credit: 0, pass: 0, layoff: 0, skip: 2, probation: 2,
-    disruption: undefined, workouts: p.workouts + 1 }
+  // Home and education debt survive. The unpaid balance is written off with half of the rest.
+  const restored = { ...p, cash: 0, pass: 0, skip: 3, disruption: undefined }
   for (const key of ['card', 'store', 'consumer', 'vehicle'] as const)
     restored[key] = Math.floor(p[key] / 2)
-  restored.out = restored.workouts > 1 && finances(restored).flow <= 0
-  // Two missed turns are paid work at the port, not another loan against next payday.
-  if (!restored.out) restored.cash = jobs[p.job].living * 2
+  // Keep the bank loan repayable in whole steps.
+  restored.credit = Math.floor(p.credit / 2 / loanStep) * loanStep
+  restored.out = finances(restored).flow <= 0
   return restored
-}
-
-export function shiftPay(p: Player) {
-  return Math.max(1500, Math.round(jobs[p.job].salary * 0.4))
-}
-
-export function canShift(p: Player, rolled: boolean) {
-  if (p.shiftWait || p.freeAt !== null || p.out) return false
-  return p.cash < 0 || (!rolled && p.cash < jobs[p.job].living && finances(p).flow < 600)
 }

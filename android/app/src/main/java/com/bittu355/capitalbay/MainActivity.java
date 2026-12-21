@@ -1,4 +1,4 @@
-package com.bittu355.cashflow;
+package com.bittu355.capitalbay;
 
 import com.getcapacitor.BridgeActivity;
 

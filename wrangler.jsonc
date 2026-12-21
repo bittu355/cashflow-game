@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "capital-bay",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./dist" },
+  "d1_databases": [
+    {
+      "binding": "ROOMS",
+      "database_name": "capital-bay-rooms",
+      "database_id": "1e7653ec-d411-4c69-91f3-225a2003965f"
+    }
+  ],
+  "ratelimits": [
+    { "name": "REQUESTS", "namespace_id": "35501", "simple": { "limit": 300, "period": 60 } },
+    { "name": "SEATS", "namespace_id": "35502", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

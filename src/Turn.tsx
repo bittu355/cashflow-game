@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import {
   activeBid,
+  buyout,
   creditCost,
   disruptionCost,
   dreamPrice,
@@ -18,8 +19,6 @@ import {
   money,
   net,
   saleQuote,
-  sponsorPrice,
-  trustRoutes,
 } from './game'
 import type { Game, Move, Player } from './game'
 import { salePreview } from './investments'
@@ -31,18 +30,13 @@ import './turn.css'
 
 type Choice = { game: Game; move: (action: Move) => void }
 
-export function Progress({ player: p }: { player: Player }) {
+export function IncomeTarget({ player: p }: { player: Player }) {
   const f = finances(p)
   const club = p.freeAt !== null
   const target = club ? goal : f.expenses
-  const covered = club ? f.flow - p.freeAt! : f.income
-  const { ready } = milestones(p)
+  const covered = club ? f.passive - p.freeAt! : f.income
   return (
-    <div className="progress-report">
-      <div className="row">
-        <span>{club ? 'Payout at each port' : 'Monthly cashflow'}</span>
-        <b className={f.flow < 0 ? 'sale-loss' : ''}>{money(f.flow)}</b>
-      </div>
+    <>
       <div className="row">
         <span>{club ? 'New income / goal' : 'Passive income / expenses'}</span>
         <b>
@@ -54,6 +48,21 @@ export function Progress({ player: p }: { player: Player }) {
         value={Math.max(0, Math.min(covered, target))}
         max={target}
       />
+    </>
+  )
+}
+
+export function Progress({ player: p }: { player: Player }) {
+  const f = finances(p)
+  const club = p.freeAt !== null
+  const { ready, covered } = milestones(p)
+  return (
+    <div className="progress-report">
+      <div className="row">
+        <span>{club ? 'Payout at each port' : 'Monthly cashflow'}</span>
+        <b className={f.flow < 0 ? 'sale-loss' : ''}>{money(f.flow)}</b>
+      </div>
+      <IncomeTarget player={p} />
       {club ? (
         <small>Or fund your dream at {portName(p.dream)}.</small>
       ) : ready ? (
@@ -62,11 +71,10 @@ export function Progress({ player: p }: { player: Player }) {
         </small>
       ) : (
         <small>
-          {p.out ? 'Retired from the game.' : p.layoff ? 'Salary and tax resume when you return to work.'
-            : p.probation ? `Recovery: ${p.probation} more paydays before credit and Club entry reopen.`
-            : covered > target && p.contract ? 'Wait for your contract to settle before entering the Club.'
+          {p.out ? 'Retired from the game.'
+            : covered && p.contract ? 'Wait for your contract to settle before entering the Club.'
             : p.cash < 0 ? 'Cover the shortfall to continue.'
-            : `Earn more than ${money(target)} a month without a salary.`}
+            : `Earn more than ${money(f.expenses)} a month without a salary.`}
         </small>
       )}
     </div>
@@ -96,13 +104,13 @@ export function Invitation({ game, move }: Choice) {
     <Review title="Your Club invitation" className="primary dream-ready"
       trigger={<><Anchor /> Join the Harbor Club</>}
       decision={{ label: 'Enter the Club', run: () => move({ type: 'enter' }) }}>
-      <p>The harbour trust wants to take your business to eight shipping routes. Your investments now earn more than your monthly bills.</p>
+      <p>The harbour trust wants to buy you out. Your investments now earn more than your monthly bills, so it pays {buyout} times what they earn.</p>
       <Line label="Passive income">{money(f.income)}</Line>
       <Line label="All monthly expenses">{money(f.expenses)}</Line>
       <div className="math">
         <Line label="Income after investment loans">{money(f.passive)}</Line>
         <Line label="Bank credit interest">{money(-creditCost(p.credit))}</Line>
-        <Line label={`Trust payout across ${trustRoutes} routes`}>{money(distribution)}</Line>
+        <Line label={`Trust payout · ${buyout} times that income`}>{money(distribution)}</Line>
       </div>
       <Change label="Cash after first payout" before={p.cash} after={p.cash + distribution} />
       <p>The trust manages the old accounts. Salary, personal bills, bank borrowing and city trading stop. The move is permanent.</p>
@@ -118,25 +126,18 @@ export function Port({ game, move }: Choice) {
     <>
       {dreams.map((dream, index) => {
         if (dreamPort(index) !== p.position) return null
-        const mine = index === p.dream
-        const sponsor = game.sponsors[index]
-        const cost = mine ? dreamPrice(game, index) : sponsorPrice
-        if (!mine && (p.pass || sponsor !== null)) {
-          return <small key={index}>{dream.name}{sponsor !== null ? ` · Sponsored by ${game.players[sponsor].name}` : ' · Other dream'}</small>
-        }
+        if (index !== p.dream) return null
+        const marks = game.marks[index]
+        const cost = dreamPrice(game, index)
         return (
-          <Review key={index} className={mine ? 'primary dream-ready' : 'quiet'} title={dream.name}
-            trigger={<><Trophy size={19} />{mine ? 'Fund dream' : `Sponsor: ${dream.name}`} · {money(cost)}</>}
-            decision={p.cash >= cost ? { label: mine ? 'Fund dream' : 'Sponsor site', run: () => move({ type: 'dream', index }) } : undefined}>
-            {mine ? (
-              <>
-                <p>You reached your dream port. Funding this project wins the game.</p>
-                <Line label="Dream price">{money(dream.price)}</Line>
-                {sponsor !== null && <Line label={`First site taken by ${game.players[sponsor].name}`}>+{money(sponsorPrice)}</Line>}
-              </>
-            ) : (
-              <p>Not your winning dream. Reserving the first site buys you a permanent choice of one, two or three dice. The next site costs {money(cost)} more for anyone chasing this dream.</p>
-            )}
+          <Review key={index} className="primary dream-ready" title={dream.name}
+            trigger={<><Trophy size={19} />Fund dream · {money(cost)}</>}
+            decision={p.cash >= cost ? { label: 'Fund dream', run: () => move({ type: 'dream', index }) } : undefined}>
+            <p>You reached your dream port. Funding this project wins the game.</p>
+            <Line label="Dream price">{money(dream.price)}</Line>
+            {marks.map((seat) => (
+              <Line key={seat} label={`${game.players[seat].name} landed here first`}>+{money(dream.price)}</Line>
+            ))}
             {p.cash < cost ? <p className="note">You need {money(cost - p.cash)} more. Come back on another circuit.</p>
               : <Change label="Cash" before={p.cash} after={p.cash - cost} />}
           </Review>

@@ -27,7 +27,7 @@ import {
 import type { Game, Holding, Player } from './game'
 import { issuers } from './exchange'
 import { incomeScenario, purchasePreview, salePreview, stories } from './investments'
-import { currentSpace, ownerOf } from './landing'
+import { currentSpace, topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
 import { EntryPreview, Worksheet } from './Worksheet'
 import './review.css'
@@ -36,7 +36,7 @@ type Decision = { label: string; run: () => void }
 type ReviewProps = {
   title: string
   trigger: ReactNode
-  children: ReactNode
+  children: ReactNode | ((close: () => void) => ReactNode)
   className?: string
   decision?: Decision
   disabled?: boolean
@@ -87,7 +87,9 @@ export function Review({
               <X />
             </button>
           </div>
-          <div className="review-body">{children}</div>
+          <div className="review-body">
+            {typeof children === 'function' ? children(() => setOpen(false)) : children}
+          </div>
           <div className="review-foot">
             <button className="quiet" onClick={() => ref.current?.close()}>
               {decision ? 'Back' : 'Done'}
@@ -225,7 +227,7 @@ function Investment({ asset: a }: { asset: Holding }) {
           ? `A 75% chance of earning ${money(Math.round(a.price / 4))} per month. Otherwise the investment is lost.`
           : 'Then rent starts at $315 per month. Interest starts immediately.'}
       </p>}
-      {a.special === 'partner' && <p className="note">The partners can buy you out for 65% or 180% of your investment. Income then stops.</p>}
+      {a.special === 'partner' && <p className="note">The partners can buy you out for 65%, 180% or 200% of your investment. Income then stops.</p>}
       {income > 0 && a.price > 0 ? (
         <details>
           <summary>Return on investment</summary>
@@ -236,7 +238,8 @@ function Investment({ asset: a }: { asset: Holding }) {
           </p>
           <p>That excludes separate bank credit, a future sale and any referral fee. Returns are accelerated for play.</p>
         </details>
-      ) : !a.remaining && !income && <p className="note">No regular payout. Your only potential gain is selling for more than you paid, after costs.</p>}
+      ) : !a.remaining && <p className="note">{income < 0 ? `This costs you ${money(-income)} each month after interest.` : 'No regular payout.'} Your only potential gain is selling for more than you paid, after costs.</p>}
+      {a.kind !== 'Shares' && !a.club && <p className="note">It sells only when a Market card brings a buyer. One who wants this kind of investment pays up to {topPremium(a)}% above its market value.</p>}
       {a.income > 0 && a.special !== 'deposit' && <StressTest asset={a} />}
     </>
   )
@@ -257,13 +260,12 @@ export function Offer({
   const a = game.offers[index]
   const Icon = symbols[a.kind]
   const fee = game.referral?.fee ?? 0
-  const expanding = p.freeAt !== null && ownerOf(game, a.name) === game.active
   const { shortfall, canFinance, loan, cash, after, increase, entries, progress } =
     purchasePreview(p, a, fee)
   const atCurrentPrice = { ...a, boughtAt: game.market }
   const low = Math.min(...marketLevels)
   const high = Math.max(...marketLevels)
-  const label = expanding ? 'Expand' : a.trial ? 'Risk' : 'Buy'
+  const label = a.trial ? 'Risk' : 'Buy'
   const decision = !shortfall
     ? { label: `${label} · ${money(a.price + fee)}${a.mortgage && !fee ? ' down' : ''}`, run: buy }
     : canFinance
@@ -280,7 +282,7 @@ export function Offer({
             <Icon />
           </span>
           <span>
-            <b>{expanding && 'Expand '}{a.name}</b>
+            <b>{a.name}</b>
             <small>
               {kind(a)} · {a.trial ? 'Trial: ' : ''}{net(a) > 0 ? '+' : ''}{money(net(a))}/mo net
             </small>
@@ -295,7 +297,6 @@ export function Offer({
       }
     >
       {a.trial && <p className="note">A permit is not guaranteed. Roll 3–6 to earn the income shown. On 1–2 you lose {money(a.price)} and own nothing. The preview shows success.</p>}
-      {expanding && <p className="note">You already own this site. Expand it for an extra {money(a.income)} per month. The access fee stays the same.</p>}
       {game.referral && <Line label={`Fee to ${game.players[game.roller].name}`}>{money(fee)}</Line>}
       {shortfall > 0 && (
         <p className="note">
@@ -418,7 +419,7 @@ export function HoldingReview({
               ? `This buyer offers ${trade.premium}% above today’s market price. The offer ends with this turn.`
               : a.special === 'deposit'
                 ? 'The bank returns the full deposit. Interest stops.'
-                : `You recover ${rescueRate}% of the original cash invested. The lender takes over any attached loan.`}
+                : `The bank pays ${rescueRate}% of the cash you put in and takes over any attached loan.`}
           </p>
           <div className="math">
             <Line label="Full sale price">{money(trade.offer)}</Line>
@@ -496,7 +497,7 @@ export function MoneyGuide({ player }: { player: Player }) {
           <h3>What counts towards the goal?</h3>
           <Line label="Trust payout on entry">{money(player.freeAt)}</Line>
           <Line label="Added monthly income">{money(f.flow - player.freeAt)}</Line>
-          <p>Each port pays the trust payout plus all Club project income. Add {money(goal)} per month from projects or land at your dream port and fund it to win. Access fees are cash only.</p>
+          <p>Each port pays the trust payout plus all Club project income. Add {money(goal)} per month from projects or land at your dream port and fund it to win.</p>
         </>
       )}
     </Review>
@@ -529,7 +530,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         <h3>{game.story?.title ?? space}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
         <p>{game.story?.text ?? game.news}</p>
-        {space === 'Family' && !r.childAdded && <strong>No extra costs this time.</strong>}
+        {space === 'Baby' && !r.childAdded && <strong>No extra costs this time.</strong>}
         {r.updates.map((text, i) => <strong key={i}>{text}</strong>)}
       </div>
       <Review
@@ -597,7 +598,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
             The risk has now passed.
           </p>
         )}
-        {space === 'Family' && (
+        {space === 'Baby' && (
           <p>
             {r.childAdded
               ? `Each child adds ${money(jobs[player.job].child)} to monthly expenses, up to three children.`
@@ -610,15 +611,21 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
             buyer leaves when this turn ends.
           </p>
         )}
-        {space === 'Risk' && !r.event && (
+        {game.risk && (
           <p>
             Without protection, this type of investment may pay half as much next payday. Income
             then returns to normal. The amount at risk depends on what you own on payday.
           </p>
         )}
-        {space === 'Community' && (
+        {space === 'Charity' && (
           <p>
             A donation pays for a choice of dice. It does not increase passive income.
+          </p>
+        )}
+        {space === 'Downsized' && (
+          <p>
+            The bill is your total monthly expenses, paid once. Your salary and regular bills
+            stay the same while you miss two turns.
           </p>
         )}
         {!!game.offers.length && (

@@ -1,13 +1,15 @@
 import { z } from 'zod'
 import {
-  accounts, availableCredit, canShift, changes, debts, diceChoices, disruptionCost, finances, gift, goal,
-  jobs, loanStep, milestones, money, net, recovery, rescueRate, shiftPay, sponsorPrice, total,
+  accounts, availableCredit, changes, debts, diceChoices, disruptionCost, finances, gift, goal,
+  jobs, loanStep, milestones, money, net, recovery, rescueRate, total,
 } from './economy.ts'
 import type { Debt } from './economy.ts'
 import {
   contractKinds, initialMarket, issuers, marketContract, settleProjects, stockLot, trade,
 } from './exchange.ts'
 import type { Contract, Listing } from './exchange.ts'
+import { note } from './events.ts'
+import type { LastMove } from './events.ts'
 import { currentSpace, drawLanding, dreamPort, ownerOf, paySteps, reveal, track } from './landing.ts'
 import type { Bid } from './landing.ts'
 import { counterPoints, marketLevels, quote } from './listings.ts'
@@ -16,54 +18,55 @@ import { buyers, owners } from './tales.ts'
 import type { Story } from './tales.ts'
 
 export type { Holding } from './listings.ts'
+export type { GameEvent } from './events.ts'
 export * from './economy.ts'
 export { botMove } from './bot.ts'
 export const dreams = [
   {
     name: 'Sail around the world',
-    price: 240000,
+    price: 2400000,
     ending:
       'At sunrise the ropes come off. The lighthouse shrinks to a dot and the first open stretch of ocean begins.',
   },
   {
     name: 'Restore the lighthouse',
-    price: 280000,
+    price: 2800000,
     ending:
       'The beacon turns for the first time in years. Every ferry in the channel sounds its horn.',
   },
   {
     name: 'Open a music school',
-    price: 200000,
+    price: 2000000,
     ending:
       'A shy violinist plays the first note. By the end of opening day the whole street knows the tune.',
   },
   {
     name: 'Create a marine sanctuary',
-    price: 320000,
+    price: 3200000,
     ending:
       'The last boundary buoy drops into place. Below it, a school of silver fish slips through the reef.',
   },
   {
     name: 'Build a hillside retreat',
-    price: 260000,
+    price: 2600000,
     ending:
       'The first guests arrive on foot, just in time to watch the lights come on across the bay.',
   },
   {
     name: 'Fund a scholarship',
-    price: 180000,
+    price: 1800000,
     ending:
       'A student from the ferry district opens the letter. Tuition is covered, and the first term starts on Monday.',
   },
   {
     name: 'Launch a film festival',
-    price: 220000,
+    price: 2200000,
     ending:
       'A white sail becomes a cinema screen. The crowd on the pier falls silent as the first film starts.',
   },
   {
     name: 'Rewild the riverbank',
-    price: 300000,
+    price: 3000000,
     ending:
       'Volunteers plant the last reeds. A heron lands in the shallows before anyone has packed up.',
   },
@@ -106,10 +109,6 @@ export type Player = Profile & Record<Debt, number> & {
   freeAt: number | null
   trust?: Accounts
   skip: number
-  layoff: number
-  probation: number
-  shiftWait: number
-  workouts: number
   out: boolean
   contract?: Contract
   disruption?: Holding['kind']
@@ -126,6 +125,8 @@ export type Game = {
   firstSeat: number
   lab: boolean
   exchange: boolean
+  featured?: number
+  risk?: boolean
   settlements?: Record<number, string>
   quotes: Listing[]
   decks: Record<string, number[]>
@@ -134,7 +135,8 @@ export type Game = {
   finance?: { debt: 'consumer' | 'store' | 'card'; cost: number }
   referral?: { to: number; fee: number; counter: boolean }
   swap?: Holding
-  sponsors: (number | null)[]
+  // Seats that have landed on a rival's dream. Each marker adds the original price again.
+  marks: number[][]
   turn: number
   dice: number[]
   roll: number
@@ -157,13 +159,15 @@ export type Game = {
   winner: number | null
   reason: string
   log: string[]
+  // Missing in games saved before moves reported what they did.
+  last?: LastMove
 }
 const amount = z.int().positive().max(100000).multipleOf(loanStep)
 const security = z.int().min(0).lt(issuers.length)
 const fee = z.int().min(0).max(5000)
 export const moveSchema = z.discriminatedUnion('type', [
   z.object({
-    type: z.enum(['pass', 'give', 'enter', 'finance', 'restructure', 'protect', 'counter', 'accept', 'train', 'shift']),
+    type: z.enum(['pass', 'give', 'enter', 'finance', 'restructure', 'protect', 'counter', 'accept']),
   }),
   z.object({ type: z.literal('roll'), dice: z.int().min(1).max(3).optional() }),
   z.object({ type: z.literal('dream'), index: z.int().min(0).lt(dreams.length) }),
@@ -211,7 +215,7 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
       children: 0,
       pass: 0,
       freeAt: null,
-      layoff: 0, skip: 0, probation: 0, shiftWait: 0, workouts: 0, out: false,
+      skip: 0, out: false,
       history: [],
     }
     if (lab) {
@@ -229,7 +233,7 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
   return {
     players,
     active, roller: active, firstSeat: active, opening, lab, quotes, exchange: false, queue: [],
-    sponsors: dreams.map(() => null),
+    marks: dreams.map(() => []),
     decks: {},
     turn: 1,
     roll: 0,
@@ -280,7 +284,7 @@ export function saleBuyer(g: Game, index: number) {
 }
 
 export function dreamPrice(g: Game, index: number) {
-  return dreams[index].price + (g.sponsors[index] === null ? 0 : sponsorPrice)
+  return dreams[index].price * (1 + g.marks[index].length)
 }
 function requireMove(ok: unknown, message = 'That move is not available.'): asserts ok {
   if (!ok) throw Error(message)
@@ -330,10 +334,13 @@ function advance(g: Game, rng: Random) {
   delete g.referral
   delete g.swap
   delete g.settlements
+  delete g.featured
+  delete g.risk
   const remaining = g.players.filter((p) => !p.out)
   if (remaining.every((p) => p.bot) || (remaining.length === 1 && g.players.length > 1)) {
     g.winner = remaining.length === 1 ? g.players.indexOf(remaining[0]) : -1
-    g.reason = g.winner >= 0 ? 'Last solvent player in the bay.' : 'Your recovery plan ran out of cash.'
+    g.reason = g.winner >= 0 ? 'Last solvent player in the bay.' : 'Bankruptcy still left no spare income each month.'
+    if (g.winner >= 0) note(g, 'won')
     return
   }
   // A whole round may be skipped, including the only seat in a solo game.
@@ -342,20 +349,16 @@ function advance(g: Game, rng: Random) {
     g.roller = g.active = (g.roller + 1) % g.players.length
     if ((g.turn - 1) % (4 * g.players.length) === 0) {
       g.market = marketLevels[rng(marketLevels.length)]
+      note(g, 'news')
       g.log.unshift(`Market update: ${g.market < 100 ? 'slow season' : g.market > 100 ? 'peak season' : 'steady trade'}. Price index ${g.market}.`)
     }
     const next = g.players[g.active]
     if (next.out) continue
     if (next.skip) {
       next.skip--
+      note(g, 'skipped')
       g.log.unshift(`${g.turn}. ${next.name} misses a turn. ${next.skip} left to miss.`)
       continue
-    }
-    if (next.layoff) {
-      const before = { ...next }
-      next.layoff = 0
-      logChange(g, before, g.active, 'roll', 'Back at work')
-      g.log.unshift(`${g.turn}. ${next.name} is back at work. Salary and tax resume.`)
     }
     return
   }
@@ -366,6 +369,7 @@ function roll(g: Game, p: Player, count: number, rng: Random) {
   g.dice = Array.from({ length: count }, () => 1 + rng(6))
   g.roll = g.dice.reduce((a, b) => a + b)
   if (p.freeAt === null && p.pass) p.pass--
+  note(g, 'rolled')
   const paydays = paySteps(p).filter((step) => step <= g.roll).length
   p.position = (p.position + g.roll) % track(p).spaces.length
   const receipt: NonNullable<Game['receipt']> = {
@@ -373,14 +377,17 @@ function roll(g: Game, p: Player, count: number, rng: Random) {
     updates: [],
   }
   for (let i = 0; i < paydays; i++) {
-    if (p.disruption) receipt.loss = rng(2) === 0 ? disruptionCost(p).loss : 0
+    if (p.disruption) {
+      receipt.loss = rng(2) === 0 ? disruptionCost(p).loss : 0
+      note(g, receipt.loss ? 'riskHit' : 'riskMissed')
+    }
     delete p.disruption
-    if (p.probation) p.probation--
-    if (p.shiftWait) p.shiftWait--
     const payment = finances(p).flow
     receipt.extra = (receipt.extra ?? 0) + payment - receipt.flow
-    p.cash += payment - (i === 0 ? receipt.loss ?? 0 : 0)
-    receipt.updates.push(...settleProjects(p, rng))
+    const paid = payment - (i === 0 ? receipt.loss ?? 0 : 0)
+    p.cash += paid
+    note(g, paid < 0 ? 'bill' : 'payday')
+    receipt.updates.push(...settleProjects(g, p, rng))
   }
   const landing = drawLanding(g, rng)
   g.story = landing.story
@@ -388,11 +395,22 @@ function roll(g: Game, p: Player, count: number, rng: Random) {
     receipt.event = landing.event
     p.cash += landing.event.delta
   }
-  if (currentSpace(p) === 'Family' && p.children < 3) {
+  if (currentSpace(p) === 'Baby' && p.children < 3) {
     p.children++
     receipt.childAdded = true
     receipt.updates.push(`Childcare rises ${money(jobs[p.job].child)} per month.`)
   }
+  if (currentSpace(p) === 'Port') {
+    for (const [index, dream] of dreams.entries()) {
+      const rivals = g.players.filter((other) => other !== p && !other.out && other.dream === index)
+      if (dreamPort(index) !== p.position || index === p.dream || !rivals.length || g.marks[index].includes(g.active))
+        continue
+      g.marks[index].push(g.active)
+      note(g, 'marker')
+      receipt.updates.push(`Your marker adds ${money(dream.price)} to the price ${rivals.map((r) => r.name).join(' and ')} must pay to ${dream.name.toLowerCase()}.`)
+    }
+  }
+  if (p.cash < 0) note(g, 'shortfall')
   receipt.closing = p.cash
   g.receipt = receipt
   g.news = `Rolled ${g.dice.join(' + ')}. ${currentSpace(p)}: ${g.story.title}.`
@@ -410,6 +428,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
   const p = g.players[g.active]
   const space = currentSpace(g.players[g.roller])
   const seat = g.active
+  g.last = { n: (state.last?.n ?? 0) + 1, seat, events: [] }
   const log = (text: string) => {
     g.log.unshift(`${g.turn}. ${p.name}: ${text}`)
     g.log.length = Math.min(g.log.length, 100)
@@ -421,6 +440,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
   const win = (reason: string) => {
     g.winner = g.active
     g.reason = reason
+    note(g, 'won')
     log(reason)
   }
   let end = false
@@ -437,6 +457,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     }
     case 'draw': {
       requireMove(g.roll && space === 'Deal' && !g.chosen && p.cash >= 0)
+      note(g, 'drew')
       g.story = reveal(g, move.size, rng).story
       log(`Chose a ${move.size} deal. ${g.story.title}. ${g.story.text}`)
       break
@@ -446,6 +467,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(transferable(g) && recipient && !recipient.out && recipient.freeAt === null &&
         recipient !== p && p.cash >= 0 && recipient.cash >= 0 && move.fee >= 0 && move.fee <= 5000)
       g.referral = { to: move.to, fee: move.fee, counter: false }
+      note(g, 'offered')
       log(`Offered ${g.offers[0].name} to ${recipient.name} for a ${money(move.fee)} fee.`)
       g.active = move.to
       break
@@ -456,6 +478,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(p.cash >= g.offers[0].price + move.fee, 'You must be able to complete this purchase.')
       r.fee = move.fee
       r.counter = true
+      note(g, 'countered')
       log(`Offered a lower fee of ${money(r.fee)} for ${g.offers[0].name}.`)
       g.active = g.roller
       break
@@ -471,23 +494,17 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(buyer.cash >= cost, 'Not enough cash.')
       buyer.cash -= cost
       if (r) g.players[g.roller].cash += r.fee
-      const existing = buyer.assets.find((item) => item.club && item.name === a.name)
-      if (buyer.freeAt !== null) {
-        const owner = ownerOf(g, a.name)
-        requireMove(owner < 0 || buyer === g.players[owner])
-      }
+      if (buyer.freeAt !== null) requireMove(ownerOf(g, a.name) < 0)
       const trial = a.trial ? rng(6) + 1 : 0
       if (trial && trial <= 2) {
         title = `${a.name}: trial failed`
+        note(g, 'failed')
         closing = `Test roll ${trial}. The permit failed. You lose ${money(cost)}; the site stays open.`
         log(closing)
       } else {
-        if (existing) {
-          existing.level = (existing.level ?? 1) + 1
-          existing.price += a.price
-          existing.income += a.income
-        } else buyer.assets.push({ ...a, boughtAt: g.market, club: buyer.freeAt !== null })
-        title = `${existing ? 'Expanded' : 'Bought'} ${a.name}`
+        buyer.assets.push({ ...a, boughtAt: g.market, club: buyer.freeAt !== null })
+        note(g, 'bought')
+        title = `Bought ${a.name}`
         if (r) {
           closing = `${buyer.name} paid ${g.players[g.roller].name} a ${money(r.fee)} referral fee.`
           logChange(g, state.players[g.roller], g.roller, 'refer', 'Referral completed', closing)
@@ -504,7 +521,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     case 'swap':
     case 'sell': {
       const a = p.assets[move.index]
-      requireMove(canSell(g, move.index), 'Wait for a matching offer or an exchange opening.')
+      requireMove(canSell(g, move.index), 'Wait for a Market buyer or a share card.')
       const { proceeds, profit, premium } = saleQuote(g, move.index)
       requireMove(
         proceeds >= 0 || p.cash + proceeds >= 0,
@@ -514,9 +531,11 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       closing = buyer?.closing
       p.assets.splice(move.index, 1)
       p.cash += proceeds
+      note(g, 'sold')
       if (move.type === 'swap') {
         requireMove(g.lab && g.swap && activeBid(g)?.target === a.name)
         charge(g.swap.price)
+        note(g, 'bought')
         p.assets.push({ ...g.swap, boughtAt: g.market })
         closing = `Rolled ${money(g.swap.price)} into ${g.swap.name}.`
         end = true
@@ -542,17 +561,21 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       if (rng(2) === 0) {
         bid.premium += counterPoints
         bid.status = 'raised'
+        note(g, 'raised')
         log(`${bid.buyer} agreed to ${money(saleQuote(g, bid.index).offer)}. No sale yet.`)
       } else {
         bid.status = 'withdrawn'
+        note(g, 'withdrawn')
         log(`${bid.buyer} walked away. Wait for the next buyer.`)
       }
       break
     }
     case 'trade': {
-      requireMove(g.exchange && p.cash >= 0 && g.quotes[move.security] && Number.isInteger(move.quantity))
+      requireMove(g.exchange && p.cash >= 0 && move.security === g.featured && Number.isInteger(move.quantity))
+      requireMove(move.quantity < 0 || seat === g.roller, 'Only the player who drew this card can buy.')
       const ticket = trade(p, move.security, g.quotes[move.security], move.quantity)
       Object.assign(p, ticket.after)
+      note(g, move.quantity > 0 ? 'tradeBuy' : 'tradeSell')
       title = `${move.quantity > 0 ? 'Bought' : 'Sold'} ${Math.abs(move.quantity)} ${issuers[move.security].symbol}`
       if (move.quantity < 0) closing = `Gain or loss: ${money(ticket.profit)}.`
       log(`${title} at ${money(g.quotes[move.security].price)} each. ${closing ?? ''}`)
@@ -560,19 +583,21 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       break
     }
     case 'contract': {
-      requireMove(g.lab && g.exchange && !p.contract && g.quotes[move.security])
+      requireMove(g.lab && g.exchange && !p.contract && seat === g.roller && move.security === g.featured)
       const c = marketContract(move.security, g.quotes[move.security], move.kind)
       charge(c.cost)
       p.contract = c
+      note(g, 'contract')
       title = `${issuers[c.security].symbol} ${c.kind}`
-      log(`Opened ${title} for ${money(c.cost)}. Settles at the next opening.`)
+      log(`Opened ${title} for ${money(c.cost)}. Settles at the next share card.`)
       end = true
       break
     }
     case 'protect': {
       const { protection } = disruptionCost(p)
-      requireMove(g.roll && space === 'Risk' && protection > 0)
+      requireMove(g.roll && g.risk && protection > 0)
       charge(protection)
+      note(g, 'protected')
       title = 'Protected the next payday'
       delete p.disruption
       log(`Paid ${money(protection)} to keep the next payout in full.`)
@@ -582,11 +607,12 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     case 'borrow':
       requireMove(
         Number.isInteger(move.amount) && move.amount > 0 && move.amount % loanStep === 0,
-        'Choose a multiple of $500.',
+        `Choose a multiple of ${money(loanStep)}.`,
       )
       requireMove(move.amount <= availableCredit(p), 'Credit unavailable.')
       p.credit += move.amount
       p.cash += move.amount
+      note(g, 'borrowed')
       title = 'Borrowed from the bank'
       log(`Borrowed ${money(move.amount)} from the bank.`)
       break
@@ -596,6 +622,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(p.freeAt === null && balance > 0 && payment > 0 && payment <= balance)
       requireMove(payment === balance || (move.debt === 'credit' && payment % loanStep === 0))
       charge(payment)
+      note(g, 'repaid')
       title = `Repaid ${debts[move.debt].toLowerCase()}`
       log(`Repaid ${debts[move.debt]}: ${money(payment)}.`)
       p[move.debt] -= payment
@@ -603,35 +630,21 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     }
     case 'finance': {
       const bill = g.finance
-      requireMove(g.roll && bill && !p.probation)
+      requireMove(g.roll && bill)
       p.cash += bill.cost
       p[bill.debt] += bill.cost
+      note(g, 'financed')
       title = `Moved bill to ${debts[bill.debt].toLowerCase()}`
       log(`${title}: ${money(bill.cost)}.`)
       delete g.finance
       break
     }
-    case 'shift':
-      requireMove(canShift(p, !!g.roll) && seat === g.roller)
-      p.cash += shiftPay(p)
-      p.shiftWait = 2
-      p.skip++
-      title = 'Picked up a port shift'
-      log(`Earned ${money(shiftPay(p))} from emergency work. Miss one extra turn.`)
-      break
-    case 'train':
-      requireMove(g.roll && space === 'Layoff' && p.skip >= 2)
-      charge(850)
-      p.skip--
-      title = 'Paid for retraining'
-      log('Paid $850 for training. Miss one fewer turn.')
-      end = true
-      break
     case 'give':
-      requireMove(g.roll && space === 'Community' && !p.pass)
+      requireMove(g.roll && space === 'Charity' && !p.pass)
       charge(gift(p))
+      note(g, 'donated')
       title = 'Sponsored the fast ferry'
-      p.pass = p.freeAt === null ? 2 : 1
+      p.pass = p.freeAt === null ? 3 : 1
       log(`${title} for ${money(gift(p))}. You can choose your dice.`)
       end = true
       break
@@ -645,42 +658,38 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       delete p.disruption
       p.position = 0
       p.cash += distribution
+      note(g, 'entered')
       title = 'Joined the Harbor Club'
       log(`${title}. First distribution: ${money(distribution)}. Salary and household bills stop.`)
       break
     }
     case 'dream': {
-      requireMove(g.roll && p.freeAt !== null && space === 'Port' && dreamPort(move.index) === p.position)
+      requireMove(g.roll && p.freeAt !== null && space === 'Port' && move.index === p.dream &&
+        dreamPort(move.index) === p.position)
       const dream = dreams[move.index]
-      if (move.index === p.dream) {
-        const price = dreamPrice(g, move.index)
-        charge(price)
-        title = `Funded: ${dream.name}`
-        win(`${dream.name} funded for ${money(price)}.`)
-      } else {
-        requireMove(g.sponsors[move.index] === null && !p.pass)
-        charge(sponsorPrice)
-        g.sponsors[move.index] = seat
-        p.pass = 1
-        title = `Sponsored: ${dream.name}`
-        log(`${title}. Permanent ferry pass earned. The remaining site now costs ${money(sponsorPrice)} more.`)
-        end = true
-      }
+      const price = dreamPrice(g, move.index)
+      charge(price)
+      note(g, 'funded')
+      title = `Funded: ${dream.name}`
+      win(`${dream.name} funded for ${money(price)}.`)
       break
     }
     case 'restructure':
       requireMove(p.cash < 0 && !p.assets.length && p.freeAt === null)
       Object.assign(p, recovery(p))
-      title = p.out ? 'Recovery failed' : 'Restructured debt'
-      log(p.out ? 'Retired after a second failed recovery.' : 'Restructured after liquidation. Miss two turns. No credit for two paydays.')
+      note(g, p.out ? 'retired' : 'bankrupt')
+      title = p.out ? 'Bankrupt and out of the game' : 'Declared bankruptcy'
+      log(p.out ? 'Retired. Bankruptcy still left no spare income each month.' : 'Declared bankruptcy after selling every investment. Miss three turns.')
       end = true
       break
     case 'timeout':
+      note(g, 'timeout')
       log('Turn skipped after inactivity.')
       end = true
       break
     case 'pass':
       requireMove(g.roll && p.cash >= 0)
+      note(g, 'passed')
       log('Ended turn.')
       end = true
   }

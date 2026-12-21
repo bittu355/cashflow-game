@@ -1,0 +1,156 @@
+.player-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  grid-column: 1 / -1;
+  background: var(--ink);
+  color: var(--paper);
+  flex-shrink: 0;
+}
+.show-players,
+.turn-link {
+  font-size: 14px;
+  gap: 5px;
+  padding: 5px 13px;
+  min-height: 44px;
+}
+.show-players {
+  flex-shrink: 0;
+}
+.player-strip > [role='status'] {
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 750;
+  text-align: right;
+  padding-right: 13px;
+}
+.player-strip > [role='status']:has(button) {
+  padding-right: 0;
+  background: var(--gold);
+  color: var(--deep);
+}
+.show-players:focus-visible,
+.turn-link:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
+}
+.player-list {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.player-row {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--edge);
+  background: #fffef7;
+  border-radius: 14px;
+  text-align: left;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.player-row.featured {
+  border-color: var(--green);
+  background: #e5f0df;
+}
+.player-name,
+.player-totals {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.player-name b {
+  font: 750 20px/1.1 var(--display);
+}
+.player-name div {
+  margin-right: auto;
+}
+.player-name strong {
+  font-size: 13px;
+  color: var(--green);
+  text-align: right;
+  max-width: 32%;
+}
+.player-totals,
+.player-row .row,
+.player-row small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+.player-totals,
+.player-row .row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.player-totals {
+  margin-top: 10px;
+}
+.player-totals b,
+.player-row .row b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.player-row progress {
+  display: block;
+  height: 7px;
+}
+.player-row > small {
+  margin-top: 8px;
+}
+.results {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.results h3 {
+  margin: 0 0 5px;
+}
+.results > p {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.story-end .ledger-trend {
+  margin-top: 16px;
+}
+nav button.turn-due {
+  position: relative;
+}
+nav button.turn-due::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  right: 8%;
+  top: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--deep);
+}
+@media (min-width: 901px) {
+  .table[data-tab='Finances'] nav {
+    grid-area: 1 / 2;
+  }
+  .table[data-tab='Finances'] .panel:has(.player-strip) {
+    overflow: clip;
+  }
+  .table[data-tab='Finances'] .player-strip {
+    position: sticky;
+    top: var(--top);
+    z-index: 1;
+  }
+}
+@media (max-width: 365px) {
+  .show-players,
+  .turn-link {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .player-row {
+    padding: 10px;
+  }
+}
