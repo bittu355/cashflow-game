@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Building2, Calculator, ChevronRight, Store } from 'lucide-react'
 import {
   availableCredit, creditRate, debtCost, debtKeys, debts, disruptionCost,
-  loanRate, loanStep, money, net, roundLoan, service,
+  loanRate, loanStep, money, net, repayableCredit, roundLoan, service,
 } from './game'
 import type { Game } from './game'
 import { dealPreview, incomeScenario, stories } from './investments'
@@ -82,7 +83,7 @@ const questions: Record<Detail, string> = {
 }
 
 function Working({ work, deal }: { work: DealWork; deal: DealPreview }) {
-  const { draft, update } = work
+  const { draft, update, focusOnRetry } = work
   const borrowing = !!deal.shortfall
   return (
     <section className="working" aria-label="Work it out">
@@ -92,7 +93,7 @@ function Working({ work, deal }: { work: DealWork; deal: DealPreview }) {
       </div>
       <small>Use {borrowing ? 'the smallest loan that covers the gap' : 'cash, without extra borrowing'}. All answers in whole dollars.</small>
       <label>{borrowing ? 'Smallest bank loan' : 'Cash left after buying'}
-        <input inputMode="numeric" autoComplete="off" placeholder="$" value={draft.first}
+        <input ref={focusOnRetry} inputMode="numeric" autoComplete="off" placeholder="$" value={draft.first}
           onChange={e => update({ first: e.target.value })} />
       </label>
       <b>Monthly cashflow change after interest</b>
@@ -162,7 +163,7 @@ function Feedback({ work, deal }: { work: DealWork; deal: DealPreview }) {
   )
 }
 
-export function Impact({ deal, feeTo }: { deal: DealPreview; feeTo?: string }) {
+export function Impact({ deal, feeTo, children }: { deal: DealPreview; feeTo?: string; children?: ReactNode }) {
   const { asset: a, before, after, cash, combined, interest, credit, fromStart, player, fee } = deal
   const other = combined - net(a) + interest
   const bank = credit - before.credit
@@ -174,6 +175,7 @@ export function Impact({ deal, feeTo }: { deal: DealPreview; feeTo?: string }) {
         <Line label="Cash left">{money(cash)}</Line>
       </div>
       {cash < after.expenses && <small>{cash === 0 ? 'No cash reserve remains.' : 'Less than one month of bills remains in cash.'} What would cover a repair?</small>}
+      {children}
       <h3>Each game month</h3>
       <Line label={a.kind === 'Property' ? 'Rent' : 'Payout'}>{signed(a.income)}</Line>
       {!!a.mortgage && <Line label={`${a.kind === 'Property' ? 'Mortgage' : 'Business loan'} · ${loanRate}% of ${money(a.mortgage)}`}>{money(-service(a.mortgage))}</Line>}
@@ -251,7 +253,7 @@ function Alternatives({ game, deal }: { game: Game; deal: DealPreview }) {
           <span>{deal.shortfall ? 'Borrow & buy' : 'Buy'}</span><span>{money(deal.cash)}</span><span>{signed(deal.increase)}</span>
         </>}
         {options.map(key => {
-          const payment = key === 'credit' ? Math.min(p.credit, Math.floor(p.cash / loanStep) * loanStep) : p[key]
+          const payment = key === 'credit' ? repayableCredit(p) : p[key]
           return <div className="choice-row" key={key}>
             <span>Repay {debts[key].toLowerCase()}<small>{money(payment)}</small></span>
             <span>{money(p.cash - payment)}</span><span>{signed(debtCost(key, p[key]) - debtCost(key, p[key] - payment))}</span>
@@ -304,11 +306,12 @@ function Reveal({ deal, game, work }: { deal: DealPreview; game: Game; work: Dea
   }, [stage])
   return (
     <div className="reveal" ref={result} tabIndex={-1} aria-label="Calculation">
-      {stage === 'check' && <Feedback deal={deal} work={work} />}
-      <DealRisk deal={deal} />
-      {!!deal.shortfall && <p>You need {money(deal.shortfall)} more. The smallest available loan is {money(deal.loan)}. Nothing is borrowed automatically.</p>}
-      {!deal.fromStart && <small>Earlier steps are unavailable. This compares with your current balances.</small>}
-      <Impact deal={deal} feeTo={game.referral ? game.players[game.roller].name : undefined} />
+      <Impact deal={deal} feeTo={game.referral ? game.players[game.roller].name : undefined}>
+        <DealRisk deal={deal} />
+        {!deal.fromStart && <small>Earlier steps are unavailable. This compares with your current balances.</small>}
+        {stage === 'check' && <Feedback deal={deal} work={work} />}
+        {!!deal.shortfall && <p>You need {money(deal.shortfall)} more. The smallest available loan is {money(deal.loan)}. Nothing is borrowed automatically.</p>}
+      </Impact>
       <small>Starts next payday. Interest does not reduce debt. Ordinary sales need a Market buyer.</small>
       <Alternatives game={game} deal={deal} />
       <Analysis game={game} deal={deal} />

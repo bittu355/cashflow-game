@@ -70,7 +70,7 @@
   background: #f8ebbb;
   border-left: 3px solid var(--gold);
   padding: 12px 12px 0;
-  margin-bottom: 16px;
+  margin-block: 12px 16px;
 }
 .checked-work .calc b {
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   House,
   Sailboat,
   SlidersHorizontal,
+  Ticket,
   Trophy,
   UserRound,
   UsersRound,
@@ -27,7 +28,6 @@ import { onlineReady, openRooms, paces, useSession } from './session'
 import type { Session } from './session'
 import { sound } from './audio'
 import type { Cue } from './audio'
-import { Board } from './Board'
 import { Invite } from './Invite'
 import { Review } from './Review'
 import '@fontsource-variable/fraunces'
@@ -35,6 +35,9 @@ import '@fontsource-variable/dm-sans'
 import './styles.css'
 import './exchange.css'
 import './playbook.css'
+
+const Board = lazy(() => import('./Board'))
+const PracticeTable = lazy(() => import('./PracticeTable'))
 
 const choices = {
   solo: { label: 'Play solo', icon: UserRound, hint: 'On your own or against bots' },
@@ -362,6 +365,7 @@ function Guide({ close }: { close: () => void }) {
       <p>Every second space is a Deal. Choose a small deal ({money(5000)} or less) or a big deal ({money(6000)} or more down) before you see it. Compare the cash you need with what you keep each month. Buy, offer an eligible deal to a neighbour or pass.</p>
       <details>
         <summary>Work it out</summary>
+        <p>Try the Practice table from the menu to start with a specific deal. You can also play short stories there. Neither replaces your saved game.</p>
         <p>Turn on Work it out in Game settings to try a property or business deal before seeing the calculation. Check your numbers or choose Show me how. Your working stays on this device and never changes your accounts.</p>
         <p>The loan attached to an investment is separate from the bank credit you take to pay for it. Borrow is a real move. If you pass or a counteroffer fails, you still owe the bank.</p>
         <p>Open a decision receipt in History to check both loans together or practise placing an entry. Rates here are per game month.</p>
@@ -482,6 +486,7 @@ export function App() {
     s.home()
   }
   const playing = !!s.game
+  const practising = s.mode === 'practice'
   return (
     <main
       className={playing ? 'playing' : 'landing'}
@@ -497,12 +502,15 @@ export function App() {
     >
       <header>
         {playing && (
-          <button className="icon" aria-label="Save and return to menu" onClick={home}>
-            <House />
+          <button className="icon" aria-label={practising ? 'Back to practice' : 'Save and return to menu'}
+            onClick={practising ? () => s.rehearse() : home}>
+            {practising ? <ArrowLeft /> : <House />}
           </button>
         )}
-        {(playing || setup || s.mode === 'online') && (
-          <strong className={playing ? 'brand' : 'brand unseen'} role="heading" aria-level={1}>Capital Bay</strong>
+        {(playing || practising || setup || s.mode === 'online') && (
+          <strong className={playing ? 'brand' : 'brand unseen'} role="heading" aria-level={1}>
+            {practising && playing ? 'Practice' : 'Capital Bay'}
+          </strong>
         )}
         <button
           className="icon"
@@ -523,8 +531,10 @@ export function App() {
           <span>How to play</span>
         </button>
       </header>
-      {s.game ? (
-        <Board game={s.game} session={s} home={home} />
+      {s.game || practising ? (
+        <Suspense fallback={<p className="sheet" role="status">{s.game ? 'Opening the board...' : 'Opening the practice table...'}</p>}>
+          {s.game ? <Board game={s.game} session={s} home={home} /> : <PracticeTable home={home} rehearse={s.rehearse} />}
+        </Suspense>
       ) : s.mode === 'online' ? (
         <Waiting session={{ ...s, home }} />
       ) : setup ? (
@@ -577,6 +587,9 @@ export function App() {
                 </button>
               )
             })}
+            <button className="practice-link" onClick={() => s.rehearse()}>
+              <Ticket size={22} /> Practice table <ChevronRight size={18} />
+            </button>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronRight, ReceiptText } from 'lucide-react'
 import { funding } from './deals'
 import type { Decision, Report } from './deals'
-import { creditCost, money, net, service } from './game'
+import { creditCost, money, net, repayableCredit, service } from './game'
 import type { Game } from './game'
 import { Change, Line, Review } from './Review'
 import type { Estimate } from './useDealWork'
@@ -40,6 +40,7 @@ function PostedSide({ side, decision, estimate }: {
   const monthly = after.flow - before.flow
   const interest = creditCost(after.credit) - creditCost(before.credit)
   const other = monthly + interest - (bought ? net(asset) : 0)
+  const repayment = decision.sides.length === 1 ? repayableCredit(before) : 0
   const posted = Object.values(entries).some(rows => Object.keys(rows).length)
   return (
     <>
@@ -62,6 +63,24 @@ function PostedSide({ side, decision, estimate }: {
       {!!interest && <Line label="Bank interest change">{signed(-interest)}/mo</Line>}
       {!!other && <Line label="Other changes">{signed(other)}/mo</Line>}
       {!bought && interest > 0 && <p className="note">The loan stays on the books. Interest continues until you repay it.</p>}
+      {bought && <details>
+        <summary>What else could I have done?</summary>
+        <p>Compare with the start of this offer. Only the purchase row happened.</p>
+        <div className="choices-grid">
+          <b>Choice</b><b>Cash left</b><b>Per month</b>
+          <span>Bought</span><span>{money(after.cash)}</span><span>{signed(monthly)}</span>
+          <span>Pass at once</span><span>{money(before.cash)}</span><span>$0</span>
+          {interest > 0 && <>
+            <span>Pass after borrowing</span><span>{money(after.cash + asset.price + decision.fee)}</span>
+            <span>{signed(monthly - net(asset))}</span>
+          </>}
+          {repayment > 0 && <>
+            <span>Repay bank credit<small>{money(repayment)}</small></span><span>{money(before.cash - repayment)}</span>
+            <span>{signed(creditCost(before.credit) - creditCost(before.credit - repayment))}</span>
+          </>}
+        </div>
+        {interest > 0 && <small>Passing after borrowing keeps every earlier move, including the loan and its interest.</small>}
+      </details>}
       {posted && <>
         <BookPractice entries={entries} />
         <EntryPreview entries={entries} posted />

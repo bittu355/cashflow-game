@@ -65,6 +65,8 @@ export const debtCost = (key: Debt, n: number) => Math.round(n * rates[key] / 10
 export const service = (principal: number) => Math.round(principal * loanRate / 100)
 export const creditCost = (principal: number) => debtCost('credit', principal)
 export const roundLoan = (short: number) => Math.ceil(short / loanStep) * loanStep
+export const repayableCredit = ({ cash, credit }: Pick<Player, 'cash' | 'credit'>) =>
+  Math.min(credit, Math.floor(Math.max(0, cash) / loanStep) * loanStep)
 export const net = (a: Holding) => a.income - service(a.mortgage)
 export const total = (rows: Record<string, number>) => Object.values(rows).reduce((sum, n) => sum + n, 0)
 export const goal = 50000

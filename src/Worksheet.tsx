@@ -124,6 +124,7 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
         <b>{change.title}</b>
         {change.closing && change.action === 'buy' && <small>{change.closing}</small>}
         <small>
+          {change.action === 'buy' && 'Purchase only: '}
           Cash {signed(change.cash)} ·{' '}
           {change.flow ? `Payday ${signed(change.flow)}` : 'Same payday'}
         </small>

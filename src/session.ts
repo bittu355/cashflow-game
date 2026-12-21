@@ -46,7 +46,7 @@ export function useSession() {
   const [mode, setMode] = useState<'home' | 'local' | 'online' | 'practice'>('home')
   const [exercise, setExercise] = useState<Game | null>(null)
   const [practice, setPractice] = useState(() => load<Record<string, boolean>>(practiceKey) ?? {})
-  const [exerciseHints, setExerciseHints] = useState(true)
+  const [exerciseHints, setExerciseHints] = useState<Record<string, boolean>>({})
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -57,17 +57,17 @@ export function useSession() {
   const generation = useRef(0)
   const changing = useRef(false)
   const game = mode === 'local' ? local : mode === 'online' ? room?.game : mode === 'practice' ? exercise : null
-  const shared = mode === 'local' && game && game.players.filter(p => !p.bot).length > 1
+  const shared = mode !== 'online' && game && game.players.filter(p => !p.bot).length > 1
   const preference = shared ? `seat-${game.active}` : 'personal'
   function setWorkItOut(value: boolean) {
-    if (mode === 'practice') return setExerciseHints(value)
+    if (mode === 'practice') return setExerciseHints({ ...exerciseHints, [preference]: value })
     const next = { ...practice, [preference]: value }
     setPractice(next)
     save(practiceKey, next)
   }
-  function rehearse(next: Game) {
+  function rehearse(next: Game | null = null) {
     setExercise(next)
-    setExerciseHints(true)
+    setExerciseHints({})
     setMode('practice')
     setIntro(false)
     setError('')
@@ -206,6 +206,7 @@ export function useSession() {
   }, [game, mode, intro, pace])
   function move(action: Move) {
     if (!game || game.players[game.active].bot || intro) return
+    if (mode === 'practice' && !game.roll) return
     if (mode === 'online') return void request({ action: 'move', version, move: action }, ticket)
     try {
       const next = play(game, action)
@@ -219,7 +220,7 @@ export function useSession() {
     home,
     start,
     rehearse,
-    workItOut: mode === 'practice' ? exerciseHints : (practice[preference] ?? false),
+    workItOut: mode === 'practice' ? (exerciseHints[preference] ?? true) : (practice[preference] ?? false),
     setWorkItOut,
     sharedSeat: shared ? game.players[game.active].name : undefined,
     intro,

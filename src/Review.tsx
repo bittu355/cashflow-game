@@ -56,7 +56,16 @@ export function Review({
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
-    if (open) ref.current?.showModal()
+    const dialog = ref.current
+    if (!open || !dialog) return
+    dialog.showModal()
+    // The phone keyboard can shrink the sheet after the browser has focused a field.
+    const keepInView = () => {
+      const field = document.activeElement
+      if (field instanceof HTMLInputElement && dialog.contains(field)) field.scrollIntoView({ block: 'center' })
+    }
+    window.visualViewport?.addEventListener('resize', keepInView)
+    return () => window.visualViewport?.removeEventListener('resize', keepInView)
   }, [open])
   return (
     <>

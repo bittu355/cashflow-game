@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { regularOffer } from './deals'
 import type { Game } from './game'
 
@@ -23,6 +23,7 @@ export function useDealWork(game: Game, seat: number, enabled: boolean) {
   const [notes, setNotes] = useState<{ key: string; draft: Draft }>()
   const [counter, setCounter] = useState<{ offer: string; fee: string }>()
   const [estimate, setEstimate] = useState<Estimate>()
+  const retrying = useRef(false)
   if (counter && counter.offer !== offer) setCounter(undefined)
   if (notes && notes.key !== key) setNotes(undefined)
   const keepEstimate = estimate && enabled && estimate.seat === seat && (game.deal ?
@@ -44,8 +45,15 @@ export function useDealWork(game: Game, seat: number, enabled: boolean) {
       setEstimate({ id, seat, change, first: Number(draft.first), borrowing })
     },
     retry() {
+      retrying.current = true
       setEstimate(undefined)
       setNotes(undefined)
+    },
+    focusOnRetry(field: HTMLInputElement | null) {
+      if (!field || !retrying.current) return
+      retrying.current = false
+      field.focus({ preventScroll: true })
+      field.scrollIntoView({ block: 'center' })
     },
   }
 }

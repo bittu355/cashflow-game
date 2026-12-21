@@ -522,7 +522,7 @@ function ClubRegister({ game, seat }: { game: Game; seat: number }) {
     </div>
   )
 }
-export function Board({ game, session, home }: Props) {
+export default function Board({ game, session, home }: Props) {
   const [tab, setTab] = useState<Tab>('Board')
   const [loan, setLoan] = useState(loanStep)
   const [ready, setReady] = useState(game.active)
@@ -537,10 +537,11 @@ export function Board({ game, session, home }: Props) {
   const price = dreamPrice(game, player.dream)
   const distance = (dreamPort(player.dream) - player.position + harbor.spaces.length) % harbor.spaces.length
   const rolling = !!game.roll && arrival !== game.turn
-  const mine = game.active === seat && !active.bot
+  const complete = session.mode === 'practice' && !game.roll
+  const mine = !complete && game.active === seat && !active.bot
   const multiplayer = game.players.length > 1
   const decision = !!game.roll || !!game.referral || active.cash < 0
-  const turn = `${mine ? 'Your' : `${active.name}’s`} ${decision ? 'decision' : 'turn'}`
+  const turn = complete ? 'Practice complete' : `${mine ? 'Your' : `${active.name}’s`} ${decision ? 'decision' : 'turn'}`
   const turnDue = multiplayer && mine && tab !== 'Board'
   const change = player.lastChange
   const recentChange =
@@ -552,7 +553,7 @@ export function Board({ game, session, home }: Props) {
   const room = session.room?.seat
   const since = session.room?.since
   const updates = since === undefined ? [] : game.moments?.filter(m => m.n > since) ?? []
-  const last = game.moments?.at(-1)
+  const last = (room === undefined ? game.moments : updates)?.at(-1)
   const recentDeal = game.moments?.findLast(m => m.turn >= game.turn - game.players.length &&
     m.decision?.sides.some(s => s.seat === seat))?.decision
   const recap = updates.length > 1 ? updates : last && game.players[last.seat].bot && !game.roll ? [last] : []
@@ -588,20 +589,20 @@ export function Board({ game, session, home }: Props) {
       window.scrollTo(0, 0)
       return
     }
-    if (!mine || tab !== 'Board' || rolling || !window.matchMedia('(max-width: 900px)').matches)
+    if ((!mine && !complete) || tab !== 'Board' || rolling || !window.matchMedia('(max-width: 900px)').matches)
       return
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? 'instant'
       : 'smooth'
     const timer = setTimeout(
       () => {
-        if (game.roll && panel.current) panel.current.scrollIntoView({ block: 'start', behavior })
+        if ((game.roll || complete) && panel.current) panel.current.scrollIntoView({ block: 'start', behavior })
         else window.scrollTo({ top: 0, behavior })
       },
       behavior === 'instant' ? 0 : 110,
     )
     return () => clearTimeout(timer)
-  }, [game.turn, game.roll, game.chosen, game.winner, mine, tab, rolling, handoff, session.intro])
+  }, [game.turn, game.roll, game.chosen, game.winner, mine, complete, tab, rolling, handoff, session.intro])
   const action: Action = (move) => {
     if (session.busy || session.offline) return
     session.move(move)
@@ -662,7 +663,7 @@ export function Board({ game, session, home }: Props) {
           </details>
         )}
         <p>
-          {game.roll ? 'Shared decision' : `Turn ${game.turn}`} · {jobs[active.job].name}
+          {complete ? 'Practice complete' : game.roll ? 'Shared decision' : `Turn ${game.turn}`} · {jobs[active.job].name}
         </p>
         <button className="primary" onClick={() => { open('Board'); setReady(game.active) }}>
           I’m ready
@@ -695,6 +696,7 @@ export function Board({ game, session, home }: Props) {
           <div>
             <h2>{player.name}</h2>
             <small>
+              {session.mode === 'practice' && !complete && 'Practice · '}
               {free ? 'Harbor Club' : jobs[player.job].name}
               {player.out ? ' · Retired' : multiplayer ? (selected === seat ? ' · You' : '') : ` · ${turn}`}
             </small>
@@ -732,7 +734,7 @@ export function Board({ game, session, home }: Props) {
               {!game.roll && !session.guide && <Progress player={player} />}
               {session.guide && !rolling && <Coach game={game} finish={() => session.guideTurn(false)}
                 inspect={() => open('Finances')} />}
-              <fieldset disabled={session.busy || session.offline} aria-live="polite">
+              {!complete && <fieldset disabled={session.busy || session.offline} aria-live="polite">
                 {rolling ? (
                   <p className="in-transit">
                     Moving {game.roll} {game.roll === 1 ? 'space' : 'spaces'}…
@@ -747,11 +749,12 @@ export function Board({ game, session, home }: Props) {
                     open={open}
                   />
                 )}
-              </fieldset>
+              </fieldset>}
               {recentDeal && !game.roll && <DecisionReceipt game={game} decision={recentDeal} seat={seat} estimate={work.estimate} />}
               {recentChange && (!game.roll || change.turn === game.turn) && (
                 <ChangeLink change={change} show={() => open('Finances')} />
               )}
+              {complete && <button className="primary" onClick={() => session.rehearse()}>Try another case</button>}
               {(!!game.roll || session.guide) && !rolling && <Progress player={player} />}
               <MoneyGuide player={player} />
               <div className="dream">

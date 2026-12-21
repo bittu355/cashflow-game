@@ -1,3 +1,22 @@
+.practice-link {
+  justify-self: center;
+  padding: 6px 18px;
+  color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 24px;
+  box-shadow: 0 3px var(--deep);
+}
+.practice-link svg:first-child {
+  color: var(--gold);
+  transform: rotate(-12deg);
+}
+@media (min-width: 901px) and (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-height: 860px) {
+  .menu {
+    gap: 6vh;
+    padding-bottom: 2vh;
+  }
+}
 .preferences {
   display: grid;
   gap: 10px;

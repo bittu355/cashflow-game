@@ -8,6 +8,7 @@ import {
 import type { Game, Move, Player } from './game'
 import { regularOffer } from './deals'
 import { dealPreview } from './investments'
+import type { DealPreview } from './investments'
 import { currentSpace, paySteps } from './landing'
 import { DealRisk, DealSheet, Impact } from './DealSheet'
 import { Change, Line, Offer, Receipt, Review } from './Review'
@@ -17,6 +18,23 @@ import { BuyerOffer, Invitation, Port, RiskChoice } from './Turn'
 import type { DealWork } from './useDealWork'
 
 type Choice = { game: Game; move: (action: Move) => void }
+
+function CompareFees({ game, proposed }: { game: Game; proposed: DealPreview }) {
+  const current = dealPreview(game)
+  return (
+    <details>
+      <summary>Compare both fees</summary>
+      <p>Current offer on the left, your counter on the right. Both keep any confirmed loan and borrow only what is still needed.</p>
+      <Change label="One-time fee" before={current.fee} after={proposed.fee} />
+      {current.possible ? <>
+        <Change label="Further borrowing" before={current.loan} after={proposed.loan} />
+        <Change label="Cash left" before={current.cash} after={proposed.cash} />
+        <Change label="Monthly change" before={current.combined} after={proposed.combined} />
+        <small>A fee is paid once. It affects monthly cashflow only if it changes what you borrow.</small>
+      </> : <p>Cash and available credit cannot cover the original offer.</p>}
+    </details>
+  )
+}
 
 function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank: (amount: number) => void }) {
   const p = game.players[game.active]
@@ -79,7 +97,11 @@ function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank
       </label>}
       <label>Referral fee (once)
         <input type="number" inputMode="numeric" min={0} max={max} step={1} value={amount}
-          onChange={(e) => setAmount(e.target.value)} />
+          onChange={(e) => {
+            setAmount(e.target.value)
+            setCompare(false)
+            work.setCounter()
+          }} />
       </label>
       {valid && !reveal && <button className="quiet" onClick={() => setCompare(true)}>Show financing</button>}
       {valid && reveal && (
@@ -90,6 +112,7 @@ function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank
             <h3>{deal.player.name} if accepted</h3>
             <Line label="Cash available now">{money(deal.player.cash)}</Line>
             {!deal.possible ? <p className="note">Cash and available credit cannot cover this amount.</p> : <>
+              {r && <CompareFees game={game} proposed={deal} />}
               {!!deal.loan && <p>Assumes {money(deal.loan)} more bank credit. {r && 'Borrow first, then return here to send the counteroffer.'}</p>}
               <Impact deal={deal} />
               <DealRisk deal={deal} />
