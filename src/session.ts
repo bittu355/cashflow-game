@@ -4,6 +4,8 @@ import { moveTiming } from './audio'
 import { botMove, play } from './game.ts'
 import type { Game, Move } from './game.ts'
 import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
+import { useLiveRoom } from './useLiveRoom'
+import { useChatFallback, useTableChat } from './useTableChat'
 
 // Harbor Stories and the first Bay Exchange rules use other boards and turns. Leave their saves alone.
 const localKey = 'bay.exchange.local.v2'
@@ -55,6 +57,7 @@ export function useSession() {
   const [guide, setGuide] = useState(() => load<string>(guideKey) === 'active')
   const [pace, setPace] = useState<Pace>(() => load<Pace>(paceKey) ?? 'Normal')
   const generation = useRef(0)
+  const requests = useRef(new Set<AbortController>())
   const changing = useRef(false)
   const game = mode === 'local' ? local : mode === 'online' ? room?.game : mode === 'practice' ? exercise : null
   const shared = mode !== 'online' && game && game.players.filter(p => !p.bot).length > 1
@@ -74,6 +77,7 @@ export function useSession() {
   }
   function home() {
     generation.current++
+    requests.current.forEach(controller => controller.abort())
     setExercise(null)
     setMode('home')
     setIntro(false)
@@ -102,6 +106,21 @@ export function useSession() {
     setMode('local')
     setError('')
   }
+  const receive = useCallback((next: Snapshot) => {
+    setOffline(false)
+    setRoom(old => {
+      if (old && old.code === next.code) {
+        if (old.version > next.version) return old
+        if (old.version === next.version) {
+          if (old.idle && !next.idle) return old
+          return { ...old, idle: next.idle, idleIn: next.idleIn, live: next.live }
+        }
+      }
+      // The first snapshot establishes the baseline. Only replay moves seen since then.
+      return { ...next, since: old?.code === next.code ? old.game?.last?.n ?? 0 : undefined }
+    })
+  }, [])
+  const [refresh, setRefresh] = useState(0)
   const request = useCallback(async (body: RequestBody, seat?: Ticket | null) => {
     const sync = body.action === 'sync'
     if (changing.current) return
@@ -112,6 +131,7 @@ export function useSession() {
       setError('')
     }
     const controller = new AbortController()
+    requests.current.add(controller)
     const timer = setTimeout(() => controller.abort(), 9000)
     try {
       const response = await fetch(`${host}/api/room`, {
@@ -127,6 +147,7 @@ export function useSession() {
       if (id !== generation.current) return
       setOffline(false)
       if (!response.ok) {
+        if (!sync && seat) setRefresh(n => n + 1)
         if (sync && (response.status === 403 || response.status === 404)) {
           save(roomKey, null)
           setTicket(null)
@@ -144,36 +165,52 @@ export function useSession() {
         setTicket(nextTicket)
         setIntro(true)
       }
-      setRoom((old) => {
-        if (old && old.version > next.version) return old
-        // A rejoin starts at the current board. Only replay moves received while watching.
-        const since = old?.version === next.version ? old.since : old ? old.game?.last?.n ?? 0 : undefined
-        return { ...next, since }
-      })
+      receive(next)
       setMode('online')
     } catch {
       if (id === generation.current) {
         if (sync) setOffline(true)
-        else setError('Could not reach the room. Check your connection and try again.')
+        else {
+          if (seat) setRefresh(n => n + 1)
+          setError('Connection interrupted. Check the board before trying again.')
+        }
       }
     } finally {
       clearTimeout(timer)
+      requests.current.delete(controller)
       if (!sync && id === generation.current) {
         changing.current = false
         setBusy(false)
       }
     }
-  }, [])
+  }, [receive])
   const version = room?.version ?? -1
+  const active = mode === 'online' ? ticket : null
+  const live = room?.live
+  const chat = useTableChat(room?.live?.chat ? active : null, room?.seat)
+  const connected = useLiveRoom(room?.live?.sockets ? active : null,
+    receive, event => chat?.receive(event), () => void request({ action: 'sync', version: -1 }, ticket))
+  useChatFallback(chat, connected)
+  const idleIn = room?.idleIn
   useEffect(() => {
-    if (!ticket || mode !== 'online' || game?.winner != null) return
+    if (!active || !refresh) return
+    const timer = setTimeout(() => void request({ action: 'sync', version: -1 }, active), 0)
+    return () => clearTimeout(timer)
+  }, [refresh, active, request])
+  useEffect(() => {
+    if (!connected || !active || !idleIn || !game || game.winner !== null) return
+    const timer = setTimeout(() => void request({ action: 'sync', version: -1 }, active), idleIn + 100)
+    return () => clearTimeout(timer)
+  }, [connected, active, game, idleIn, request])
+  useEffect(() => {
+    if (!ticket || mode !== 'online' || (connected && !offline) || game?.winner != null) return
     let stopped = false
     let polling = false
     let timer: number
     async function poll() {
       if (polling) return
       polling = true
-      if (!document.hidden) await request({ action: 'sync', version }, ticket)
+      if (!document.hidden) await request({ action: 'sync', version, live }, ticket)
       polling = false
       if (!stopped) timer = window.setTimeout(poll, 1800)
     }
@@ -190,7 +227,7 @@ export function useSession() {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [ticket, mode, version, request, game?.winner])
+  }, [ticket, mode, version, request, game?.winner, connected, offline, live])
   useEffect(() => {
     if (intro || !game || game.winner !== null || !game.players[game.active].bot || mode !== 'local') return
     const { first, each } = moveTiming(game.roll || 1)
@@ -231,6 +268,8 @@ export function useSession() {
     begin: () => setIntro(false),
     move,
     room,
+    chat,
+    connected,
     ticket,
     game,
     busy,
