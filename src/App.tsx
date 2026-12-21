@@ -10,6 +10,7 @@ import {
   Globe2,
   House,
   Sailboat,
+  SlidersHorizontal,
   Trophy,
   UserRound,
   UsersRound,
@@ -22,16 +23,18 @@ import { portName } from './landing'
 import { propertyFee } from './listings'
 import type { Profile } from './game'
 import { roomCode, type OpenRoom } from './room'
-import { onlineReady, openRooms, useSession } from './session'
+import { onlineReady, openRooms, paces, useSession } from './session'
 import type { Session } from './session'
 import { sound } from './audio'
 import type { Cue } from './audio'
 import { Board } from './Board'
 import { Invite } from './Invite'
+import { Review } from './Review'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
 import './exchange.css'
+import './playbook.css'
 
 const choices = {
   solo: { label: 'Play solo', icon: UserRound, hint: 'On your own or against bots' },
@@ -412,6 +415,38 @@ function Guide({ close }: { close: () => void }) {
   )
 }
 
+function Preferences({ session, loud }: { session: Session; loud: boolean }) {
+  const [options, setOptions] = useState({ ...sound.settings })
+  function change<K extends keyof typeof options>(key: K, value: typeof options[K]) {
+    sound.configure(key, value)
+    setOptions({ ...sound.settings })
+  }
+  return (
+    <Review className="icon" title="Game settings" trigger={<SlidersHorizontal aria-label="Game settings" />}>
+      <div className="preferences">
+        <label>Volume · {options.level}%
+          <input type="range" min="0" max="100" step="5" value={options.level} aria-label="Volume"
+            onChange={e => change('level', +e.target.value)} onPointerUp={() => sound.cue('toggle')} />
+        </label>
+        {!loud && <small>The speaker is muted. Turn it back on to hear effects and music.</small>}
+        <button className="switch" role="switch" aria-checked={options.music}
+          onClick={() => change('music', !options.music)}>Harbour music <i /></button>
+        {typeof navigator.vibrate === 'function' &&
+          <button className="switch" role="switch" aria-checked={options.vibration}
+            onClick={() => { if (!options.vibration) navigator.vibrate(28); change('vibration', !options.vibration) }}>
+            Vibrate on moves <i />
+          </button>}
+        <label>Local bot pace
+          <select value={session.pace} onChange={e => session.setPace(e.target.value as Session['pace'])}>
+            {Object.keys(paces).map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <small>Slower bots give you more time to read each card. Online bots play on the server.</small>
+      </div>
+    </Review>
+  )
+}
+
 export function App() {
   const s = useSession()
   const [setup, setSetup] = useState<{ mode: Mode; code?: string } | null>(invitation)
@@ -471,6 +506,7 @@ export function App() {
         >
           {loud ? <Volume2 /> : <VolumeX />}
         </button>
+        <Preferences session={s} loud={loud} />
         <button className="icon help" aria-label="How to play" aria-haspopup="dialog" onClick={() => setGuide(true)}>
           <BookOpen />
           <span>How to play</span>

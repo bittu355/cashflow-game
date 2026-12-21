@@ -18,6 +18,14 @@ import { buyers, owners } from './tales.ts'
 import type { Story } from './tales.ts'
 
 export type { Holding } from './listings.ts'
+export type Moment = LastMove & {
+  turn: number
+  title: string
+  steps?: number
+  scene?: Story['scene']
+  cash: number
+  flow: number
+}
 export type { GameEvent } from './events.ts'
 export * from './economy.ts'
 export { botMove } from './bot.ts'
@@ -161,6 +169,7 @@ export type Game = {
   log: string[]
   // Missing in games saved before moves reported what they did.
   last?: LastMove
+  moments?: Moment[]
 }
 const amount = z.int().positive().max(100000).multipleOf(loanStep)
 const security = z.int().min(0).lt(issuers.length)
@@ -702,7 +711,20 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
   }
   if (p.freeAt !== null && finances(p).passive >= p.freeAt + goal && g.winner === null)
     win(`Added ${money(finances(p).passive - p.freeAt)} in monthly income from Club projects. The goal was ${money(goal)}.`)
+  // Capture the card before advance clears it. Keep only summaries, never copies of the board.
+  const card = move.type === 'roll' || move.type === 'draw' ? g.story : undefined
+  const headline = move.type === 'roll' ? `Rolled ${g.roll} · ${currentSpace(p)}`
+    : move.type === 'draw' ? `${move.size === 'large' ? 'Big' : 'Small'} deal · ${g.offers[0]?.name ?? card?.title}`
+    : move.type === 'accept' ? `Accepted a referral fee for ${g.offers[0].name}`
+    : move.type === 'pass' ? (g.offers.length ? 'Passed on the deal' : 'Ended turn')
+    : title || g.log[0].replace(`${g.turn}. ${p.name}: `, '')
   if (end && g.winner === null) advance(g, rng)
+  const before = state.players[seat]
+  g.moments = [...(state.moments ?? []).slice(-23), {
+    ...g.last, turn: state.turn, title: headline,
+    steps: move.type === 'roll' ? g.roll : undefined,
+    scene: card?.scene, cash: p.cash - before.cash, flow: finances(p).flow - finances(before).flow,
+  }]
   g.log.length = Math.min(100, g.log.length)
   return g
 }

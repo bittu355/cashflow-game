@@ -72,17 +72,29 @@ solo practice, pick a profession under **Game options**. Starting cash is
 one net payday plus savings. In multiplayer, the highest opening roll
 starts, with a random tie-break.
 
+On a new solo game without bots, **Guide my first turn** on the profession
+card enables tips for the actual roll and the decision you face. The guide
+starts on by default, can be dismissed at any time and ends with a comparison
+of cash now versus income each month. Switch it back on for a later game
+to repeat the walkthrough. It never chooses your cards or moves.
+
 Tap a space to learn about it. Tap the die or **Roll dice** to move. An
 illustrated story appears with the result and choices. **Roll details**
 or **See what changed** opens the receipt. It records the original roll,
 not later trades. All paydays settle before the landing event. Check
-**History** for recent stories and a chart of net worth or monthly cashflow.
+**History** for a timeline and a chart of net worth or monthly cashflow.
+**Money changes** filters to moves that changed the acting player's cash
+or monthly cashflow. The detailed log retains the original stories, including
+older saves that don't have timeline entries.
 
 Every roll, landing, deal, bill, sale and win has its own sound. Other
 players' moves are quieter than yours and a chime marks your turn. The
 speaker button turns sound off or on and the choice is saved on the
 device. The first tap of a visit wakes the speaker, so its own click is
 silent. On an iPhone, sound follows the ring/silent switch.
+The sliders button opens **Game settings** for volume, optional music,
+vibration on supported browsers and local bot pace. These settings stay on
+your device. Reduced motion skips the cash count and victory animation.
 
 In multiplayer, tap **Players** to compare cash, net worth and progress
 on both boards. Select a player to open their statements. The turn strip
@@ -257,17 +269,47 @@ The chosen story, receipt and any negotiation travel with the turn so
 refreshing or joining from another device does not redraw the result.
 Each move records what happened in `game.last` as a list of events from
 `src/events.ts`, such as `rolled`, `payday`, `deal` or `bought`. The
-screens use it only to choose sounds. `src/audio.ts` draws all 76 sounds
+screens use it for feedback, not to decide the next move. `src/audio.ts` draws all 76 sounds
 with Web Audio oscillators and filtered noise, so there are no audio
 files to download and sound works offline. The compiler requires a sound
 for every event and a test checks that every event can happen.
 Local games run entirely on the device. The online client sends
 commands, never replacement state. `server/room-service.ts` owns random rolls,
 seat and turn checks, the host start rule and versioned SQLite writes.
-Room updates are polled every 1.8 seconds while visible. A seated opponent
+Room updates are polled every 1.8 seconds while visible, with a refresh
+when the tab becomes visible. A seated opponent
 can skip the current decision after three minutes of inactivity. Other
 responders keep their opportunity. Bots use `src/bot.ts` on the device
 or server. The last 100 activity entries are a feed, not a full journal.
+
+### Learning exercise: follow a turn through the code
+
+1. Run `npm run dev`. Start solo, pick Architect in Game options, leave
+   the guide on and roll. In `src/Playbook.tsx`, `lesson` chooses the hint
+   from the live game. Change the first hint and save. Vite updates the
+   browser without a deployment. Refreshing a saved game is not a new roll.
+2. In `src/game.ts`, `play` takes the previous state and a move, applies
+   the rules and returns new state. `cash` in a moment is the balance
+   difference; `flow` is the difference between monthly income after bills
+   before and after the move. Buying the vending machines, for example,
+   costs $1,200 once and adds $75 per month. The counter animation is only
+   a display in `Cash`; the full balance changes immediately.
+3. Compare `game.last` with `game.moments`. For a roll, draw and pass
+   between polls, `last` only knows about the pass. `moments` retains the
+   most recent 24 summaries. `src/session.ts` remembers the last move
+   number seen, not just the room version: several bots can play in one
+   version. `src/Board.tsx` shows up to three new summaries and schedules
+   the last four sounds in order. History keeps the longer list. Rejoining
+   doesn't replay old audio. This is catch-up, not a WebSocket connection.
+4. To experiment with pacing, change a multiplier in `paces` in
+   `src/session.ts` and play against two bots. Travel time comes from the
+   same `moveTiming` as the pawn; the multiplier only changes reading time.
+   No changes to bot strategy or online commands are needed.
+5. Inspect `git diff` and `git status --short`. Test with `npm run lint`,
+   `npm test`, `npm run build` and `npm run test:cloud`. The room tests
+   exercise the server; the browser tests also simulate a jump of several
+   moves in one response. Use a normal and private browser window to
+   try two seats yourself. The local Worker does not use production D1.
 
 ### Cloudflare production
 

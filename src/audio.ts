@@ -364,6 +364,18 @@ export const render = (o: Out, cue: Cue, t = 0) => voices[cue](o, t)
 export const volume = 2.4
 
 const key = 'bay.sound.v1'
+function preference(name: string, fallback: number) {
+  try {
+    const value = Number(localStorage.getItem(`bay.${name}`) ?? fallback)
+    if (Number.isFinite(value)) return Math.min(100, Math.max(0, value))
+  } catch { /* Use defaults without web storage. */ }
+  return fallback
+}
+const settings = {
+  level: preference('level', 100),
+  music: preference('music', 0) === 1,
+  vibration: preference('vibration', 0) === 1,
+}
 let on = (() => {
   try {
     return localStorage.getItem(key) !== 'off'
@@ -375,6 +387,33 @@ let ctx: AudioContext | undefined
 let master: GainNode | undefined
 let batch: GainNode | undefined
 let waking: Promise<void> | undefined
+let accompaniment: GainNode | undefined
+let phraseTimer: number | undefined
+
+// A quiet eight-bar loop, separate from the bus replaced on each game move.
+function music() {
+  if (!settings.music || !on || document.hidden || !settings.level) {
+    clearInterval(phraseTimer)
+    accompaniment?.gain.setTargetAtTime(0, ctx?.currentTime ?? 0, 0.03)
+    accompaniment = undefined
+    return
+  }
+  if (accompaniment || !ctx || !master) return
+  accompaniment = ctx.createGain()
+  accompaniment.connect(master)
+  const out = { ctx, to: accompaniment }
+  let bar = 0
+  const playBar = () => {
+    const t = out.ctx.currentTime + 0.03
+    const [bass, high] = [[C3, E5], [G3, D4], [A3, C5], [F3, A4],
+      [C3, G4], [D3, F4], [F3, C5], [G3, G4]][bar++ % 8]
+    tone(out, t, bass, 3, { g: 0.026, a: 0.25, hold: 0.3 })
+    tone(out, t + 0.75, bass * 1.5, 2, { g: 0.015, a: 0.2 })
+    bell(out, t + 1.5, high, 1.6, 0.012)
+  }
+  playBar()
+  phraseTimer = window.setInterval(playBar, 3000)
+}
 
 function output(volume: number, replace: boolean) {
   if (!ctx || !master) return
@@ -397,6 +436,13 @@ function whenAwake(play: () => void, wait: boolean) {
 }
 
 export const sound = {
+  settings,
+  configure<K extends keyof typeof settings>(name: K, value: typeof settings[K]) {
+    settings[name] = value
+    try { localStorage.setItem(`bay.${name}`, String(Number(value))) } catch { /* This visit only. */ }
+    if (master && ctx) master.gain.setTargetAtTime(on ? volume * settings.level / 100 : 0, ctx.currentTime, 0.015)
+    music()
+  },
   get on() {
     return on
   },
@@ -408,6 +454,8 @@ export const sound = {
       // Private browsing: the choice lasts for this visit.
     }
     if (!next) batch?.gain.setTargetAtTime(0, ctx?.currentTime ?? 0, 0.02)
+    if (master && ctx) master.gain.setTargetAtTime(on ? volume * settings.level / 100 : 0, ctx.currentTime, 0.015)
+    music()
   },
   // Browsers only allow sound after a tap or key press.
   unlock() {
@@ -415,8 +463,10 @@ export const sound = {
     if (!ctx) {
       ctx = new AudioContext()
       master = ctx.createGain()
-      master.gain.value = volume
+      master.gain.value = volume * settings.level / 100
       master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination)
+      document.addEventListener('visibilitychange', music)
+      music()
     }
     if (ctx.state !== 'running') waking = ctx.resume().catch(() => {})
   },
@@ -427,10 +477,19 @@ export const sound = {
       if (o) voices[cue](o, o.ctx.currentTime + 0.01)
     }, wait)
   },
-  move(move: Move, level = 1) {
+  sequence(moves: (Move & { own: boolean })[]) {
+    if (settings.vibration && !document.hidden && moves.some(m => m.own &&
+      m.events.some(e => ['rolled', 'bought', 'sold', 'won'].includes(e)))) navigator.vibrate?.(28)
     whenAwake(() => {
-      const o = output(level, true)
-      if (o) schedule(o, o.ctx.currentTime + 0.02, move)
+      const o = output(1, true)
+      if (!o) return
+      let at = o.ctx.currentTime + 0.02
+      for (const move of moves) {
+        const gain = o.ctx.createGain()
+        gain.gain.value = move.own ? 1 : 0.5
+        gain.connect(o.to)
+        at += schedule({ ctx: o.ctx, to: gain }, at, move) + 0.08
+      }
     }, true)
   },
 }

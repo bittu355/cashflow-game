@@ -23,6 +23,20 @@ const solo = (change: (g: Game) => void = () => {}) => {
 }
 const events = (g: Game) => g.last!.events
 
+test('the move timeline starts on an older save, keeps card results after handoff and stays bounded', () => {
+  let g = solo()
+  g = act(g, { type: 'roll' })
+  delete g.moments
+  g = act(g, { type: 'draw', size: 'small' })
+  g = act(g, { type: 'buy', index: 0 })
+  assert.equal(g.moments?.[0].scene, 'vending')
+  const purchase = g.moments!.at(-1)!
+  assert.deepEqual([purchase.turn, purchase.cash, purchase.flow], [1, -1200, 75])
+  for (let i = 0; i < 30; i++) g = act(g, botMove(g))
+  assert.equal(g.moments!.length, 24)
+  assert.equal(g.moments![0].n, g.last!.n - 23)
+})
+
 test('every move reports who made it and what happened, counting one step each', () => {
   const g = createGame([ana, { ...ana, name: 'Ben' }], 0, first)
   assert.equal(g.last, undefined)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
+import { moveTiming } from './audio'
 import { botMove, play } from './game.ts'
 import type { Game, Move } from './game.ts'
 import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
@@ -7,6 +8,10 @@ import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
 // Harbor Stories and the first Bay Exchange rules use other boards and turns. Leave their saves alone.
 const localKey = 'bay.exchange.local.v2'
 const roomKey = 'bay.exchange.seat.v2'
+const guideKey = 'bay.first-turn.v1'
+const paceKey = 'bay.pace.v1'
+export const paces = { Quick: 0.65, Normal: 1, Relaxed: 1.7 }
+type Pace = keyof typeof paces
 function load<T>(key: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -36,13 +41,15 @@ export async function openRooms(): Promise<OpenRoom[]> {
 export function useSession() {
   const [local, setLocal] = useState(() => load<Game>(localKey))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
-  const [room, setRoom] = useState<Snapshot | null>(null)
+  const [room, setRoom] = useState<(Snapshot & { since?: number }) | null>(null)
   const [mode, setMode] = useState<'home' | 'local' | 'online'>('home')
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
   const [unsaved, setUnsaved] = useState(false)
   const [intro, setIntro] = useState(false)
+  const [guide, setGuide] = useState(() => load<string>(guideKey) === 'active')
+  const [pace, setPace] = useState<Pace>(() => load<Pace>(paceKey) ?? 'Normal')
   const generation = useRef(0)
   const changing = useRef(false)
   const game = mode === 'local' ? local : mode === 'online' ? room?.game : null
@@ -56,7 +63,19 @@ export function useSession() {
     setBusy(false)
     changing.current = false
   }
+  function guideTurn(enabled: boolean) {
+    setGuide(enabled)
+    save(guideKey, enabled ? 'active' : 'done')
+  }
   function start(next: Game, deal = false) {
+    if (deal) {
+      const first = next.players.length === 1 && load<string>(guideKey) !== 'done'
+      if (first) guideTurn(true)
+      else setGuide(false)
+    } else if (guide && next.turn > 1) {
+      save(guideKey, 'done')
+      if (next.roll || next.turn > 2) setGuide(false)
+    }
     setUnsaved(!save(localKey, next))
     setLocal(next)
     setIntro(deal)
@@ -105,7 +124,12 @@ export function useSession() {
         setTicket(nextTicket)
         setIntro(true)
       }
-      setRoom((old) => (old && old.version > next.version ? old : next))
+      setRoom((old) => {
+        if (old && old.version > next.version) return old
+        // A rejoin starts at the current board. Only replay moves received while watching.
+        const since = old?.version === next.version ? old.since : old ? old.game?.last?.n ?? 0 : undefined
+        return { ...next, since }
+      })
       setMode('online')
     } catch {
       if (id === generation.current) {
@@ -124,22 +148,42 @@ export function useSession() {
   useEffect(() => {
     if (!ticket || mode !== 'online' || game?.winner != null) return
     let stopped = false
+    let polling = false
     let timer: number
     async function poll() {
+      if (polling) return
+      polling = true
       if (!document.hidden) await request({ action: 'sync', version }, ticket)
+      polling = false
       if (!stopped) timer = window.setTimeout(poll, 1800)
     }
     timer = window.setTimeout(poll, version < 0 ? 0 : 1800)
+    const resume = () => {
+      if (!document.hidden) {
+        clearTimeout(timer)
+        void poll()
+      }
+    }
+    document.addEventListener('visibilitychange', resume)
     return () => {
       stopped = true
       clearTimeout(timer)
+      document.removeEventListener('visibilitychange', resume)
     }
   }, [ticket, mode, version, request, game?.winner])
   useEffect(() => {
     if (intro || !game || game.winner !== null || !game.players[game.active].bot || mode !== 'local') return
-    const timer = setTimeout(() => start(play(game, botMove(game))), game.players.length > 2 ? 320 : 800)
+    const { first, each } = moveTiming(game.roll || 1)
+    const landed = game.last?.events.includes('rolled')
+    const travel = landed ? (first + (game.roll - 1) * each) * 1000 : 0
+    const pause = landed || game.last?.events.includes('drew') ? 1450 : 850
+    const timer = setTimeout(() => {
+      const next = play(game, botMove(game))
+      setUnsaved(!save(localKey, next))
+      setLocal(next)
+    }, travel + pause * (paces[pace] ?? 1))
     return () => clearTimeout(timer)
-  }, [game, mode, intro])
+  }, [game, mode, intro, pace])
   function move(action: Move) {
     if (!game || game.players[game.active].bot || intro) return
     if (mode === 'online') return void request({ action: 'move', version, move: action }, ticket)
@@ -153,6 +197,10 @@ export function useSession() {
     home,
     start,
     intro,
+    guide: mode === 'local' && game?.players.length === 1 && guide,
+    guideTurn,
+    pace,
+    setPace: (next: Pace) => { setPace(next); save(paceKey, next) },
     begin: () => setIntro(false),
     move,
     room,

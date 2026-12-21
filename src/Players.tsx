@@ -1,8 +1,9 @@
-import { ChessPawn, ChevronRight, UsersRound } from 'lucide-react'
+import { ChevronRight, UsersRound } from 'lucide-react'
 import { dreamPrice, dreams, finances, jobs, milestones, money } from './game'
 import type { Game, Player } from './game'
 import { portName, track } from './landing'
 import { Review } from './Review'
+import { Piece } from './Playbook'
 import { StatementTrend } from './Trading'
 import { IncomeTarget } from './Turn'
 import { Worksheet } from './Worksheet'
@@ -31,7 +32,7 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
         const row = (
           <>
             <div className="player-name">
-              <ChessPawn size={25} fill={colors[i]} color={colors[i]} />
+              <Piece seat={i} size={28} color={colors[i]} />
               <div>
                 <b>{p.name}{seat === i && ' (you)'}</b>
                 <small>{track(p).name} · {jobs[p.job].name}</small>

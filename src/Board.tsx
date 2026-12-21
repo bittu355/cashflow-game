@@ -4,7 +4,6 @@ import {
   Baby,
   BriefcaseBusiness,
   ChartNoAxesCombined,
-  ChessPawn,
   CircleDollarSign,
   Dice1,
   Dice2,
@@ -58,7 +57,7 @@ import { ports } from './tales'
 import { Actions } from './Decisions'
 import { FinalStatements, Players } from './Players'
 import { Change, HoldingReview, Line, MoneyGuide, Review } from './Review'
-import { StatementTrend } from './Trading'
+import { Cash, Coach, Journal, Piece, Recap } from './Playbook'
 import { Crossing, Progress } from './Turn'
 import { ChangeLink, Worksheet } from './Worksheet'
 
@@ -77,6 +76,9 @@ const tiles = {
   Divorce: HeartCrack,
 }
 const dice = [Dices, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6]
+const shortNames: Partial<Record<keyof typeof tiles, string>> = {
+  Spending: 'Spend', Downsized: 'Layoff', Charity: 'Give', Venture: 'Site', Lawsuit: 'Suit',
+}
 const tabs = { Board: Map, Finances: Wallet, Bank: Landmark, History }
 const colors = ['#cf4530', '#12768a', '#7246a6', '#9c6002', '#126c3c', '#a83673']
 type Props = { game: Game; session: Session; home: () => void }
@@ -162,7 +164,7 @@ function Circuit({
               onClick={() => setTile(tile === i ? null : i)}
             >
               <Icon fill={starred ? 'currentColor' : 'none'} />
-              <span>{starred ? 'Dream' : type}</span>
+              <span data-short={starred ? 'Dream' : shortNames[type] ?? type}>{starred ? 'Dream' : type}</span>
               {starred && <Star className="port-star" size={17} fill="currentColor" aria-hidden="true" />}
               {holder >= 0 && <i className="owner-flag" style={{ background: colors[holder] }}><Flag fill="white" />{holder + 1}</i>}
               <div className="pawns">
@@ -170,13 +172,7 @@ function Circuit({
                   (player, j) =>
                     !player.out && track(player) === track(p) &&
                     (j === game.roller ? position : player.position) === i && (
-                      <ChessPawn
-                        key={j}
-                        aria-label={player.name}
-                        fill={colors[j]}
-                        color="white"
-                        strokeWidth={1.5}
-                      />
+                      <Piece key={j} seat={j} name={player.name} color={colors[j]} />
                     ),
                 )}
               </div>
@@ -409,7 +405,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
     <section className="sheet passport" aria-label="Profession card">
       <img src="/payday.webp" alt="" />
       <div className="identity">
-        <ChessPawn size={34} color={colors[view]} fill={colors[view]} />
+        <Piece seat={view} color={colors[view]} size={34} />
         <div>
           <small>{p.name} · Seat {view + 1}</small>
           <h2>{j.name}</h2>
@@ -447,6 +443,9 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
             <small>{first.name} starts{game.opening.filter((n) => n === highest).length > 1 ? ' after a random tie-break' : ''}. Tap a name to view their card.</small>
           </div>
         )}
+        {game.players.length === 1 &&
+          <button className="switch tutorial-switch" role="switch" aria-checked={session.guide}
+            onClick={() => session.guideTurn(!session.guide)}>Guide my first turn <i /></button>}
         <button className="primary" onClick={session.begin}>Go to board</button>
       </div>
     </section>
@@ -516,20 +515,27 @@ export function Board({ game, session, home }: Props) {
   const panel = useRef<HTMLElement>(null)
   const heard = useRef(game.last?.n ?? 0)
   const room = session.room?.seat
+  const since = session.room?.since
+  const updates = since === undefined ? [] : game.moments?.filter(m => m.n > since) ?? []
+  const last = game.moments?.at(-1)
+  const recap = updates.length > 1 ? updates : last && game.players[last.seat].bot && !game.roll ? [last] : []
   useEffect(() => {
     // Only a move made while this screen is open is heard, never a game being resumed.
     const move = game.last
     if (!move || move.n === heard.current) return
+    const previous = heard.current
     heard.current = move.n
     const human = (i: number) => (room === undefined ? !game.players[i]?.bot : i === room)
-    const own = human(move.seat)
-    sound.move({
-      events: move.events,
-      steps: game.roll,
-      still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    const recent = game.moments?.filter(m => m.n > previous).slice(-4)
+    const batch = recent?.length ? recent : [{ ...move, steps: game.roll }]
+    sound.sequence(batch.map(m => ({
+      events: m.events,
+      steps: m.steps,
+      own: human(m.seat),
+      still: batch.length > 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       lost: game.winner !== null && !human(game.winner),
-      then: !own && game.winner === null && human(game.active) ? 'yourTurn' : undefined,
-    }, own ? 1 : 0.5)
+      then: m.n === move.n && !human(m.seat) && game.winner === null && human(game.active) ? 'yourTurn' : undefined,
+    })))
   }, [game, room])
   useEffect(() => {
     if (session.intro) sound.cue('start')
@@ -578,6 +584,11 @@ export function Board({ game, session, home }: Props) {
     const dream = !retired && winner.lastChange?.title.startsWith('Funded:') ? dreams[winner.dream] : null
     return (
       <section className="sheet victory story-end">
+        {!retired && <div className="pennants" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => <i key={i} style={{
+            left: `${(i * 37) % 100}%`, animationDelay: `${i * 32}ms`,
+          }} />)}
+        </div>}
         <img src={dream ? '/sunset.webp' : '/club.webp'} alt="" />
         <h2>
           {retired ? 'Bankrupt' : <><Trophy size={30} /> {winner.name} wins!</>}
@@ -603,7 +614,7 @@ export function Board({ game, session, home }: Props) {
   if (handoff) {
     return (
       <section className="sheet victory">
-        <ChessPawn size={62} color={colors[seat]} />
+        <Piece seat={seat} size={62} color={colors[seat]} />
         <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
           <details className="final-sheets">
@@ -643,7 +654,7 @@ export function Board({ game, session, home }: Props) {
       </div>
       <section className="panel sheet" ref={panel}>
         <div className="identity">
-          <ChessPawn color={colors[selected]} fill={colors[selected]} size={29} />
+          <Piece seat={selected} color={colors[selected]} size={34} />
           <div>
             <h2>{player.name}</h2>
             <small>
@@ -651,10 +662,7 @@ export function Board({ game, session, home }: Props) {
               {player.out ? ' · Retired' : multiplayer ? (selected === seat ? ' · You' : '') : ` · ${turn}`}
             </small>
           </div>
-          <div className="cash">
-            <small>Cash</small>
-            <b className={player.cash < 0 ? 'sale-loss' : ''}>{money(player.cash)}</b>
-          </div>
+          <Cash key={selected} amount={player.cash} />
         </div>
         {multiplayer && (
           <Players game={game} colors={colors} turn={turn} seat={seat}
@@ -682,8 +690,11 @@ export function Board({ game, session, home }: Props) {
           )}
           {tab === 'Board' && (
             <>
+              {!!recap.length && <Recap game={game} items={recap} show={() => open('History')} />}
               {!game.roll && recentChange && change.transition && <Crossing player={player} />}
-              {!game.roll && <Progress player={player} />}
+              {!game.roll && !session.guide && <Progress player={player} />}
+              {session.guide && !rolling && <Coach game={game} finish={() => session.guideTurn(false)}
+                inspect={() => open('Finances')} />}
               <fieldset disabled={session.busy || session.offline} aria-live="polite">
                 {rolling ? (
                   <p className="in-transit">
@@ -702,7 +713,7 @@ export function Board({ game, session, home }: Props) {
               {recentChange && (!game.roll || change.turn === game.turn) && (
                 <ChangeLink change={change} show={() => open('Finances')} />
               )}
-              {!!game.roll && !rolling && <Progress player={player} />}
+              {(!!game.roll || session.guide) && !rolling && <Progress player={player} />}
               <MoneyGuide player={player} />
               <div className="dream">
                 <Sailboat />
@@ -717,7 +728,7 @@ export function Board({ game, session, home }: Props) {
               {!game.roll && !recentChange && game.log[0].startsWith('Market update:') && (
                 <p className="recent">{game.log[0]}</p>
               )}
-              {game.turn === 1 && !game.roll && !free && (
+              {!session.guide && game.turn === 1 && !game.roll && !free && (
                 <p className="recent">Briefcases mark deals. Tap any space to learn what it does.</p>
               )}
             </>
@@ -747,17 +758,7 @@ export function Board({ game, session, home }: Props) {
             <Bank player={player} initial={loan} borrowOnly={!!game.referral}
               move={mine && !session.busy && !session.offline && !game.referral?.counter ? action : undefined} />
           )}
-          {tab === 'History' && (
-            <>
-              <StatementTrend player={player} />
-              <h3>Recent activity</h3>
-              {game.log.map((line, i) => (
-                <p className="entry" key={i}>
-                  {line}
-                </p>
-              ))}
-            </>
-          )}
+          {tab === 'History' && <Journal game={game} seat={selected} />}
         </div>
       </section>
     </div>

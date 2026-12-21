@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { stockLot } from '../src/exchange.ts'
 import { createGame, play } from '../src/game.ts'
 import type { Game } from '../src/game.ts'
+import type { Snapshot } from '../src/room.ts'
 import { large, small } from '../src/listings.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -563,6 +564,92 @@ test('pass and play negotiates a referral on the same turn, then returns to the 
   await page.getByLabel('View statements').selectOption('0')
   await expect(page.locator('.cash b')).toHaveText('$3,855')
   await checkWidth(page)
+})
+
+test('first turn teaches a real purchase, then history separates cash from ongoing income', async ({ page }) => {
+  await startSolo(page)
+  await fixedRolls(page)
+  const guide = page.getByRole('region', { name: 'First turn guide' })
+  await expect(guide).toContainText('$1,630')
+  await expect(button(page, 'Roll dice')).toBeInViewport({ ratio: 1 })
+  await press(page, 'Roll dice')
+  await expect(guide).toContainText('Pick a deck')
+  await activate(page.getByRole('button', { name: /Small deal/ }))
+  await expect(guide).toContainText('Review before buying')
+  await activate(page.locator('.offer'))
+  await press(page, 'Buy · $1,200')
+  await expect(guide).toContainText('First turn complete')
+  await expect(guide).toContainText('+$75')
+  await press(page, 'See my finances')
+  await expect(page.locator('.income')).toContainText('Vending machines')
+  await press(page, 'History')
+  await press(page, 'Money changes')
+  await expect(page.locator('.timeline li')).toHaveCount(1)
+  await expect(page.locator('.timeline')).toContainText('-$1,200 cash')
+  await expect(page.locator('.timeline')).toContainText('+$75/mo')
+  await page.reload()
+  await press(page, 'Resume local game')
+  await expect(guide).toHaveCount(0)
+})
+
+test('settings survive reload and small screens keep the space names and different pieces', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  await press(page, 'Game settings')
+  await page.getByRole('slider', { name: 'Volume' }).press('ArrowLeft')
+  await page.getByLabel('Local bot pace').selectOption('Relaxed')
+  await activate(page.getByRole('switch', { name: 'Harbour music' }))
+  await press(page, 'Done')
+  const game = createGame([{ name: 'Ana', job: 0, dream: 0 }], 5, first)
+  await resume(page, game)
+  await checkWidth(page)
+  expect(await page.locator('.tile.Deal span').first().evaluate(el => getComputedStyle(el, '::after').content)).toContain('Deal')
+  const icons = await page.locator('.pawns svg').evaluateAll(nodes => nodes.map(el => el.innerHTML))
+  expect(new Set(icons).size).toBe(6)
+  await press(page, 'Game settings')
+  await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('95')
+  await expect(page.getByLabel('Local bot pace')).toHaveValue('Relaxed')
+  await expect(page.getByRole('switch', { name: 'Harbour music' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('a single room update includes missed moves without replaying them on rejoin', async ({ page }) => {
+  const post = async (data: object, token?: string): Promise<{ snapshot: Snapshot; token?: string }> => {
+    const response = await page.request.post('/api/room', {
+      data, headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }
+  const profile = { name: 'Ana', job: -1, dream: 0 }
+  const host = await post({ action: 'create', profile })
+  const code = host.snapshot.code
+  const guest = await post({ action: 'join', code, profile: { ...profile, name: 'Lee' } })
+  const { snapshot } = await post({ action: 'start', code, version: guest.snapshot.version }, host.token)
+  const active = snapshot.game!.active
+  const seats = [host.token, guest.token]
+  await page.addInitScript(ticket => {
+    localStorage.setItem('bay.exchange.seat.v2', JSON.stringify(ticket))
+  }, { code, token: seats[1 - active] })
+  await page.goto('/')
+  await press(page, `Rejoin ${code}`)
+  await expect(page.locator('.player-strip')).toContainText(snapshot.profiles[active].name)
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }) })
+  let version = snapshot.version
+  for (const move of [{ type: 'borrow', amount: 1000 }, { type: 'repay', debt: 'credit', amount: 1000 }, { type: 'roll' }]) {
+    await post({ action: 'move', code, version: version++, move }, seats[active])
+  }
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.locator('.catch-up')).toContainText('3 moves', { timeout: 8000 })
+  await expect(page.locator('.catch-up')).toContainText(/Borrowed.*Repaid.*Rolled/)
+  await activate(page.locator('.catch-up'))
+  await expect(page.locator('.timeline li')).toHaveCount(3)
+  await page.reload()
+  await press(page, `Rejoin ${code}`)
+  await expect(page.locator('.postcard')).toBeVisible()
+  await expect(page.locator('.catch-up')).toHaveCount(0)
 })
 
 test('bot moves without player input', async ({ page }) => {
