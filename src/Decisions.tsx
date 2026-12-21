@@ -36,7 +36,9 @@ function CompareFees({ game, proposed }: { game: Game; proposed: DealPreview }) 
   )
 }
 
-function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank: (amount: number) => void }) {
+function DealHandoff({ game, move, work, bank, chat }: Choice & {
+  work: DealWork; bank: (amount: number) => void; chat?: Session['chat']
+}) {
   const p = game.players[game.active]
   const a = game.offers[0]
   const r = game.referral
@@ -46,6 +48,7 @@ function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank
   const [amount, setAmount] = useState(work.counter ?? (r && work.hidden ? '' : String(r ? Math.floor(r.fee / 2) : 250)))
   const [compare, setCompare] = useState(false)
   const regular = regularOffer(game)
+  const discuss = chat && game.deal ? (restore: () => void) => chat.show(game.deal!.id, restore) : undefined
   const fee = Number(amount)
   const max = r ? regular ? r.fee - 1 : Math.min(r.fee - 1, p.cash - a.price) : 5000
   const valid = !!amount && Number.isInteger(fee) && fee >= 0 && fee <= max
@@ -54,6 +57,7 @@ function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank
     const deal = dealPreview(game)
     return (
       <Review className="primary" title="Revised offer" trigger={`Review ${buyer.name}’s offer · ${money(r.fee)}`}
+        discuss={discuss}
         decision={{ label: 'Accept offer', run: () => move({ type: 'accept' }) }}>
         <p>{buyer.name} will buy {a.name} and pay you {money(r.fee)} for the introduction. The payment and purchase happen together.</p>
         <Change label="Your cash" before={p.cash} after={p.cash + r.fee} />
@@ -81,6 +85,7 @@ function DealHandoff({ game, move, work, bank }: Choice & { work: DealWork; bank
     }
   return (
     <Review className="quiet" title={r ? 'Offer a lower fee' : 'Offer this deal'}
+      discuss={discuss}
       trigger={<><Handshake size={19} />{r ? 'Suggest a lower fee' : 'Offer to another player'}</>}
       decision={decision}>
       <p>{r ? 'If they accept, you buy the investment immediately. If they decline, the deal closes.' :
@@ -230,7 +235,7 @@ export function Actions({ game, seat, session, move, open, work }: {
       <h3>{p.name}’s {shared || r ? 'decision' : 'turn'}</h3>
       {game.queue.includes(seat) && <p className="response">You can respond after {p.name}. Watch for your turn.</p>}
       {game.story ? <Receipt game={game} seat={seat} /> : <p>Waiting for the next move…</p>}
-      {regularOffer(game) && <DealSheet game={game} />}
+      {regularOffer(game) && <DealSheet game={game} chat={session.chat} />}
       {session.room?.idle && (
         <button className="quiet" onClick={() => session.command('skip')}>Skip inactive turn</button>
       )}
@@ -281,9 +286,9 @@ export function Actions({ game, seat, session, move, open, work }: {
           {game.offers.length > 0 && (
             <>
               {!r?.counter && (regularOffer(game) ?
-                <DealSheet game={game} work={work} buy={buy} bank={bank} /> :
+                <DealSheet game={game} work={work} buy={buy} bank={bank} chat={session.chat} /> :
                 <Offer game={game} index={0} buy={buy} bank={bank} />)}
-              <DealHandoff {...props} work={work} bank={bank} />
+              <DealHandoff {...props} work={work} bank={bank} chat={session.chat} />
               {extraCredit > 0 && <p className="response">You borrowed {money(extraCredit)} since this offer. {money(debtCost('credit', extraCredit))}/mo in interest stays even if you pass.</p>}
               {r?.counter && <small>Declining transfers no fee. The buyer keeps any loan.</small>}
             </>

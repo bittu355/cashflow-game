@@ -6,6 +6,7 @@ import {
   ChartNoAxesCombined,
   ChevronRight,
   CircleHelp,
+  MessageCircle,
   ReceiptText,
   Store,
   X,
@@ -41,6 +42,7 @@ type ReviewProps = {
   decision?: Decision
   footer?: ReactNode
   disabled?: boolean
+  discuss?: (restore: () => void) => void
 }
 
 export function Review({
@@ -51,9 +53,11 @@ export function Review({
   decision,
   footer,
   disabled,
+  discuss,
 }: ReviewProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
+  const suspended = useRef(false)
   const id = useId()
   useEffect(() => {
     const dialog = ref.current
@@ -74,7 +78,13 @@ export function Review({
         className={className}
         disabled={disabled}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          // Chat can be switched off while the review is suspended.
+          if (suspended.current && ref.current) {
+            suspended.current = false
+            ref.current.showModal()
+          } else setOpen(true)
+        }}
       >
         {trigger}
       </button>
@@ -83,7 +93,7 @@ export function Review({
           ref={ref}
           className="review"
           aria-labelledby={id}
-          onClose={() => setOpen(false)}
+          onClose={() => { if (!suspended.current) setOpen(false) }}
           onClick={(e) => {
             if (e.target === ref.current) ref.current.close()
           }}
@@ -99,6 +109,21 @@ export function Review({
             </button>
           </div>
           <div className="review-body">
+            {discuss && <button className="chat-link" onClick={e => {
+              const dialog = ref.current!
+              const button = e.currentTarget
+              const body = button.parentElement!
+              const position = body.scrollTop
+              suspended.current = true
+              dialog.close()
+              discuss(() => {
+                if (!dialog.isConnected) return
+                suspended.current = false
+                dialog.showModal()
+                button.focus({ preventScroll: true })
+                body.scrollTop = position
+              })
+            }}><MessageCircle size={18} /> Discuss this deal</button>}
             {typeof children === 'function' ? children(() => setOpen(false)) : children}
           </div>
           <div className="review-foot">

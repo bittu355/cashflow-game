@@ -55,6 +55,8 @@ import { issuers } from './exchange'
 import { dealPreview } from './investments'
 import { dreamPort, harbor, ownerOf, portName, track, ventureAt } from './landing'
 import type { Session } from './session'
+import { seatColors as colors } from './room'
+import { ChatButton } from './TableChat'
 import { ports } from './tales'
 import { Actions } from './Decisions'
 import { DecisionReceipt } from './DecisionReceipt'
@@ -86,7 +88,6 @@ const shortNames: Partial<Record<keyof typeof tiles, string>> = {
   Spending: 'Spend', Downsized: 'Layoff', Charity: 'Give', Venture: 'Site', Lawsuit: 'Suit',
 }
 const tabs = { Board: Map, Finances: Wallet, Bank: Landmark, History }
-const colors = ['#cf4530', '#12768a', '#7246a6', '#9c6002', '#126c3c', '#a83673']
 type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
@@ -481,6 +482,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
           <small>Try the deal maths before you see the answer. You can always skip.</small>
         </>}
         <button className="primary" onClick={session.begin}>Go to board</button>
+        {session.chat && <ChatButton feed={session.chat} board={session.begin} />}
       </div>
     </section>
   )
@@ -585,6 +587,7 @@ export default function Board({ game, session, home }: Props) {
     return () => { document.title = 'Capital Bay' }
   }, [multiplayer, session.intro, game.winner, turn])
   useEffect(() => {
+    if (session.chat?.get().open) return
     if (handoff || session.intro || game.winner !== null) {
       window.scrollTo(0, 0)
       return
@@ -602,7 +605,7 @@ export default function Board({ game, session, home }: Props) {
       behavior === 'instant' ? 0 : 110,
     )
     return () => clearTimeout(timer)
-  }, [game.turn, game.roll, game.chosen, game.winner, mine, complete, tab, rolling, handoff, session.intro])
+  }, [game.turn, game.roll, game.chosen, game.winner, mine, complete, tab, rolling, handoff, session.intro, session.chat])
   const action: Action = (move) => {
     if (session.busy || session.offline) return
     session.move(move)
@@ -642,6 +645,7 @@ export default function Board({ game, session, home }: Props) {
           {!multiplayer && ` · Net worth ${money(finances(winner).worth)}`}
         </p>
         <FinalStatements game={game} colors={colors} />
+        {session.chat && <ChatButton feed={session.chat} />}
         <button className="primary" onClick={home}>
           Main menu
         </button>
@@ -705,6 +709,7 @@ export default function Board({ game, session, home }: Props) {
         </div>
         {multiplayer && (
           <Players game={game} colors={colors} turn={turn} seat={seat}
+            chat={session.chat && <ChatButton feed={session.chat} board={() => open('Board')} />}
             inspect={(i) => open('Finances', loanStep, i)}
             returnToBoard={turnDue ? () => open('Board') : undefined} />
         )}

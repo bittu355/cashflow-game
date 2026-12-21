@@ -50,6 +50,7 @@ export function Invite({ room }: { room: Snapshot }) {
           </Review>
         )}
       </div>
+      {room.live && <small>Live codes start with the number 1.</small>}
       {localOnly ? (
         <small>This link only works on this device. Open the game at its Wi-Fi address to invite phones.</small>
       ) : (

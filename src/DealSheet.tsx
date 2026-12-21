@@ -12,6 +12,7 @@ import { topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
 import { Change, Line, Review, StressTest } from './Review'
 import type { DealWork, Detail } from './useDealWork'
+import type { TableFeed } from './useTableChat'
 import { EntryPreview } from './Worksheet'
 import './deals.css'
 
@@ -319,8 +320,8 @@ function Reveal({ deal, game, work }: { deal: DealPreview; game: Game; work: Dea
   )
 }
 
-export function DealSheet({ game, work, buy, bank }: {
-  game: Game; work?: DealWork; buy?: () => void; bank?: (loan: number) => void
+export function DealSheet({ game, work, buy, bank, chat }: {
+  game: Game; work?: DealWork; buy?: () => void; bank?: (loan: number) => void; chat?: TableFeed
 }) {
   const deal = dealPreview(game)
   const { asset: a, fee, shortfall, possible } = deal
@@ -334,6 +335,7 @@ export function DealSheet({ game, work, buy, bank }: {
       { label: `Buy · ${money(a.price + fee)}${a.mortgage && !fee ? ' down' : ''}`, run: buy }
   return (
     <Review title={a.name} className="offer deal-offer" decision={decision}
+      discuss={chat && game.deal ? restore => chat.show(game.deal!.id, restore) : undefined}
       footer={solving && work && <button className="primary" disabled={!valid} onClick={() => work.check(!!shortfall)}>Check my numbers</button>}
       trigger={<>
         <span className={`stamp ${a.kind}`}><Icon /></span>

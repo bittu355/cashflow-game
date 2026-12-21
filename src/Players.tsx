@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ChevronRight, UsersRound } from 'lucide-react'
 import { dreamPrice, dreams, finances, jobs, milestones, money } from './game'
 import type { Game, Player } from './game'
@@ -66,7 +67,8 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
   )
 }
 
-export function Players({ game, colors, turn, seat, inspect, returnToBoard }: Table & {
+export function Players({ game, colors, turn, seat, inspect, returnToBoard, chat }: Table & {
+  chat?: ReactNode
   turn: string; seat: number; inspect: (index: number) => void; returnToBoard?: () => void
 }) {
   return (
@@ -82,6 +84,7 @@ export function Players({ game, colors, turn, seat, inspect, returnToBoard }: Ta
           </>
         )}
       </Review>
+      {chat}
       <div role="status">
         {returnToBoard ? (
           <button className="turn-link" aria-label={`Return to ${turn.toLowerCase()}`} onClick={returnToBoard}>

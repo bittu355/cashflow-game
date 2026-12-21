@@ -23,13 +23,14 @@ import { buyout, clubGift, createGame, creditRate, dreams, goal, jobs, loanStep,
 import { portName } from './landing'
 import { propertyFee } from './listings'
 import type { Profile } from './game'
-import { roomCode, type OpenRoom } from './room'
+import { roomCode, tableNames, type OpenRoom } from './room'
 import { onlineReady, openRooms, paces, useSession } from './session'
 import type { Session } from './session'
 import { sound } from './audio'
 import type { Cue } from './audio'
 import { Invite } from './Invite'
 import { Review } from './Review'
+import TableChat, { ChatButton } from './TableChat'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
@@ -198,12 +199,14 @@ function Setup({ mode, session, back, initialCode = '' }: {
               minLength={8}
               maxLength={8}
               autoCapitalize="characters"
+              aria-describedby={code.startsWith('1') ? 'live-code-note' : undefined}
               autoComplete="off"
               spellCheck={false}
               value={code}
               onChange={(e) => chooseRoom(e.target.value)}
             />
           </label>
+          {code.startsWith('1') && <small id="live-code-note">Live codes start with the number 1.</small>}
           {!initialCode && <Directory choose={chooseRoom} />}
         </>
       )}
@@ -217,12 +220,15 @@ function Setup({ mode, session, back, initialCode = '' }: {
         {mode === 'local' ? `Player ${profiles.length + 1} of ${count}` : 'Your name'}
         <input
           placeholder={fallback}
+          list={mode === 'online' ? 'table-names' : undefined}
           maxLength={16}
           value={name}
           autoComplete="off"
           onChange={(e) => setName(e.target.value)}
         />
+        {mode === 'online' && <datalist id="table-names">{tableNames.map(alias => <option key={alias} value={alias} />)}</datalist>}
       </label>
+      {mode === 'online' && <small>Choose a nickname, not your real name. Live tables use the suggested names or assign a harbour animal.</small>}
       <label>
         Your dream <b className="price">{money(dreams[dream].price)}</b>
         <select value={dream} onChange={(e) => setDream(+e.target.value)}>
@@ -316,7 +322,10 @@ function Waiting({ session }: { session: Session }) {
           </div>
           {maxBots > 0 ? <Invite room={room} /> : <p>Room full · {room.code}</p>}
           <div className="lobby-players" aria-live="polite">
-            <b>Players ({room.profiles.length}/6)</b>
+            <div className="lobby-heading">
+              <b>Players ({room.profiles.length}/6)</b>
+              {session.chat && <ChatButton feed={session.chat} />}
+            </div>
             {room.profiles.map((p, i) => (
               <div className="lobby-player" key={p.name}>
                 <b>{p.name} {room.seat === i && '(you)'}</b>
@@ -324,6 +333,7 @@ function Waiting({ session }: { session: Session }) {
               </div>
             ))}
           </div>
+          {!room.live && <small>This table uses standard updates. Chat is available on live tables.</small>}
           {room.seat === 0 ? (
             <>
               <BotCount max={maxBots} bots={availableBots} set={setBots} />
@@ -607,6 +617,7 @@ export function App() {
         </aside>
       )}
       {guide && <Guide close={() => setGuide(false)} />}
+      {s.chat && s.room && <TableChat feed={s.chat} room={s.room} connected={s.connected} />}
     </main>
   )
 }
