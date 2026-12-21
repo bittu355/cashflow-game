@@ -139,6 +139,12 @@ test('the server resolves bot moves in one version but waits for the human to ac
   assert.equal(closed.game?.players[1].assets[1].name, 'Vending machines')
   const batch = closed.game!.moments!.filter(m => m.n > proposed.game!.last!.n)
   assert.equal(batch[0].cash, 150)
+  const receipt = batch[0].decision!
+  assert.equal(receipt.buyer, 1)
+  assert.deepEqual(receipt.sides.map(s => s.after.cash - s.before.cash), [150, -1350])
+  assert.deepEqual(receipt.sides.map(s => s.after.flow - s.before.flow), [0, 75])
+  const synced = await send({ action: 'sync', version: -1 })
+  assert.deepEqual(synced.game!.moments!.find(m => m.n === batch[0].n)?.decision, receipt)
   assert.match(batch[0].title, /referral fee/)
   assert.ok(batch.some(m => m.seat === 1 && m.steps === 1))
   assert.ok(batch.some(m => m.seat === 2 && m.steps === 1))

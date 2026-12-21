@@ -4,6 +4,8 @@ import {
   jobs, loanStep, milestones, money, net, recovery, rescueRate, total,
 } from './economy.ts'
 import type { Debt } from './economy.ts'
+import { combinedEntries, emptyReport, openingSide, recordSale, regularOffer, resolveDeal } from './deals.ts'
+import type { Decision, OpenDeal, Report } from './deals.ts'
 import {
   contractKinds, initialMarket, issuers, marketContract, settleProjects, stockLot, trade,
 } from './exchange.ts'
@@ -25,6 +27,7 @@ export type Moment = LastMove & {
   scene?: Story['scene']
   cash: number
   flow: number
+  decision?: Decision
 }
 export type { GameEvent } from './events.ts'
 export * from './economy.ts'
@@ -170,6 +173,8 @@ export type Game = {
   // Missing in games saved before moves reported what they did.
   last?: LastMove
   moments?: Moment[]
+  deal?: OpenDeal
+  reports?: Report[]
 }
 const amount = z.int().positive().max(100000).multipleOf(loanStep)
 const security = z.int().min(0).lt(issuers.length)
@@ -241,6 +246,7 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
   const active = tied.length > 1 ? tied[rng(tied.length)] : tied[0] ?? 0
   return {
     players,
+    reports: players.map(emptyReport),
     active, roller: active, firstSeat: active, opening, lab, quotes, exchange: false, queue: [],
     marks: dreams.map(() => []),
     decks: {},
@@ -310,6 +316,8 @@ function logChange(g: Game, before: Player, seat: number, action: Move['type'], 
   const flow = total(entries.income) - total(entries.expenses)
   const worth = total(entries.assets) - total(entries.liabilities)
   if (!title && Object.values(entries).every((side) => !Object.keys(side).length)) return
+  const side = g.deal?.sides.find(s => s.seat === seat)
+  if (side) side.entries = combinedEntries(side.entries, entries)
   p.lastChange = {
     turn: g.turn, title: title || g.story?.title || 'Market update', action, entries,
     cash: entries.assets.Cash ?? 0, flow, worth, closing,
@@ -468,6 +476,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(g.roll && space === 'Deal' && !g.chosen && p.cash >= 0)
       note(g, 'drew')
       g.story = reveal(g, move.size, rng).story
+      if (regularOffer(g)) g.deal = { id: g.last.n, sides: [openingSide(p, seat)] }
       log(`Chose a ${move.size} deal. ${g.story.title}. ${g.story.text}`)
       break
     }
@@ -476,6 +485,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(transferable(g) && recipient && !recipient.out && recipient.freeAt === null &&
         recipient !== p && p.cash >= 0 && recipient.cash >= 0 && move.fee >= 0 && move.fee <= 5000)
       g.referral = { to: move.to, fee: move.fee, counter: false }
+      g.deal?.sides.push(openingSide(recipient, move.to))
       note(g, 'offered')
       log(`Offered ${g.offers[0].name} to ${recipient.name} for a ${money(move.fee)} fee.`)
       g.active = move.to
@@ -537,6 +547,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
         'Not enough cash to close this mortgage.',
       )
       const buyer = premium ? saleBuyer(g, move.index) : undefined
+      if (a.special !== 'deposit') recordSale(g.reports?.[seat], profit)
       closing = buyer?.closing
       p.assets.splice(move.index, 1)
       p.cash += proceeds
@@ -586,7 +597,10 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       Object.assign(p, ticket.after)
       note(g, move.quantity > 0 ? 'tradeBuy' : 'tradeSell')
       title = `${move.quantity > 0 ? 'Bought' : 'Sold'} ${Math.abs(move.quantity)} ${issuers[move.security].symbol}`
-      if (move.quantity < 0) closing = `Gain or loss: ${money(ticket.profit)}.`
+      if (move.quantity < 0) {
+        recordSale(g.reports?.[seat], ticket.profit)
+        closing = `Gain or loss: ${money(ticket.profit)}.`
+      }
       log(`${title} at ${money(g.quotes[move.security].price)} each. ${closing ?? ''}`)
       end = true
       break
@@ -718,10 +732,11 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     : move.type === 'accept' ? `Accepted a referral fee for ${g.offers[0].name}`
     : move.type === 'pass' ? (g.offers.length ? 'Passed on the deal' : 'Ended turn')
     : title || g.log[0].replace(`${g.turn}. ${p.name}: `, '')
+  const decision = end ? resolveDeal(g, move.type) : undefined
   if (end && g.winner === null) advance(g, rng)
   const before = state.players[seat]
   g.moments = [...(state.moments ?? []).slice(-23), {
-    ...g.last, turn: state.turn, title: headline,
+    ...g.last, turn: state.turn, title: headline, decision,
     steps: move.type === 'roll' ? g.roll : undefined,
     scene: card?.scene, cash: p.cash - before.cash, flow: finances(p).flow - finances(before).flow,
   }]
