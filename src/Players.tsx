@@ -3,9 +3,11 @@ import { ChevronRight, UsersRound } from 'lucide-react'
 import { dreamPrice, dreams, finances, jobs, milestones, money } from './game'
 import type { Game, Player } from './game'
 import { portName, track } from './landing'
+import { LeaveTable } from './LeaveTable'
 import { DecisionReport } from './DecisionReceipt'
 import { Review } from './Review'
 import { Piece } from './Playbook'
+import type { Session } from './session'
 import { StatementTrend } from './Trading'
 import { IncomeTarget } from './Turn'
 import { Worksheet } from './Worksheet'
@@ -15,6 +17,7 @@ type Table = { game: Game; colors: string[] }
 
 function status(p: Player) {
   if (p.out) return 'Retired'
+  if (p.absent) return p.absent === 'away' ? 'Away, bot playing' : 'Left, bot playing'
   if (p.cash < 0) return 'Cash shortfall'
   if (p.skip) return `Skipping ${p.skip} ${p.skip === 1 ? 'turn' : 'turns'}`
   const { ready, covered } = milestones(p)
@@ -67,8 +70,8 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
   )
 }
 
-export function Players({ game, colors, turn, seat, inspect, returnToBoard, chat }: Table & {
-  chat?: ReactNode
+export function Players({ game, colors, turn, seat, inspect, returnToBoard, chat, session }: Table & {
+  chat?: ReactNode; session: Session
   turn: string; seat: number; inspect: (index: number) => void; returnToBoard?: () => void
 }) {
   return (
@@ -81,6 +84,7 @@ export function Players({ game, colors, turn, seat, inspect, returnToBoard, chat
             {!!game.queue.length && <p>Next to respond: {game.queue.map((i) => game.players[i].name).join(', ')}.</p>}
             <p>Tap a player to see their finances.</p>
             <PlayerList game={game} colors={colors} seat={seat} inspect={(i) => { close(); inspect(i) }} />
+            <LeaveTable session={session} />
           </>
         )}
       </Review>

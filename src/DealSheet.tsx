@@ -182,6 +182,7 @@ export function Impact({ deal, feeTo, children }: { deal: DealPreview; feeTo?: s
       {!!a.mortgage && <Line label={`${a.kind === 'Property' ? 'Mortgage' : 'Business loan'} · ${loanRate}% of ${money(a.mortgage)}`}>{money(-service(a.mortgage))}</Line>}
       {(!!a.mortgage || !!interest) && <Line label="Investment alone">{signed(net(a))}/mo</Line>}
       {!!interest && <Line label={`Bank · ${creditRate}% ${bank < 0 ? 'saved' : 'on'} ${money(Math.abs(bank))}`}>{signed(-interest)}/mo</Line>}
+      {bank > 0 && net(a) > 0 && <small>The bank interest stops when you repay the {money(bank)}. {a.name} alone then adds {money(net(a))} a month.</small>}
       {!!other && <Line label="Other changes since offer">{signed(other)}/mo</Line>}
       {combined <= 0 && <small>{combined === 0 ? 'Monthly cashflow stays level.' :
         `This costs you ${money(-combined)} each month after interest.`} This is not a forecast of a sale.</small>}

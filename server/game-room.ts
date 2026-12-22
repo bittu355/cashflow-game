@@ -3,7 +3,7 @@ import type { D1Database, DurableObjectState, WebSocket as Peer } from '@cloudfl
 import { tableNames } from '../src/room.ts'
 import type { Message } from '../src/chat.ts'
 import type { Snapshot } from '../src/room.ts'
-import { Chat, chatCommands, joinChat } from './chat.ts'
+import { Chat, chatCommands, joinChat, leaveChat } from './chat.ts'
 import { report } from './moderation.ts'
 import { commands, hash, seatOf, snapshot, transition, ttl } from './room-core.ts'
 import type { Command, Room } from './room-core.ts'
@@ -109,12 +109,23 @@ export class GameRoom {
       if ('status' in next || cmd.action === 'sync') return next
       kv.put('room', next.room)
       if (next.token) joinChat(storage)
+      if (cmd.action === 'leave' && !next.room.game) leaveChat(storage, next.seat)
       if (next.room.listed && (!next.room.game || cmd.action === 'start'))
         kv.put('pending', next.room.version)
       return next
     })
     if ('status' in result) return Response.json(result.body, { status: result.status })
     const { room, seat, token } = result
+    if (cmd.action === 'leave') {
+      // Sockets and passes remember a seat number. Reconnecting gives each player their new one.
+      for (const [key] of kv.list({ prefix: 'pass:' })) kv.delete(key)
+      const moved = room.game ? this.ctx.getWebSockets(String(seat)) : this.ctx.getWebSockets()
+      for (const peer of moved) peer.close(1000, 'Seats changed')
+      await this.schedule()
+      this.publish(room)
+      if (kv.get('pending') === room.version) await this.updateDirectory(room)
+      return Response.json({ left: true })
+    }
     const view = this.view(room, seat)
     if (cmd.action === 'sync') {
       const changed = cmd.live && (cmd.live.sockets !== view.live?.sockets || cmd.live.chat !== view.live?.chat)

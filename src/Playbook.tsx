@@ -56,7 +56,7 @@ function lesson(game: Game) {
   if (game.exchange) return ['Read the quote', 'Try a quantity to see the cost. You can pass without placing an order.']
   if (deal) return ['Review before buying', `Open ${deal.name}. You need ${money(deal.price)} up front. ${deal.remaining ? 'When will it start paying?' : 'What stays with you after interest?'} You can still pass.`]
   switch (currentSpace(p)) {
-    case 'Deal': return ['Pick a deck', 'Try Small deal to risk less cash. Drawing a card never commits you to buying.']
+    case 'Deal': return ['Pick a deck', 'Try Local deal to risk less cash. Drawing a card never commits you to buying.']
     case 'Charity': return ['Choose your pace', 'Donate for extra dice or keep your savings. End turn to keep the cash.']
     case 'Spending': return ['Check the bill', game.finance ? 'Cash is already deducted. Credit returns it but adds monthly interest.' : 'This bill changes cash now. Check the receipt, then end your turn.']
     case 'Market': return ['Read the market', 'Check whether this affects an investment you own. If not, end your turn.']

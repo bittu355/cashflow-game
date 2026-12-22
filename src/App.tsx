@@ -29,6 +29,8 @@ import type { Session } from './session'
 import { sound } from './audio'
 import type { Cue } from './audio'
 import { Invite } from './Invite'
+import { reportCrash } from './crash'
+import { LeaveTable } from './LeaveTable'
 import { Review } from './Review'
 import TableChat, { ChatButton } from './TableChat'
 import '@fontsource-variable/fraunces'
@@ -334,8 +336,9 @@ function Waiting({ session }: { session: Session }) {
             ))}
           </div>
           {!room.live && <small>This table uses standard updates. Chat is available on live tables.</small>}
-          {room.seat === 0 ? (
+          {room.seat === 0 || room.idle ? (
             <>
+              {room.seat !== 0 && <p>{room.profiles[0].name} has not started yet. You can start for the table.</p>}
               <BotCount max={maxBots} bots={availableBots} set={setBots} />
               <button
                 className="primary"
@@ -346,8 +349,9 @@ function Waiting({ session }: { session: Session }) {
               </button>
             </>
           ) : (
-            <p>Waiting for the host to start…</p>
+            <p>Waiting for {room.profiles[0].name} to start…</p>
           )}
+          <LeaveTable session={session} />
         </>
       )}
       <button className="quiet" onClick={session.home}>
@@ -372,7 +376,7 @@ function Guide({ close }: { close: () => void }) {
       </div>
       <h3>First, replace your salary</h3>
       <p>Roll one die to move. Each Payday you pass or land on pays your monthly cashflow: income minus expenses. Tap a space to see what happens there.</p>
-      <p>Every second space is a Deal. Choose a small deal ({money(5000)} or less) or a big deal ({money(6000)} or more down) before you see it. Compare the cash you need with what you keep each month. Buy, offer an eligible deal to a neighbour or pass.</p>
+      <p>Every second space is a Deal. Choose a local deal ({money(5000)} or less) or a major deal ({money(6000)} or more down) before you see it. Compare the cash you need with what you keep each month. Buy, offer an eligible deal to a neighbour or pass.</p>
       <details>
         <summary>Work it out</summary>
         <p>Try the Practice table from the menu to start with a specific deal. You can also play short stories there. Neither replaces your saved game.</p>
@@ -401,8 +405,8 @@ function Guide({ close }: { close: () => void }) {
       </details>
       <details>
         <summary>Share cards and the Market</summary>
-        <p>There are 56 small deals, 42 big deals, 42 Market cards and 42 Spending cards. Several deals share a name but differ in price, loan and income, so compare each one.</p>
-        <p>Two in five small deals are share cards. Each names one of five stocks and funds, or gold, at one price. Only the player who drew the card can buy, as many units as they can afford. Everyone in the city who owns units can sell at that price. Dividends are monthly income. A capital gain is a profit from selling for more than you paid.</p>
+        <p>There are 56 local deals, 42 major deals, 42 Market cards and 42 Spending cards. Several deals share a name but differ in price, loan and income, so compare each one.</p>
+        <p>Two in five local deals are share cards. Each names one of five stocks and funds, or gold, at one price. Only the player who drew the card can buy, as many units as they can afford. Everyone in the city who owns units can sell at that price. Dividends are monthly income. A capital gain is a profit from selling for more than you paid.</p>
         <p>Other investments sell only when a Market card brings a buyer, except deposits and sales to cover a shortfall. Some buyers want homes, small blocks, apartments, commercial property, businesses or land, and pay more for them. If nobody owns that kind, they pay less for something else. Everyone who owns the named investment may respond. Subtract debt and {propertyFee}% property closing costs. Negotiate once at the risk of losing the offer. Market cards can also bring repairs, put one payday at risk or lift the income of every business.</p>
         <p>Transfer a deal for a fee only if the recipient buys it. They can make a lower, binding offer. A refusal closes the deal without payment.</p>
       </details>
@@ -412,14 +416,14 @@ function Guide({ close }: { close: () => void }) {
         <p>If cash goes negative, borrow or sell investments to the bank for {rescueRate}% of the cash you put in. With nothing left to sell, declare bankruptcy. The bank writes off the unpaid balance and half of your bank, vehicle, card, store and consumer debts, and you miss three turns. If your monthly cashflow is still not positive, you are out of the game.</p>
       </details>
       <details>
-        <summary>Bills, babies, downsizing and charity</summary>
-        <p>Spending bills are automatic. Some can go on credit. Baby adds childcare for up to three children. On Downsized, pay one month of total expenses and miss two turns. It also ends a charity pass.</p>
-        <p>On Charity, give 10% of total monthly income to choose one or two dice for your next three rolls. In the Club, a {money(clubGift)} gift gives a permanent choice of one to three dice.</p>
+        <summary>Bills, children, layoffs and giving</summary>
+        <p>Spending bills are automatic. Some can go on credit. New arrival adds childcare for up to three children. On Laid off, pay one month of total expenses and miss two turns. It also ends a ferry pass.</p>
+        <p>On Community, give 10% of total monthly income to choose one or two dice for your next three rolls. In the Club, a {money(clubGift)} gift gives a permanent choice of one to three dice.</p>
       </details>
       <details>
         <summary>Ports, businesses and dreams</summary>
         <p>The trust takes over your city accounts and pays {buyout} times your investment income after investment loan and bank credit interest. Collect once on entry and at every port you pass. Bank borrowing stops.</p>
-        <p>Roll two dice. Each business is sold once. A matching flag shows its owner, and nobody else can buy it. An audit or a lawsuit takes half your cash and a divorce takes all of it. Your businesses stay.</p>
+        <p>Roll two dice. Each business is sold once. A matching flag shows its owner, and nobody else can buy it. A tax review or a court claim takes half your cash and a separation takes all of it. Your businesses stay.</p>
         <p>Each port has two dreams. When a rival lands at the port of your dream, their marker adds its original price to what you must pay. Each rival counts once.</p>
       </details>
       <details>
@@ -600,6 +604,7 @@ export function App() {
             <button className="practice-link" onClick={() => s.rehearse()}>
               <Ticket size={22} /> Practice table <ChevronRight size={18} />
             </button>
+            <a className="privacy-link" href="/privacy.html">Privacy</a>
           </div>
         </div>
       )}
@@ -626,6 +631,9 @@ export class Recovery extends Component<{ children: ReactNode }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  componentDidCatch(error: unknown) {
+    reportCrash(error)
   }
   render() {
     return this.state.failed ? (

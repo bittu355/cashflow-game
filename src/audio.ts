@@ -131,7 +131,7 @@ const voices: Record<Cue, Voice> = {
   closed: (o, t) => tone(o, t, G4, 0.45, { type: 'triangle', to: C3, g: 0.1 }),
   shortfall: (o, t) => notes(o, t, [[0, 740, 0.09], [0.14, 740, 0.09], [0.28, 587, 0.16]], { type: 'triangle', g: 0.11 }),
 
-  // Rat Race spaces.
+  // City spaces.
   deal: (o, t) => {
     noise(o, t, 0.09, { f: 1200, to: 4200, g: 0.09 })
     return tone(o, t + 0.04, E5, 0.1, { g: 0.07 })

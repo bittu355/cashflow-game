@@ -142,7 +142,8 @@ function Transcript({ room, feed, page, select }: Props & { page: ChatPage; sele
 function Composer({ feed, page, room }: Props & { page: ChatPage }) {
   const { draft, sending } = useSyncExternalStore(feed.subscribe, feed.get)
   const [more, setMore] = useState(false)
-  if (page.cursor >= messageLimit || room.game?.winner != null || page.silenced.includes(room.seat))
+  const ended = room.game?.winner != null
+  if (page.cursor >= messageLimit || page.silenced.includes(room.seat))
     return <p className="chat-compose">{page.silenced.includes(room.seat) ?
       'Posting is paused for your seat.' : 'This conversation is now read-only.'}</p>
   return (
@@ -156,10 +157,10 @@ function Composer({ feed, page, room }: Props & { page: ChatPage }) {
       </details>}
       <div className="chat-reply-title">
         <b>Quick replies</b>
-        <button onClick={() => setMore(!more)}>{more ? 'Greetings' : 'Deal talk'} <ChevronRight size={16} /></button>
+        {!ended && <button onClick={() => setMore(!more)}>{more ? 'Greetings' : 'Deal talk'} <ChevronRight size={16} /></button>}
       </div>
       <div className="chat-replies">
-        {phrases.map((phrase, index) => (index >= 4) === more &&
+        {phrases.map((phrase, index) => (ended ? [2, 3, 8, 9].includes(index) : index < 8 && (index >= 4) === more) &&
           <button key={index} disabled={sending} onClick={() => feed.send({ phrase: index })}>{phrase}</button>)}
       </div>
       {page.mode === 'text' && <form onSubmit={e => {

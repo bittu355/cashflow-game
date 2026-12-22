@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod'
-import { botMove, createGame, moveSchema, play, profileSchema } from '../src/game.ts'
+import { botMove, createGame, moveSchema, play, profileSchema, seatControl } from '../src/game.ts'
 import type { Random } from '../src/game.ts'
 import { roomCode, type Snapshot } from '../src/room.ts'
 
@@ -9,7 +9,9 @@ export const commands = z.discriminatedUnion('action', [
   z.object({ action: z.literal('create'), profile: profileSchema, listed: z.boolean().default(false), lab: z.boolean().default(false) }),
   z.object({ action: z.literal('join'), code: member.code, profile: profileSchema }),
   z.object({ action: z.literal('sync'), ...member, live: z.object({ sockets: z.boolean(), chat: z.boolean() }).optional() }),
-  z.object({ action: z.enum(['start', 'skip']), ...member, bots: z.int().min(0).max(5).default(0) }),
+  z.object({ action: z.enum(['start', 'skip', 'cover']), ...member, bots: z.int().min(0).max(5).default(0) }),
+  z.object({ action: z.literal('leave'), code: member.code }),
+  z.object({ action: z.literal('return'), code: member.code }),
   z.object({ action: z.literal('move'), ...member, move: moveSchema }),
 ])
 export type Command = z.infer<typeof commands>
@@ -67,19 +69,33 @@ export function transition(cmd: Command, code: string, room: Room | null, auth: 
     seat = seatOf(room, auth)
     if (seat < 0) return fail(403, 'This device has no seat in the room.')
     if (cmd.action === 'sync') return { room, seat, token }
-    if (cmd.version !== room.version) return fail(409, 'Board updated. Check the new turn.')
-    if (cmd.action === 'start') {
+    if (cmd.action === 'leave') {
+      if (room.game) {
+        // An empty hash matches no ticket, so the old device cannot act for the bot.
+        room.seats[seat] = ''
+        if (room.game.winner === null) room.game = seatControl(room.game, seat, 'left')
+      } else {
+        // Seat 0 is the host, so the next player in line inherits the lobby.
+        room.seats.splice(seat, 1)
+        room.profiles.splice(seat, 1)
+      }
+    } else if (cmd.action === 'return') {
+      if (room.game?.winner !== null || room.game.players[seat].absent !== 'away')
+        return fail(409, 'You are already playing this seat.')
+      room.game = seatControl(room.game, seat)
+    } else if (cmd.version !== room.version) return fail(409, 'Board updated. Check the new turn.')
+    else if (cmd.action === 'start') {
       const count = room.seats.length + cmd.bots
-      if (seat !== 0 || room.game || count < 2 || count > 6)
+      if ((seat !== 0 && now - room.updated < idleAfter) || room.game || count < 2 || count > 6)
         return fail(403, 'Only the host can start with 2-6 players.')
       room.game = createGame(room.profiles.map((p) => ({ ...p, job: -1 })), cmd.bots, rng, room.lab)
     } else {
       const game = room.game
       if (!game || game.winner !== null) return fail(409, 'Game is not active.')
-      if (cmd.action === 'skip') {
-        if (now - room.updated < idleAfter || game.active === seat)
+      if (cmd.action === 'skip' || cmd.action === 'cover') {
+        if (now - room.updated < idleAfter || game.active === seat || game.players[seat].bot)
           return fail(403, 'Turn is still active.')
-        room.game = play(game, { type: 'timeout' }, rng)
+        room.game = cmd.action === 'cover' ? seatControl(game, game.active, 'away') : play(game, { type: 'timeout' }, rng)
       } else if (cmd.action === 'move') {
         if (game.active !== seat) return fail(403, 'Wait for your turn.')
         try {
@@ -90,7 +106,9 @@ export function transition(cmd: Command, code: string, room: Room | null, auth: 
       }
     }
   }
-  while (room.game && room.game.winner === null && room.game.players[room.game.active].bot)
+  // With nobody present the table waits for an away player instead of playing itself to the end.
+  while (room.game?.winner === null && room.game.players[room.game.active].bot &&
+    room.game.players.some((p) => !p.bot && !p.out))
     room.game = play(room.game, botMove(room.game), rng)
   room.version++
   room.updated = now

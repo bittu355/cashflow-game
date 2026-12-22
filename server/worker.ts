@@ -66,7 +66,7 @@ export default {
           headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': `${protocol}, ${pass}` },
         })
       }
-      if (!['/api/room', '/api/pass', '/api/chat', '/api/moderate'].includes(pathname) || request.method !== 'POST')
+      if (!['/api/room', '/api/pass', '/api/chat', '/api/moderate', '/api/crash'].includes(pathname) || request.method !== 'POST')
         return fail(404, 'Not found.')
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
         return fail(415, 'Expected JSON.')
@@ -75,6 +75,12 @@ export default {
       const input = await request.json().catch(() => null)
       if (['create', 'join'].includes(input?.action) && !(await env.SEATS.limit({ key })).success)
         return fail(429, 'Too many room requests. Please wait a minute.')
+      if (pathname === '/api/crash') {
+        const { name, at } = input ?? {}
+        if (typeof name !== 'string' || typeof at !== 'string' || !/^\w{1,40}$/.test(name) || !/^[\w.:-]{1,80}$/.test(at)) return fail(400, 'Invalid crash report.')
+        console.error('Browser crash', name, at, env.BUILD.tag)
+        return new Response(null, { status: 204, headers })
+      }
       const auth = request.headers.get('Authorization') ?? ''
       if (pathname === '/api/moderate') return await moderate(db, env.GAME_ROOMS, env.REVIEWER_SECRET, auth, input)
       const create = pathname === '/api/room' && input?.action === 'create'

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  accounts, availableCredit, botMove, createGame, finances, jobs, moveSchema, play, total,
+  accounts, availableCredit, botMove, createGame, finances, jobs, moveSchema, play, seatControl, total,
 } from '../src/game.ts'
+import type { Game, Move } from '../src/game.ts'
 import { small } from '../src/listings.ts'
 
 const me = { name: 'Kit', job: 0, dream: 1 }
@@ -195,4 +196,27 @@ test('a family expense starts after the crossed payday and belongs to the right 
   const full = play(g, { type: 'roll' }, first)
   assert.equal(full.players[0].children, 3)
   assert.equal(full.receipt?.childAdded, false)
+})
+
+test('a bot can take over any seat at any point and still finish the match', () => {
+  for (let run = 0; run < 60; run++) {
+    let seed = (run + 1) * 7919
+    const rng = (limit: number) => { seed = (seed * 16807) % 2147483647; return seed % limit }
+    let game = createGame(Array.from({ length: 4 }, (_, i) => ({ name: `P${i}`, job: -1, dream: i })), 0, rng, run % 2 === 1)
+    for (let i = 0; i < 6000 && game.winner === null; i++) {
+      // People borrow, ask for a better price and pick deals a bot would not.
+      const p = game.players[game.active]
+      const odd: Move[] = [{ type: 'borrow', amount: 1000 }, { type: 'counter' }, { type: 'draw', size: 'large' },
+        { type: 'draw', size: 'small' }, { type: 'finance' }, { type: 'buy', index: 0 }]
+      let next: Game | undefined
+      if (!p.bot && rng(3) === 0) try { next = play(game, odd[rng(odd.length)], rng) } catch { /* Not available now. */ }
+      game = next ?? play(game, botMove(game), rng)
+      if (i === 40 + run * 5 && game.winner === null) game = seatControl(game, game.active, run % 3 ? 'left' : 'away')
+      if (i === 700 + run && game.winner === null) {
+        const seat = game.players.findIndex((x) => x.absent === 'away')
+        if (seat >= 0) game = seatControl(game, seat)
+      }
+    }
+    assert.notEqual(game.winner, null, `run ${run}`)
+  }
 })
