@@ -179,7 +179,7 @@ for (let i = 0; i < data.length; i += 3) {
   const grain = rnd(17) - 8
   for (let j = i; j < i + 3; j++) data[j] = Math.min(255, Math.max(0, data[j] + grain))
 }
-await sharp(data, { raw: info }).webp({ quality: 87 }).toFile('public/bay.webp')
+await sharp(data, { raw: info }).resize({ width: 1800 }).webp({ quality: 80, effort: 6 }).toFile('public/bay.webp')
 const mark = await readFile('public/mark.svg')
 const base = '#103f42'
 const icon = async (file, size, ratio = 1, background = base) => {
