@@ -27,7 +27,7 @@ function checkSource() {
 }
 
 async function deployedTag(name) {
-  const response = await fetch(`https://${name}.azhrr-khan-3557440.workers.dev/health`, {
+  const response = await fetch(`https://${name}.auraaa.workers.dev/health`, {
     signal: AbortSignal.timeout(15000), redirect: 'error',
   })
   if (!response.ok || (await response.json()).status !== 'ok') throw Error(`Check ${name} health before proceeding.`)

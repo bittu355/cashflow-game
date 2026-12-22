@@ -6,7 +6,7 @@ import { chromium, webkit } from '@playwright/test'
 const target = process.argv[2] ?? 'local'
 assert.ok(['local', 'staging', 'prepare', 'live'].includes(target), 'Expected local, staging, prepare or live')
 const host = target === 'staging' ? 'capital-bay-staging' : 'capital-bay'
-const site = target === 'local' ? 'http://127.0.0.1:14175' : `https://${host}.azhrr-khan-3557440.workers.dev`
+const site = target === 'local' ? 'http://127.0.0.1:14175' : `https://${host}.auraaa.workers.dev`
 const health = await fetch(`${site}/health`, { redirect: 'error', signal: AbortSignal.timeout(15000) })
 assert.equal(health.status, 200)
 assert.equal((await health.json()).status, 'ok')
