@@ -21,6 +21,7 @@
     "test:cloud": "CLOUD_TEST=1 playwright test",
     "smoke:web": "node smoke.mjs",
     "deploy": "node release.mjs",
+    "reports": "node reports.mjs",
     "native": "npm run build -- --mode native && cap sync",
     "art": "node art.mjs && node postcards.mjs && node scenes.mjs"
   },

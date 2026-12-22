@@ -8,6 +8,8 @@
   "preview_urls": false,
   "assets": { "directory": "./dist" },
   "version_metadata": { "binding": "BUILD" },
+  // Keep our own log lines only. Request logs would include socket passes and room codes.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": { "LIVE_ROOMS": "off", "LIVE_SOCKETS": "off", "TABLE_CHAT": "off" },
   "durable_objects": { "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }] },
   "exports": { "GameRoom": { "type": "durable-object", "storage": "sqlite" } },
