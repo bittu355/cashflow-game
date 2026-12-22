@@ -266,20 +266,25 @@ test('only one concurrent join gets the last seat and only one move commits', as
 
 test('a host can leave the lobby and a game without stranding the table or its chat', async ({ page, browser, request }) => {
   const { enter, post } = api(request)
-  const host = await enter('Ana')
-  const { code } = host.snapshot
+  // Create this seat through the form, which must not reappear after leaving.
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Play online/ }).click()
+  await page.getByLabel('Your name').fill('Ana')
+  await page.locator('form .primary').click()
+  const code = (await page.locator('.code').innerText()).trim()
+  const token = await page.evaluate(() => JSON.parse(localStorage.getItem('bay.exchange.seat.v2')!).token)
   const ben = await enter('Ben', code)
   const lee = await enter('Lee', code)
   const send = (token: string, phrase: number) =>
     post('chat', { code, action: 'send', id: randomUUID(), content: { phrase } }, token)
-  await send(host.token, 0)
+  await send(token, 0)
   await send(lee.token, 1)
   const other = await browser.newPage({ serviceWorkers: 'block' })
   await rejoin(other, code, ben.token)
   await other.getByRole('button', { name: 'Table chat' }).click()
   await expect(other.locator('.chat-head')).toContainText('Live')
   await other.getByRole('button', { name: 'Close chat' }).click()
-  await rejoin(page, code, host.token)
+  await expect(page.locator('.lobby-player')).toHaveCount(3)
   await page.getByText('Leave table').click()
   await expect(page.locator('.leave-table')).toContainText('Ben becomes the host.')
   await page.getByRole('button', { name: 'Give up my seat' }).click()

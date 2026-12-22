@@ -41,7 +41,7 @@ export async function openRooms(): Promise<OpenRoom[]> {
   return response.json()
 }
 
-export function useSession() {
+export function useSession(left: () => void) {
   const [local, setLocal] = useState(() => load<Game>(localKey))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
   const [room, setRoom] = useState<(Snapshot & { since?: number }) | null>(null)
@@ -162,6 +162,7 @@ export function useSession() {
         save(roomKey, null)
         setTicket(null)
         home()
+        left()
         return
       }
       const next: Snapshot = data.snapshot
@@ -189,7 +190,7 @@ export function useSession() {
         setBusy(false)
       }
     }
-  }, [receive, home])
+  }, [receive, home, left])
   const version = room?.version ?? -1
   const active = mode === 'online' ? ticket : null
   const live = room?.live

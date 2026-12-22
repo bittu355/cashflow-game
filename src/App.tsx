@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -477,8 +477,9 @@ function Preferences({ session, loud }: { session: Session; loud: boolean }) {
 }
 
 export function App() {
-  const s = useSession()
   const [setup, setSetup] = useState<{ mode: Mode; code?: string } | null>(invitation)
+  // The form that opened the room is still set, so clear it or leaving would reopen it.
+  const s = useSession(useCallback(() => setSetup(null), []))
   const [guide, setGuide] = useState(false)
   const [loud, setLoud] = useState(sound.on)
   useEffect(() => {
