@@ -2,8 +2,19 @@
 
 GitHub stores the source. Cloudflare serves a built copy of the game and
 runs the room service. A Git push is not a web deployment. The public site
-is `https://capital-bay.azhrr-khan-3557440.workers.dev`. Keep that origin:
+is `https://capital-bay.auraaa.workers.dev`. Keep that origin:
 changing it leaves existing saves and seat tickets in the old browser store.
+
+The address comes from the Worker name and the account's `workers.dev`
+subdomain. The account subdomain applies to every Worker in the account and
+was renamed from `azhrr-khan-3557440` to `auraaa` after the first live
+release. Cloudflare does not redirect the old name. Browsers store saves,
+seat tickets and the installed PWA per origin, so anything stored at the old
+address stays there, and that address no longer resolves. Rooms, Durable
+Objects and D1 are unaffected because no binding refers to a hostname. Before
+another rename or a custom domain, keep the old address serving and plan how
+players move their saves. Update the WebSocket hosts in `public/_headers`
+and the hosts in `release.mjs` and `smoke.mjs`, then stage and release.
 
 `web-production` is the release branch. Its first push runs checks, not
 a deployment. For the initial cutover compare against `mobile/bay-exchange`
@@ -136,7 +147,7 @@ reviewer secret on either public site. Neither web phase submits a mobile app.
 
 ## 5. Verify and recover
 
-Check `curl -i https://capital-bay.azhrr-khan-3557440.workers.dev/health`.
+Check `curl -i https://capital-bay.auraaa.workers.dev/health`.
 Expect `{"status":"ok"}` and the first 12 commit characters followed by
 `-live` in `X-Capital-Bay-Release`. Health checks D1, not player experience.
 Compare the two-browser result, Worker errors, failed joins, rate limits
