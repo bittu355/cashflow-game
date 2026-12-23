@@ -51,6 +51,18 @@ Before starting, the host can fill empty seats with bots.
    the same web address to return to a saved seat. A new device can't use
    the invitation to take over that seat or join a game already in progress.
 
+### When someone leaves
+
+- **Take a break:** use the menu button, then **Rejoin**. Your seat waits.
+- **Leave for good:** open **Leave table** in the lobby or under Players. In
+  a lobby the seat reopens and the next player becomes host if needed. In a
+  game a bot plays on and the old seat ticket stops working.
+- **Someone goes quiet:** after three minutes any other player can choose
+  **Let a bot play**. The absent player sees **Take back my seat** on return.
+  In a quiet lobby, any player can start after three minutes.
+- **Nobody is present:** the table waits for an away player for up to seven
+  days instead of letting bots finish. It ends when everyone has left.
+
 ### Table chat
 
 For a local live table, run `npm run build` and `npm run preview:cloud`.
@@ -71,7 +83,8 @@ animal. Local games, practice and the Node server don't use chat.
   message or nickname. Hosts can pause a seat's posting without changing
   the game. Reports in local development only go to the local test queue.
 - Rejoin with your original seat to read the conversation since you joined,
-  including earlier pages. Results are read-only. Removed messages and
+  including earlier pages. After the game, **Good game!** and **Play again?**
+  replace the deal replies. Leaving a lobby deletes your messages there. Removed messages and
   blocked senders are hidden. The room becomes read-only **for chat only**
   at 5,000 messages, rather than silently losing early discussions.
 
@@ -179,20 +192,20 @@ and regular Work it out setting stay intact.
 See [the worked examples](REALISM.md#example-the-three-bed-house) after
 trying the cases.
 
-### Rat Race
+### City Streets
 
 - **Board:** roll one die around 24 spaces. Every second space is a Deal.
   The others are three Paydays, three Spending and three Market spaces,
-  plus Charity, Baby and Downsized.
+  plus Community, New arrival and Laid off.
 - **Payday:** collect income minus expenses each time you pass or land on
   a payday. If the amount is negative, you pay it.
-- **Deal:** pick small or big before seeing the card. Small deals cost
-  $5,000 or less. Big deals need a down payment of $6,000 or more, so
-  no card falls in the $1,000 between. The small deck has 56 cards:
+- **Deal:** pick local or major before seeing the card. Local deals cost
+  $5,000 or less. Major deals need a down payment of $6,000 or more, so
+  no card falls in the $1,000 between. The local deck has 56 cards:
   24 share cards and 32 deals. Twelve are condos, flats and houses. The
   rest are vending machines, food carts, kiosks, an arcade, parking,
   fixer-uppers, start-ups, certificates of deposit, a partnership and
-  ten acres of land. The big deck has 42: houses, cottages, duplexes,
+  ten acres of land. The major deck has 42: houses, cottages, duplexes,
   triplexes and fourplexes, apartment blocks of 8, 12 and 24 units,
   shops, garages, self-storage, car washes, laundromats, franchises, a
   bed and breakfast, partnerships and twenty acres. Several cards share a
@@ -216,11 +229,11 @@ trying the cases.
 - **Spending:** the bill is mandatory. There are 42 cards and most are a
   few hundred dollars. The largest, a $4,500 boat, can go on credit
   instead, as can 13 others.
-- **Baby:** adds monthly childcare for up to three children.
-- **Downsized:** pay one month of total expenses and miss two turns. This
-  also ends a charity pass. You can still sell when a card names something
+- **New arrival:** adds monthly childcare for up to three children.
+- **Laid off:** pay one month of total expenses and miss two turns. This
+  also ends a ferry pass. You can still sell when a card names something
   you own.
-- **Charity:** give 10% of total monthly income, rounded up, to choose one
+- **Community:** give 10% of total monthly income, rounded up, to choose one
   or two dice for each of your next three rolls.
 - **Escape:** passive income must be **higher than** monthly expenses,
   including interest. Salary, sale gains and loans do not count. With
@@ -288,26 +301,26 @@ project income at each of four ports you pass or land on.
   Each is sold once. A flag marks the owner and nobody else can buy it.
   Two require a permit roll: 1 or 2 loses the entire outlay and leaves the
   site open.
-- **Setbacks:** Audit and Lawsuit each take half your cash. Divorce takes
-  all of it. The businesses stay.
+- **Setbacks:** Tax review and Court claim each take half your cash.
+  Separation takes all of it. The businesses stay.
 - **Dreams:** land at the starred port and pay for your chosen dream to
   win. Dreams cost $1.8 million to $3.2 million. Each rival who lands at
   that port adds the dream's original price to what you must pay, once
   per rival.
-- **Charity:** a $250,000 gift buys a permanent choice of one to three
+- **Community:** a $250,000 gift buys a permanent choice of one to three
   dice.
 - **Income:** the first player to add $50,000 per month from Club projects
   also wins immediately. The trust payout does not count.
 
 ### House rules
 
-The board, paydays, deal sizes, share cards, charity, downsizing, bank
+The board, paydays, deal sizes, share cards, giving, layoffs, bank
 loans, bankruptcy and the Club's payout, goal and setbacks follow the
 rules that players of classic rat-race board games expect. These parts
 are Capital Bay's own:
 
 - Every card is original. The four decks are the size of the classic
-  board game's: 56 small deals, 42 big deals, 42 Market cards and 42
+  board game's: 56 local deals, 42 major deals, 42 Market cards and 42
   Spending cards.
 - 17 professions, with bank loans capped at three times salary.
 - A Market buyer pays a percentage over a shared market value, not a
@@ -464,6 +477,10 @@ The queue keeps evidence and disposition separately from the conversation.
 Restrictions are table-specific, not cross-room bans. Test a report
 through resolution with `npm run test:cloud -- tests/live.spec.ts`.
 
+**Reports today:** quick replies and approved nicknames limit what can go
+wrong, but still check `npm run reports` weekly. It lists open reports using
+your own Cloudflare login. Close one with `npm run reports -- close <id>`.
+
 **Release gate:** keep public free text off. Before enabling it, assign
 reviewers and escalation coverage, add verified staff identity and audit,
 publish support, privacy and community policies, review regions and age
@@ -537,8 +554,7 @@ activity in the past ten minutes. Started games are never listed.
 Room codes are invitations, not accounts. A random seat token stays on
 the device; only its hash is stored server-side. Do not log authorization
 headers. Games are inaccessible seven days after the last change, and
-expired records are pruned on room creation. There is no account recovery
-or lobby host migration. Use nicknames; other players can see statements.
+expired records are pruned on room creation. There is no account recovery. Use nicknames; other players can see statements.
 Use SQLite-aware backups, test restoration, monitor latency and rate
 limits, and load-test before scaling. Use a transactional managed database
 and shared rate limiting before adding replicas.
@@ -568,7 +584,7 @@ keyboard open and check both the active field and **Check my numbers**
 remain visible. Repeat on physical phones before distribution.
 
 Every card shows one of 44 pictures of its own subject: a pay slip on payday, the
-car wash on the car wash deal, a nursery on Baby. `src/tales.ts` names the
+car wash on the car wash deal, a nursery on New arrival. `src/tales.ts` names the
 picture for each story and a test checks that each one matches and exists.
 The seven harbour views are kept for the Club and its ports.
 
@@ -618,13 +634,13 @@ changed.
 
 | Milestone | Harbor Stories median (`3acc8ed`) | 20-space Bay Exchange median (`e2214f1`) | 24-space median | 24-space 10th to 90th percentile |
 | --- | ---: | ---: | ---: | ---: |
-| First Rat Race escape | 30 | 42 | 49 | 33 to 78 |
+| First move to the Club | 30 | 42 | 49 | 33 to 78 |
 | Win | 43 | 52 | 61 | 43 to 89 |
 
 125 games ended with a dream and 554 with income growth. The bot declared
 bankruptcy 27 times across 9 games. Profession medians range from 38 to
 65 rolls to escape and 51 to 75 to finish. The physician is the slowest:
-a month of that household's expenses on Downsized is the largest bill in
+a month of that household's expenses on Laid off is the largest bill in
 the game. These results measure one strategy, not competitive fairness or
 human play time. Check both win paths and first-player advantage with real
 groups of two and four.

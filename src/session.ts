@@ -41,7 +41,7 @@ export async function openRooms(): Promise<OpenRoom[]> {
   return response.json()
 }
 
-export function useSession() {
+export function useSession(left: () => void) {
   const [local, setLocal] = useState(() => load<Game>(localKey))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
   const [room, setRoom] = useState<(Snapshot & { since?: number }) | null>(null)
@@ -75,7 +75,7 @@ export function useSession() {
     setIntro(false)
     setError('')
   }
-  function home() {
+  const home = useCallback(() => {
     generation.current++
     requests.current.forEach(controller => controller.abort())
     setExercise(null)
@@ -86,7 +86,7 @@ export function useSession() {
     setOffline(false)
     setBusy(false)
     changing.current = false
-  }
+  }, [])
   function guideTurn(enabled: boolean) {
     setGuide(enabled)
     save(guideKey, enabled ? 'active' : 'done')
@@ -158,6 +158,13 @@ export function useSession() {
         return
       }
       if (!data) return
+      if (data.left) {
+        save(roomKey, null)
+        setTicket(null)
+        home()
+        left()
+        return
+      }
       const next: Snapshot = data.snapshot
       if (data.token) {
         const nextTicket = { code: next.code, token: data.token }
@@ -183,7 +190,7 @@ export function useSession() {
         setBusy(false)
       }
     }
-  }, [receive])
+  }, [receive, home, left])
   const version = room?.version ?? -1
   const active = mode === 'online' ? ticket : null
   const live = room?.live
@@ -198,7 +205,7 @@ export function useSession() {
     return () => clearTimeout(timer)
   }, [refresh, active, request])
   useEffect(() => {
-    if (!connected || !active || !idleIn || !game || game.winner !== null) return
+    if (!connected || !active || !idleIn || game?.winner != null) return
     const timer = setTimeout(() => void request({ action: 'sync', version: -1 }, active), idleIn + 100)
     return () => clearTimeout(timer)
   }, [connected, active, game, idleIn, request])
@@ -257,7 +264,7 @@ export function useSession() {
     home,
     start,
     rehearse,
-    workItOut: mode === 'practice' ? (exerciseHints[preference] ?? true) : (practice[preference] ?? false),
+    workItOut: mode === 'practice' ? (exerciseHints[preference] ?? true) : (practice[preference] ?? !shared),
     setWorkItOut,
     sharedSeat: shared ? game.players[game.active].name : undefined,
     intro,
@@ -282,7 +289,8 @@ export function useSession() {
     hasSave: local?.winner === null,
     hasResult: local?.winner != null,
     connect: (body: RequestBody) => request(body),
-    command: (action: 'skip' | 'start', bots = 0) => request({ action, version, bots }, ticket),
+    command: (action: 'cover' | 'start', bots = 0) => request({ action, version, bots }, ticket),
+    seat: (action: 'leave' | 'return') => request({ action }, ticket),
   }
 }
 export type Session = ReturnType<typeof useSession>

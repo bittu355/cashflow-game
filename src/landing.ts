@@ -26,7 +26,7 @@ import {
 import type { Story } from './tales.ts'
 
 export const city = {
-  name: 'Rat Race',
+  name: 'City Streets',
   // Every second space is a deal, with a payday every eight spaces.
   spaces: [
     'Payday', 'Deal', 'Spending', 'Deal', 'Charity', 'Deal', 'Market', 'Deal',
@@ -44,6 +44,12 @@ export const harbor = {
   ],
 } as const
 export type Space = (typeof city.spaces)[number] | (typeof harbor.spaces)[number]
+// The route keys stay as they were so saved games and artwork keep working. Players see these names.
+const spaceNames: Partial<Record<Space, string>> = {
+  Charity: 'Community', Baby: 'New arrival', Downsized: 'Laid off',
+  Audit: 'Tax review', Lawsuit: 'Court claim', Divorce: 'Separation',
+}
+export const spaceName = (space: Space) => spaceNames[space] ?? space
 export const track = (p: Player) => (p.freeAt === null ? city : harbor)
 export const currentSpace = (p: Player) => track(p).spaces[p.position % track(p).spaces.length]
 export const dreamPort = (dream: number) => Math.floor(dream / 2) * 5

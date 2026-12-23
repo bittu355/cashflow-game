@@ -1,6 +1,7 @@
 export const phrases = [
   'Ready to play!', 'One moment', 'Nice move!', 'Thanks!',
   'Can we discuss?', 'Would you take less?', 'What about the loan?', 'I’ll pass',
+  'Good game!', 'Play again?',
 ] as const
 export const reasons = ['Harassment', 'Personal information', 'Spam', 'Unsafe content'] as const
 export const messageLimit = 5000

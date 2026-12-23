@@ -28,7 +28,7 @@ import {
 import type { Game, Holding, Player } from './game'
 import { issuers } from './exchange'
 import { incomeScenario, purchasePreview, salePreview, stories } from './investments'
-import { currentSpace, currentStory, topPremium } from './landing'
+import { currentSpace, currentStory, spaceName, topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
 import { EntryPreview, Worksheet } from './Worksheet'
 import './review.css'
@@ -565,7 +565,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         <img src={`/${game.story?.scene ?? 'pier'}.webp`} alt="" />
         <div className="roll-heading">
           <b>
-            {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {space}
+            {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {spaceName(space)}
           </b>
           <strong>
             {other ? `Turn ${game.turn}` : delta ? `${delta > 0 ? '+' : ''}${money(delta)} cash` : 'Cash unchanged'}
@@ -573,14 +573,14 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         </div>
       </div>
       <div className="story-copy">
-        <h3>{game.story?.title ?? space}</h3>
+        <h3>{game.story?.title ?? spaceName(space)}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
         <p>{currentStory(game)?.text ?? game.news}</p>
         {space === 'Baby' && !r.childAdded && <strong>No extra costs this time.</strong>}
         {r.updates.map((text, i) => <strong key={i}>{text}</strong>)}
       </div>
       <Review
-        title={game.story?.title ?? `${space} · Turn ${game.turn}`}
+        title={game.story?.title ?? `${spaceName(space)} · Turn ${game.turn}`}
         decision={showChange ? { label: 'View statements', run: showChange } : undefined}
         className="receipt"
         trigger={
@@ -615,7 +615,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         }
       >
         <p>
-          {other ? player.name : 'You'} rolled {game.dice.join(' + ')} and landed on {space}.{' '}
+          {other ? player.name : 'You'} rolled {game.dice.join(' + ')} and landed on {spaceName(space)}.{' '}
           {r.paydays
             ? 'Paydays settle before the landing event.'
             : 'No payday was crossed.'}

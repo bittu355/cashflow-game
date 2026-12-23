@@ -127,3 +127,12 @@
     font-size: 13px;
   }
 }
+.leave-table {
+  margin-top: 16px;
+  font-size: 15px;
+}
+.leave-table summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}

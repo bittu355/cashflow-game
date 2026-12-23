@@ -34,12 +34,28 @@ export function joinChat(store: DurableObjectStorage) {
     instance: crypto.randomUUID(), members: [], silenced: [], restricted: [], cursor: 0, revision: 0,
   }
   if (!state.members.length) {
-    store.sql.exec(`CREATE TABLE messages (
+    store.sql.exec(`CREATE TABLE IF NOT EXISTS messages (
       seq INTEGER PRIMARY KEY, seat INTEGER, time INTEGER, turn INTEGER, card TEXT,
       text TEXT, preset INTEGER, send_id TEXT, removed INTEGER DEFAULT 0, UNIQUE(seat,send_id)
-    ); CREATE INDEX sent ON messages(time)`)
+    ); CREATE INDEX IF NOT EXISTS sent ON messages(time)`)
   }
   state.members.push({ from: state.cursor + 1, blocks: [] })
+  store.kv.put('chat', state)
+}
+
+// Later seats move up one place when a player leaves the lobby, taking their history with them.
+export function leaveChat(store: DurableObjectStorage, seat: number) {
+  const state = store.kv.get<Controls>('chat')!
+  const shift = (list: number[]) => list.filter(i => i !== seat).map(i => i > seat ? i - 1 : i)
+  state.members.splice(seat, 1)
+  for (const member of state.members) member.blocks = shift(member.blocks)
+  state.silenced = shift(state.silenced)
+  state.restricted = shift(state.restricted)
+  // Open reports name the old seat numbers. A new instance stops them restricting someone else.
+  state.instance = crypto.randomUUID()
+  state.revision++
+  store.sql.exec('DELETE FROM messages WHERE seat=?', seat)
+  store.sql.exec('UPDATE messages SET seat=seat-1 WHERE seat>?', seat)
   store.kv.put('chat', state)
 }
 
@@ -152,7 +168,7 @@ export class Chat {
     }
     const existing = store.sql.exec<{ seq: number }>('SELECT seq FROM messages WHERE seat=? AND send_id=?', seat, cmd.id).toArray()[0]
     if (existing) return { duplicate: existing.seq }
-    if (room.game?.winner != null || state.cursor >= messageLimit) return { error: 'The conversation is read-only.' }
+    if (state.cursor >= messageLimit) return { error: 'The conversation is read-only.' }
     if (state.restricted.includes(seat) || state.silenced.includes(seat)) return { error: 'Posting is paused for this seat.' }
     const preset = 'phrase' in cmd.content
     const text = 'phrase' in cmd.content ? phrases[cmd.content.phrase] : cmd.content.text

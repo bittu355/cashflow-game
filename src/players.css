@@ -154,3 +154,16 @@ nav button.turn-due::after {
     padding: 10px;
   }
 }
+.seat-away {
+  grid-column: 1 / -1;
+  flex-shrink: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #ffebbc;
+  color: #714011;
+  font-weight: 700;
+}
+.seat-away p {
+  margin: 0;
+}

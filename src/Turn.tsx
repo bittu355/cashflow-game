@@ -86,7 +86,7 @@ export function Crossing({ player }: { player: Player }) {
     <div className="crossing" role="status">
       <Anchor size={28} />
       <div>
-        <h3>You escaped the Rat Race!</h3>
+        <h3>You no longer need the day job!</h3>
         <p>
           First trust payout: {money(player.freeAt!)}. Roll two dice and collect again at each port.
           Look for the star at {portName(player.dream)}.

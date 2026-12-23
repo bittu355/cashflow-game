@@ -23,5 +23,6 @@ export type RequestBody =
   | { action: 'create'; profile: Profile; listed: boolean; lab: boolean }
   | { action: 'join'; code: string; profile: Profile }
   | { action: 'sync'; version: number; live?: Snapshot['live'] }
-  | { action: 'start' | 'skip'; version: number; bots?: number }
+  | { action: 'start' | 'skip' | 'cover'; version: number; bots?: number }
+  | { action: 'leave' | 'return' }
   | { action: 'move'; version: number; move: Move }

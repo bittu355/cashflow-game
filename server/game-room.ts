@@ -3,7 +3,7 @@ import type { D1Database, DurableObjectState, WebSocket as Peer } from '@cloudfl
 import { tableNames } from '../src/room.ts'
 import type { Message } from '../src/chat.ts'
 import type { Snapshot } from '../src/room.ts'
-import { Chat, chatCommands, joinChat } from './chat.ts'
+import { Chat, chatCommands, joinChat, leaveChat } from './chat.ts'
 import { report } from './moderation.ts'
 import { commands, hash, seatOf, snapshot, transition, ttl } from './room-core.ts'
 import type { Command, Room } from './room-core.ts'
@@ -44,8 +44,16 @@ export class GameRoom {
   }
   private get chatEnabled() { return this.env.TABLE_CHAT === 'preset' || this.pilot }
 
+  // Seats can move up in a lobby, so read the current seat from each socket rather than its fixed tag.
+  private peers(seat?: number) {
+    return this.ctx.getWebSockets().filter((peer) => {
+      const held = peer.deserializeAttachment().seat
+      return seat === undefined ? held >= 0 : held === seat
+    })
+  }
+
   private publish(room: Room) {
-    for (const peer of this.ctx.getWebSockets()) {
+    for (const peer of this.peers()) {
       if (this.env.LIVE_SOCKETS !== 'on') peer.close(1000, 'Use HTTP')
       else this.send(peer, { snapshot: this.view(room, peer.deserializeAttachment().seat) })
     }
@@ -109,12 +117,29 @@ export class GameRoom {
       if ('status' in next || cmd.action === 'sync') return next
       kv.put('room', next.room)
       if (next.token) joinChat(storage)
+      if (cmd.action === 'leave' && !next.room.game) leaveChat(storage, next.seat)
       if (next.room.listed && (!next.room.game || cmd.action === 'start'))
         kv.put('pending', next.room.version)
       return next
     })
     if ('status' in result) return Response.json(result.body, { status: result.status })
     const { room, seat, token } = result
+    if (cmd.action === 'leave') {
+      // Unused passes name an old seat. Browsers ask for a new one when they connect.
+      for (const [key] of kv.list({ prefix: 'pass:' })) kv.delete(key)
+      for (const peer of this.peers()) {
+        const { seat: held } = peer.deserializeAttachment()
+        if (held === seat) {
+          peer.serializeAttachment({ seat: -1 })
+          peer.close(1000, 'Left the table')
+        } else if (!room.game && held > seat) peer.serializeAttachment({ seat: held - 1 })
+      }
+      await this.schedule()
+      this.publish(room)
+      if (!room.game && this.chatEnabled) this.notify(new Chat(storage, this.pilot))
+      if (kv.get('pending') === room.version) await this.updateDirectory(room)
+      return Response.json({ left: true })
+    }
     const view = this.view(room, seat)
     if (cmd.action === 'sync') {
       const changed = cmd.live && (cmd.live.sockets !== view.live?.sockets || cmd.live.chat !== view.live?.chat)
@@ -138,10 +163,9 @@ export class GameRoom {
     if (!permit || permit.until <= Date.now()) return error(403, 'Pass expired.')
     kv.delete(key)
     const { seat } = permit
-    const peers = this.ctx.getWebSockets(String(seat))
-    if (peers.length >= 3) return error(429, 'Too many connections.')
+    if (this.peers(seat).length >= 3) return error(429, 'Too many connections.')
     const [client, server] = Object.values(new WebSocketPair())
-    this.ctx.acceptWebSocket(server, [String(seat)])
+    this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ seat })
     const { cursor, revision } = new Chat(this.ctx.storage, this.pilot).state
     this.send(server, { snapshot: this.view(room, seat), chat: this.chatEnabled ? { cursor, revision } : undefined })
@@ -152,7 +176,7 @@ export class GameRoom {
 
   private notify(chat: Chat, message?: Message, preset = false) {
     const { cursor, revision } = chat.state
-    for (const peer of this.ctx.getWebSockets()) {
+    for (const peer of this.peers()) {
       if (this.env.LIVE_SOCKETS !== 'on' || !this.chatEnabled) {
         peer.close(1000, 'Reconnect')
         continue

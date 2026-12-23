@@ -12,7 +12,7 @@ import {
 import type { Contract, Listing } from './exchange.ts'
 import { note } from './events.ts'
 import type { LastMove } from './events.ts'
-import { currentSpace, drawLanding, dreamPort, ownerOf, paySteps, reveal, track } from './landing.ts'
+import { currentSpace, drawLanding, dreamPort, ownerOf, paySteps, reveal, spaceName, track } from './landing.ts'
 import type { Bid } from './landing.ts'
 import { counterPoints, marketLevels, quote } from './listings.ts'
 import type { Holding } from './listings.ts'
@@ -114,6 +114,8 @@ export type StatementChange = {
 }
 export type Player = Profile & Record<Debt, number> & {
   bot: boolean
+  // A bot covers an away seat until its owner returns. A left seat stays with the bot.
+  absent?: 'away' | 'left'
   starter?: Holding
   cash: number
   position: number
@@ -357,7 +359,7 @@ function advance(g: Game, rng: Random) {
   delete g.featured
   delete g.risk
   const remaining = g.players.filter((p) => !p.out)
-  if (remaining.every((p) => p.bot) || (remaining.length === 1 && g.players.length > 1)) {
+  if (remaining.every((p) => p.bot && p.absent !== 'away') || (remaining.length === 1 && g.players.length > 1)) {
     g.winner = remaining.length === 1 ? g.players.indexOf(remaining[0]) : -1
     g.reason = g.winner >= 0 ? 'Last solvent player in the bay.' : 'Bankruptcy still left no spare income each month.'
     if (g.winner >= 0) note(g, 'won')
@@ -433,8 +435,24 @@ function roll(g: Game, p: Player, count: number, rng: Random) {
   if (p.cash < 0) note(g, 'shortfall')
   receipt.closing = p.cash
   g.receipt = receipt
-  g.news = `Rolled ${g.dice.join(' + ')}. ${currentSpace(p)}: ${g.story.title}.`
+  g.news = `Rolled ${g.dice.join(' + ')}. ${spaceName(currentSpace(p))}: ${g.story.title}.`
   g.log.unshift(`${g.turn}. ${p.name}: ${g.news} ${g.story.text} Cash ${money(p.cash - receipt.opening)}. ${receipt.updates.join(' ')}`)
+}
+
+// Changes who decides for a seat. It never moves money, ends a turn or changes a card.
+export function seatControl(state: Game, seat: number, absent?: Player['absent']): Game {
+  const g = structuredClone(state)
+  const p = g.players[seat]
+  p.bot = !!absent
+  if (absent) p.absent = absent
+  else delete p.absent
+  g.log.unshift(`${g.turn}. ${p.name} ${absent === 'left' ? 'left the table. A bot takes over'
+    : absent ? 'is away. A bot is playing' : 'is back in'} their seat.`)
+  if (!g.players.some((x) => !x.bot || x.absent === 'away')) {
+    g.winner = -1
+    g.reason = 'Everyone left the table.'
+  }
+  return g
 }
 
 export function transferable(g: Game) {
@@ -480,7 +498,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       note(g, 'drew')
       g.story = reveal(g, move.size, rng).story
       if (regularOffer(g)) g.deal = { id: g.last.n, sides: [openingSide(p, seat)] }
-      log(`Chose a ${move.size} deal. ${g.story.title}. ${g.story.text}`)
+      log(`Chose a ${move.size === 'large' ? 'major' : 'local'} deal. ${g.story.title}. ${g.story.text}`)
       break
     }
     case 'refer': {
@@ -730,8 +748,8 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     win(`Added ${money(finances(p).passive - p.freeAt)} in monthly income from Club projects. The goal was ${money(goal)}.`)
   // Capture the card before advance clears it. Keep only summaries, never copies of the board.
   const card = move.type === 'roll' || move.type === 'draw' ? g.story : undefined
-  const headline = move.type === 'roll' ? `Rolled ${g.roll} · ${currentSpace(p)}`
-    : move.type === 'draw' ? `${move.size === 'large' ? 'Big' : 'Small'} deal · ${g.offers[0]?.name ?? card?.title}`
+  const headline = move.type === 'roll' ? `Rolled ${g.roll} · ${spaceName(currentSpace(p))}`
+    : move.type === 'draw' ? `${move.size === 'large' ? 'Major' : 'Local'} deal · ${g.offers[0]?.name ?? card?.title}`
     : move.type === 'accept' ? `Accepted a referral fee for ${g.offers[0].name}`
     : move.type === 'pass' ? (g.offers.length ? 'Passed on the deal' : 'Ended turn')
     : title || g.log[0].replace(`${g.turn}. ${p.name}: `, '')

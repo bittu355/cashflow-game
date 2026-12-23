@@ -53,7 +53,7 @@ import { moveTiming, sound } from './audio'
 import { regularOffer } from './deals'
 import { issuers } from './exchange'
 import { dealPreview } from './investments'
-import { dreamPort, harbor, ownerOf, portName, track, ventureAt } from './landing'
+import { city, dreamPort, harbor, ownerOf, portName, spaceName, track, ventureAt } from './landing'
 import type { Session } from './session'
 import { seatColors as colors } from './room'
 import { ChatButton } from './TableChat'
@@ -85,7 +85,8 @@ const tiles = {
 }
 const dice = [Dices, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6]
 const shortNames: Partial<Record<keyof typeof tiles, string>> = {
-  Spending: 'Spend', Downsized: 'Layoff', Charity: 'Give', Venture: 'Site', Lawsuit: 'Suit',
+  Spending: 'Spend', Downsized: 'Laid off', Charity: 'Give', Baby: 'Arrival', Venture: 'Site',
+  Audit: 'Tax', Lawsuit: 'Claim', Divorce: 'Split',
 }
 const tabs = { Board: Map, Finances: Wallet, Bank: Landmark, History }
 type Props = { game: Game; session: Session; home: () => void }
@@ -127,7 +128,7 @@ function Circuit({
   const position = (p.position - game.roll + step + route.length) % route.length
   const arrived = game.roll > 0 && step === game.roll
   const descriptions = {
-    Deal: 'Pick a small or big deal, then decide.',
+    Deal: 'Pick a local or major deal, then decide.',
     Payday: 'Collect monthly cashflow when passing or landing.',
     Charity: club ? 'Give once to choose one to three dice for good.' : 'Give 10% of income to choose your dice for three rolls.',
     Market: 'A buyer for one kind of investment, or news for owners.',
@@ -148,7 +149,7 @@ function Circuit({
           const Icon = starred ? Star : tiles[type]
           const site = club ? ventureAt(i) : undefined
           const holder = site ? ownerOf(game, site.name) : -1
-          const label = type === 'Port' ? ports[i / 5].title : site?.name ?? type
+          const label = type === 'Port' ? ports[i / 5].title : site?.name ?? spaceName(type)
           const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
           const row = i <= side ? 1 : i <= 2 * side ? i - side + 1 : i <= 3 * side ? side + 1 : 4 * side + 1 - i
           const angle = (2 * Math.PI * i) / route.length
@@ -171,7 +172,7 @@ function Circuit({
               onClick={() => setTile(tile === i ? null : i)}
             >
               <Icon fill={starred ? 'currentColor' : 'none'} />
-              <span data-short={starred ? 'Dream' : shortNames[type] ?? type}>{starred ? 'Dream' : type}</span>
+              <span data-short={starred ? 'Dream' : shortNames[type] ?? type}>{starred ? 'Dream' : spaceName(type)}</span>
               {starred && <Star className="port-star" size={17} fill="currentColor" aria-hidden="true" />}
               {holder >= 0 && <i className="owner-flag" style={{ background: colors[holder] }}><Flag fill="white" />{holder + 1}</i>}
               <div className="pawns">
@@ -189,7 +190,7 @@ function Circuit({
         <div className="center">
           {tile !== null ? (
             <button onClick={() => setTile(null)} className="tile-info">
-              <b>{selectedSite?.name ?? (route[tile] === 'Port' ? ports[tile / 5].title : route[tile])}</b>
+              <b>{selectedSite?.name ?? (route[tile] === 'Port' ? ports[tile / 5].title : spaceName(route[tile]))}</b>
               {descriptions[route[tile]]}
               <small>Close</small>
             </button>
@@ -222,7 +223,7 @@ function Circuit({
               )}
               {arrived && (
                 <div className="landing-label">
-                  Rolled {game.roll} · {route[position]}
+                  Rolled {game.roll} · {spaceName(route[position])}
                 </div>
               )}
             </>
@@ -231,7 +232,7 @@ function Circuit({
       </div>
       {away.length > 0 && (
         <small className="other-board">
-          {club ? 'Rat Race' : 'Harbor Club'}: {away.map((player) => player.name).join(', ')}
+          {club ? city.name : harbor.name}: {away.map((player) => player.name).join(', ')}
         </small>
       )}
     </>
@@ -476,7 +477,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
         {game.players.length === 1 &&
           <button className="switch tutorial-switch" role="switch" aria-checked={session.guide}
             onClick={() => session.guideTurn(!session.guide)}>Guide my first turn <i /></button>}
-        {session.guide && <>
+        {!session.sharedSeat && <>
           <button className="switch tutorial-switch" role="switch" aria-checked={session.workItOut}
             onClick={() => session.setWorkItOut(!session.workItOut)}>Work it out <i /></button>
           <small>Try the deal maths before you see the answer. You can always skip.</small>
@@ -708,10 +709,18 @@ export default function Board({ game, session, home }: Props) {
           <Cash key={selected} amount={player.cash} />
         </div>
         {multiplayer && (
-          <Players game={game} colors={colors} turn={turn} seat={seat}
+          <Players game={game} colors={colors} turn={turn} seat={seat} session={session}
             chat={session.chat && <ChatButton feed={session.chat} board={() => open('Board')} />}
             inspect={(i) => open('Finances', loanStep, i)}
             returnToBoard={turnDue ? () => open('Board') : undefined} />
+        )}
+        {session.room && game.players[seat].absent === 'away' && (
+          <div className="seat-away" role="status">
+            <p>You were away, so a bot is playing your seat.</p>
+            <button className="primary" disabled={session.busy || session.offline} onClick={() => session.seat('return')}>
+              Take back my seat
+            </button>
+          </div>
         )}
         <nav>
           {(Object.keys(tabs) as Tab[]).map((name) => {

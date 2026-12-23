@@ -263,3 +263,85 @@ test('only one concurrent join gets the last seat and only one move commits', as
   expect(state.snapshot.version).toBe(8)
   expect(state.snapshot).not.toHaveProperty('seats')
 })
+
+test('a host can leave the lobby and a game without stranding the table or its chat', async ({ page, browser, request }) => {
+  const { enter, post } = api(request)
+  // Create this seat through the form, which must not reappear after leaving.
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Play online/ }).click()
+  await page.getByLabel('Your name').fill('Ana')
+  await page.locator('form .primary').click()
+  const code = (await page.locator('.code').innerText()).trim()
+  const token = await page.evaluate(() => JSON.parse(localStorage.getItem('bay.exchange.seat.v2')!).token)
+  const ben = await enter('Ben', code)
+  const lee = await enter('Lee', code)
+  const send = (token: string, phrase: number) =>
+    post('chat', { code, action: 'send', id: randomUUID(), content: { phrase } }, token)
+  await send(token, 0)
+  await send(lee.token, 1)
+  const other = await browser.newPage({ serviceWorkers: 'block' })
+  await rejoin(other, code, ben.token)
+  await other.getByRole('button', { name: 'Table chat' }).click()
+  await expect(other.locator('.chat-head')).toContainText('Live')
+  await other.getByRole('button', { name: 'Close chat' }).click()
+  await expect(page.locator('.lobby-player')).toHaveCount(3)
+  await page.getByText('Leave table').click()
+  await expect(page.locator('.leave-table')).toContainText('Ben becomes the host.')
+  await page.getByRole('button', { name: 'Give up my seat' }).click()
+  await expect(page.getByRole('button', { name: /^Play online/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Rejoin ${code}` })).toHaveCount(0)
+  // Ben moves up to seat 0. His socket reconnects there and Lee's message still belongs to Lee.
+  await expect(other.locator('.lobby-player').first()).toContainText('Ben (you)')
+  await other.getByRole('button', { name: 'Table chat' }).click()
+  await expect(other.locator('.chat-head')).toContainText('Live')
+  const log = other.getByRole('log')
+  await expect(log).not.toContainText('Ready to play!')
+  await expect(log.locator('.chat-line').first()).toContainText('Lee')
+  await send(lee.token, 2)
+  await expect(log).toContainText('Nice move!')
+  await other.getByRole('button', { name: 'Close chat' }).click()
+  await other.getByRole('button', { name: 'Start game' }).click()
+  await other.getByRole('button', { name: /^Players/ }).click()
+  await other.getByText('Leave table').click()
+  await other.getByRole('button', { name: 'Give up my seat' }).click()
+  await expect(other.getByRole('button', { name: /^Play online/ })).toBeVisible()
+  const { snapshot } = await post('room', { code, action: 'sync', version: -1 }, lee.token)
+  expect(snapshot.seat).toBe(1)
+  expect(snapshot.game.active).toBe(1)
+  expect(snapshot.game.players.map((p: { absent?: string }) => p.absent)).toEqual(['left', undefined])
+  await post('room', { code, action: 'sync', version: -1 }, ben.token, 403)
+  await other.close()
+})
+
+test('a bot can cover an away player, who can take the seat back', async ({ page }) => {
+  const game = practiceDeal('referral')
+  const code = '1TESTBAY'
+  const seat = 1 - game.active
+  const name = game.players[game.active].name
+  const snapshot: Snapshot = {
+    code, version: 1, profiles: game.players, seat, game, idle: true,
+    lab: false, listed: false, live: { sockets: false, chat: false },
+  }
+  const sent: string[] = []
+  await page.route('**/api/room', route => {
+    const { action } = route.request().postDataJSON()
+    if (action !== 'sync') sent.push(action)
+    if (action === 'return') { delete game.players[seat].absent; game.players[seat].bot = false; snapshot.version++ }
+    return route.fulfill({ json: { snapshot } })
+  })
+  await rejoin(page, code, 'local')
+  await page.getByRole('button', { name: `Let a bot play for ${name}` }).click()
+  await expect.poll(() => sent).toEqual(['cover'])
+  Object.assign(game.players[seat], { bot: true, absent: 'away' })
+  snapshot.version++
+  await page.getByRole('button', { name: 'Take back my seat' }).click()
+  await expect(page.locator('.seat-away')).toHaveCount(0)
+  expect(sent).toEqual(['cover', 'return'])
+})
+
+test('a crash report accepts a code location and nothing else', async ({ request }) => {
+  const send = (data: object) => request.post('/api/crash', { data })
+  expect((await send({ name: 'TypeError', at: 'index-Ab_1.js:1:204' })).status()).toBe(204)
+  expect((await send({ name: 'TypeError', at: 'Ana owes $500' })).status()).toBe(400)
+  expect((await send({})).status()).toBe(400)
+})

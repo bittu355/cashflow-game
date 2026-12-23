@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import test, { type TestContext } from 'node:test'
 import type { DurableObjectStorage } from '@cloudflare/workers-types'
-import { Chat, joinChat } from '../server/chat.ts'
+import { Chat, joinChat, leaveChat } from '../server/chat.ts'
 import { hash, snapshot, transition, type Room } from '../server/room-core.ts'
 import { finances } from '../src/game.ts'
 import { practiceDeal } from '../src/practice.ts'
@@ -32,7 +32,7 @@ function table(t: TestContext) {
     seats: [hash('Ana'), hash('Ben')], listed: false, lab: false, version: 1,
   }
   room.seats.forEach(() => joinChat(storage))
-  return { room, chat: (pilot = false) => new Chat(storage, pilot) }
+  return { room, storage, chat: (pilot = false) => new Chat(storage, pilot) }
 }
 
 const reply = (phrase: number) => ({ action: 'send' as const, id: randomUUID(), content: { phrase } })
@@ -112,4 +112,29 @@ test('a table discussion leaves the $200 counteroffer and both financing outcome
       type === 'accept' ? [0, 4000, 85] : [8200, 4000, -400])
     assert.ok(chat().command(result.room, 1, { ...reply(5), deal }, 500).error)
   }
+})
+
+test('leaving the lobby moves later seats, their messages and blocks up one place', t => {
+  const { chat, room, storage } = table(t)
+  joinChat(storage)
+  const before = chat()
+  const { instance } = before.state
+  for (const seat of [0, 1, 2]) before.command(room, seat, reply(seat), seat * 4000)
+  before.command(room, 1, { action: 'block', target: 2, enabled: true }, 20000)
+  before.command(room, 2, { action: 'block', target: 0, enabled: true }, 20000)
+  leaveChat(storage, 0)
+  const after = chat()
+  assert.notEqual(after.state.instance, instance)
+  // Ben is now seat 0 and still blocks Lee, who is seat 1 and blocks nobody left.
+  assert.deepEqual(after.page(0).blocked, [1])
+  assert.deepEqual(after.page(1).blocked, [])
+  assert.deepEqual(after.page(1).messages.map(m => [m.seat, m.text]), [[0, 'One moment'], [1, 'Nice move!']])
+  joinChat(storage)
+  assert.deepEqual(chat().page(2).messages, [])
+})
+
+test('players can still thank each other after the game ends', t => {
+  const { chat, room } = table(t)
+  room.game!.winner = 0
+  assert.equal(chat().command(room, 1, reply(8), 0).message?.text, 'Good game!')
 })

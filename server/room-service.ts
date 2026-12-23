@@ -15,7 +15,7 @@ const prune = 'DELETE FROM exchange_rooms WHERE updated<=?'
 export const open = `SELECT code, json_array_length(state, '$.profiles') AS players,
     json_extract(state, '$.lab') AS lab, updated FROM exchange_rooms
     WHERE updated>? AND json_extract(state, '$.listed')=1 AND json_extract(state, '$.game') IS NULL
-    AND json_array_length(state, '$.profiles')<6 ORDER BY updated DESC LIMIT 15`
+    AND json_array_length(state, '$.profiles') BETWEEN 1 AND 5 ORDER BY updated DESC LIMIT 15`
 
 export function roomService(db: Store, inviteOrigin?: string, clock = Date.now, rng?: Random) {
   return {
@@ -44,7 +44,7 @@ export function roomService(db: Store, inviteOrigin?: string, clock = Date.now, 
           : await db.run(write, json, room.version, now, code, room.version - 1)
         if (!changed) return fail(409, 'Room changed. Try again.')
       }
-      return { status: 200, body: { snapshot: view, token } }
+      return { status: 200, body: cmd.action === 'leave' ? { left: true } : { snapshot: view, token } }
     },
   }
 }

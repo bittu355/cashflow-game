@@ -177,3 +177,67 @@ test('the server resolves bot moves in one version but waits for the human to ac
   assert.deepEqual(batch.map(m => m.n), batch.map((_, i) => proposed.game!.last!.n + i + 1))
   assert.equal(batch.at(-1)?.n, closed.game!.last!.n)
 })
+
+test('leaving hands a started seat to a bot, ends an empty table and never lets the old ticket back in', async (t) => {
+  const { post } = await startServer(t)
+  const profile = (name: string) => ({ name, job: -1, dream: 0 })
+  const host = await (await post({ action: 'create', profile: profile('Ana') })).json()
+  const { code } = host.snapshot
+  const guest = await (await post({ action: 'join', code, profile: profile('Ben') })).json()
+  await post({ action: 'start', version: 2, code }, host.token)
+  // Ana is mid-turn, so the bot has to finish her decision before Ben can act.
+  await post({ action: 'move', code, version: 3, move: { type: 'roll' } }, host.token)
+  const left = await post({ action: 'leave', code }, host.token)
+  assert.deepEqual(await left.json(), { left: true })
+  const sync = { action: 'sync', code, version: -1 }
+  assert.equal((await post(sync, host.token)).status, 403)
+  const { game }: Snapshot = (await (await post(sync, guest.token)).json()).snapshot
+  assert.deepEqual([game!.active, game!.players[0].bot, game!.players[0].absent, game!.players[0].name], [1, true, 'left', 'Ana'])
+  await post({ action: 'leave', code }, guest.token)
+  assert.equal((await post(sync, guest.token)).status, 403)
+})
+
+test('a bot covers an away player only after three minutes and gives the seat back', async (t) => {
+  let now = Date.now()
+  const { post } = await startServer(t, () => now)
+  const profile = (name: string) => ({ name, job: -1, dream: 0 })
+  const host = await (await post({ action: 'create', profile: profile('Ana') })).json()
+  const { code } = host.snapshot
+  const guest = await (await post({ action: 'join', code, profile: profile('Ben') })).json()
+  await post({ action: 'start', version: 2, code }, host.token)
+  const cover = { action: 'cover', code, version: 3 }
+  assert.equal((await post(cover, guest.token)).status, 403)
+  now += 181000
+  assert.equal((await post(cover, host.token)).status, 403)
+  const covered: Snapshot = (await (await post(cover, guest.token)).json()).snapshot
+  assert.deepEqual([covered.game!.active, covered.game!.players[0].absent], [1, 'away'])
+  // The remaining player leaves. The table waits for Ana instead of finishing without her.
+  await post({ action: 'leave', code }, guest.token)
+  const waiting: Snapshot = (await (await post({ action: 'sync', code, version: -1 }, host.token)).json()).snapshot
+  assert.equal(waiting.game!.winner, null)
+  const back: Snapshot = (await (await post({ action: 'return', code }, host.token)).json()).snapshot
+  assert.deepEqual([back.game!.active, back.game!.players[0].bot, back.game!.players[0].absent], [0, false, undefined])
+  assert.equal((await post({ action: 'return', code }, host.token)).status, 409)
+})
+
+test('the next player inherits a lobby when the host leaves and can start if the host goes quiet', async (t) => {
+  let now = Date.now()
+  const { post, open } = await startServer(t, () => now)
+  const profile = (name: string) => ({ name, job: -1, dream: 0 })
+  const enter = async (name: string, code?: string) =>
+    (await post({ action: code ? 'join' : 'create', code, listed: true, profile: profile(name) })).json()
+  const host = await enter('Ana')
+  const { code } = host.snapshot
+  const ben = await enter('Ben', code)
+  const lee = await enter('Lee', code)
+  await post({ action: 'leave', code }, host.token)
+  const lobby: Snapshot = (await (await post({ action: 'sync', code, version: -1 }, ben.token)).json()).snapshot
+  assert.deepEqual([lobby.seat, lobby.profiles.map(p => p.name)], [0, ['Ben', 'Lee']])
+  assert.equal((await post({ action: 'start', code, version: lobby.version }, lee.token)).status, 403)
+  now += 181000
+  const started: Snapshot = (await (await post({ action: 'start', code, version: lobby.version }, lee.token)).json()).snapshot
+  assert.equal(started.game!.players.length, 2)
+  const empty = await enter('Mae')
+  await post({ action: 'leave', code: empty.snapshot.code }, empty.token)
+  assert.deepEqual(await open(), [])
+})

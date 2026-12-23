@@ -236,9 +236,10 @@ export function Actions({ game, seat, session, move, open, work }: {
       {game.queue.includes(seat) && <p className="response">You can respond after {p.name}. Watch for your turn.</p>}
       {game.story ? <Receipt game={game} seat={seat} /> : <p>Waiting for the next move…</p>}
       {regularOffer(game) && <DealSheet game={game} chat={session.chat} />}
-      {session.room?.idle && (
-        <button className="quiet" onClick={() => session.command('skip')}>Skip inactive turn</button>
-      )}
+      {session.room?.idle && !p.bot && <>
+        <p>{p.name} has been away for three minutes. They can take their seat back when they return.</p>
+        <button className="quiet" onClick={() => session.command('cover')}>Let a bot play for {p.name}</button>
+      </>}
     </div>
   )
   if (!game.roll && p.cash >= 0) return <div className="actions"><Ready game={game} move={move} /></div>
@@ -275,10 +276,10 @@ export function Actions({ game, seat, session, move, open, work }: {
           {space === 'Deal' && !game.chosen && (
             <div className="decks">
               <button onClick={() => move({ type: 'draw', size: 'small' })}>
-                <Store /><b>Small deal</b><small>$5,000 or less, or shares</small>
+                <Store /><b>Local deal</b><small>$5,000 or less, or shares</small>
               </button>
               <button onClick={() => move({ type: 'draw', size: 'large' })}>
-                <BriefcaseBusiness /><b>Big deal</b><small>$6,000 or more down</small>
+                <BriefcaseBusiness /><b>Major deal</b><small>$6,000 or more down</small>
               </button>
             </div>
           )}
@@ -298,7 +299,7 @@ export function Actions({ game, seat, session, move, open, work }: {
           {risk && <RiskChoice {...props} />}
           {space === 'Charity' && <Give {...props} />}
           {space === 'Downsized' && !shared && (
-            <p className="response">You paid one month of expenses. Miss {p.skip} turns. Any charity pass ends, but you can still sell when a card names what you own.</p>
+            <p className="response">You paid one month of expenses. Miss {p.skip} turns. Any ferry pass ends, but you can still sell when a card names what you own.</p>
           )}
           {next !== undefined && <small>Next to respond: {game.players[next].name}</small>}
           <button className={space === 'Deal' || game.offers.length || game.exchange || game.bid || r ? 'quiet finish' : 'primary finish'}

@@ -41,6 +41,22 @@ The progress bar rises from $0 / $3,770 to $735 / $4,520, but uncovered
 bills **grow** from $3,770 to $3,785. To earn **more** than expenses
 without a salary now takes another $3,786 per month, not $3,785.
 
+### Debt is a bridge, not a verdict
+
+The -$15 lasts only while the $5,000 loan does. Repay it and the house adds
+its full +$485. In 1,000 simulated two-player games per strategy, against
+the standard bot:
+
+| Strategy | Games won | Bankruptcies per 100 games |
+| --- | ---: | ---: |
+| Standard bot | 48% | 0.7 |
+| Never borrows for a deal | 34% | 0.6 |
+| Borrows for every deal, repays quickly | 47% | 3.6 |
+| Borrows for every deal, never repays | 37% | 7.2 |
+
+So the rules reward borrowing with a plan to repay, and punish letting debt
+sit. One bot's results are not proof of what people will do or learn.
+
 Replay with $4,000. A $4,000 loan leaves **+$85/month and $0 cash**.
 With $15,000, buying without bank credit leaves **+$485/month and $7,000
 cash**. What could cover a repair before payday in each case?

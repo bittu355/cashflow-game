@@ -154,6 +154,20 @@ Compare the two-browser result, Worker errors, failed joins, rate limits
 and object usage with the previous version. Record actual timings; one
 successful game does not establish a latency percentile.
 
+### Watch it
+
+- **Logs:** Cloudflare dashboard, Workers & Pages, `capital-bay`,
+  Observability. We log only our own lines. Request logs stay off because
+  they would include socket passes. `Room service failure` means a request
+  failed on the server. `Browser crash TypeError index-abc.js:1:204` gives
+  the error type, its place in the built file and the release tag. Check out
+  that release and build it to find the code.
+- **Alerts:** `.github/workflows/uptime.yml` checks the page, database and
+  release tag twice an hour. GitHub emails the owner if it fails. Schedules
+  run **only from the default branch**, can start late and stop after 60 days
+  without repository activity. This finds an outage, not a slow game.
+- **Cost:** set a usage notification under Cloudflare, Notifications.
+
 If an installed copy looks old, finish the decision, close all tabs for
 the site and reopen it. Do **not** clear site data. Hashed assets can be
 cached for a year; the service worker and manifest are revalidated.

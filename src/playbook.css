@@ -17,6 +17,13 @@
     padding-bottom: 2vh;
   }
 }
+.privacy-link {
+  justify-self: center;
+  padding: 10px 16px;
+  color: var(--paper);
+  font-size: 14px;
+  text-shadow: 0 1px 3px var(--deep);
+}
 .preferences {
   display: grid;
   gap: 10px;

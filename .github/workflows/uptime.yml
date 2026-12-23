@@ -1,0 +1,20 @@
+name: Site check
+# GitHub runs schedules only from the default branch and emails the owner when one fails.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Page, database and release tag
+        run: |
+          set -euo pipefail
+          site=https://capital-bay.auraaa.workers.dev
+          fetch() { curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 "$@"; }
+          fetch -D headers "$site/health" | grep -q '"status":"ok"'
+          grep -qi '^x-capital-bay-release: .*-live' headers
+          fetch "$site/" | grep -q '<title>Capital Bay</title>'
