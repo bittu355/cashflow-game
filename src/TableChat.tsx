@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { phrases, reasons, messageLimit } from './chat'
 import type { ChatPage, Message } from './chat'
-import { Piece } from './Playbook'
+import { Piece } from './Art'
 import { seatColors } from './room'
 import type { Snapshot } from './room'
 import type { TableFeed } from './useTableChat'

@@ -4,8 +4,7 @@ import type { Holding } from './listings.ts'
 
 export function regularOffer(g: Game) {
   const a = g.offers[0]
-  return !!(g.chosen && a && !a.special && !a.trial && !a.remaining && a.kind !== 'Shares'
-    && g.players[g.roller].freeAt === null)
+  return !!(g.chosen && a && !a.special && !a.remaining && a.kind !== 'Shares')
 }
 
 export function balance(p: Player) {

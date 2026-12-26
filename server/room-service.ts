@@ -1,6 +1,6 @@
 import type { Random } from '../src/game.ts'
 import type { OpenRoom } from '../src/room.ts'
-import { commands, fail, newCode, snapshot, transition, ttl } from './room-core.ts'
+import { commands, fail, newCode, restore, snapshot, transition, ttl } from './room-core.ts'
 
 type Store = {
   read(sql: string, code: string, cutoff: number): Promise<string | null>
@@ -13,7 +13,7 @@ const write = 'UPDATE exchange_rooms SET state=?, version=?, updated=? WHERE cod
 const insert = 'INSERT OR IGNORE INTO exchange_rooms(code,state,version,updated) VALUES(?,?,?,?)'
 const prune = 'DELETE FROM exchange_rooms WHERE updated<=?'
 export const open = `SELECT code, json_array_length(state, '$.profiles') AS players,
-    json_extract(state, '$.lab') AS lab, updated FROM exchange_rooms
+    json_extract(state, '$.lab') AS lab, COALESCE(json_extract(state, '$.quick'), 0) AS quick, updated FROM exchange_rooms
     WHERE updated>? AND json_extract(state, '$.listed')=1 AND json_extract(state, '$.game') IS NULL
     AND json_array_length(state, '$.profiles') BETWEEN 1 AND 5 ORDER BY updated DESC LIMIT 15`
 
@@ -21,7 +21,7 @@ export function roomService(db: Store, inviteOrigin?: string, clock = Date.now, 
   return {
     async list() {
       const rows = await db.list(open, clock() - 10 * 60000)
-      return rows.map(({ code, players, lab }) => ({ code, players, lab: !!lab }))
+      return rows.map(({ code, players, lab, quick }) => ({ code, players, lab: !!lab, quick: !!quick }))
     },
     async command(body: unknown, auth = '') {
       const parsed = commands.safeParse(body)
@@ -31,7 +31,7 @@ export function roomService(db: Store, inviteOrigin?: string, clock = Date.now, 
       if (cmd.action === 'create') await db.run(prune, now - ttl)
       const code = cmd.action === 'create' ? newCode() : cmd.code
       const state = cmd.action === 'create' ? null : await db.read(read, code, now - ttl)
-      const result = transition(cmd, code, state && JSON.parse(state), auth, now, rng)
+      const result = transition(cmd, code, state ? restore(JSON.parse(state)) : null, auth, now, rng)
       if ('status' in result) return result
       const { room, seat, token } = result
       const view = snapshot(room, seat, now, inviteOrigin)

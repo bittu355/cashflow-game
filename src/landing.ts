@@ -2,7 +2,7 @@ import { finances, money } from './economy.ts'
 import { note } from './events.ts'
 import { issuers, openExchange, otherSeats } from './exchange.ts'
 import type { Game, Player, Random } from './game.ts'
-import { concessions, groups, large, small } from './listings.ts'
+import { groups, large, small } from './listings.ts'
 import type { Group, Holding } from './listings.ts'
 import {
   buyers,
@@ -17,16 +17,16 @@ import {
   leads,
   owners,
   payday,
-  ports,
   repairs,
   spending,
   tale,
   variants,
 } from './tales.ts'
 import type { Story } from './tales.ts'
+import { branches, businesses, headlines, homesFor, income, lifeCards, reprice, sectors, shift, trading } from './world.ts'
 
-export const city = {
-  name: 'City Streets',
+export const loop = {
+  name: 'The Loop',
   // Every second space is a deal, with a payday every eight spaces.
   spaces: [
     'Payday', 'Deal', 'Spending', 'Deal', 'Charity', 'Deal', 'Market', 'Deal',
@@ -34,39 +34,36 @@ export const city = {
     'Payday', 'Deal', 'Spending', 'Deal', 'Baby', 'Deal', 'Market', 'Deal',
   ],
 } as const
-export const harbor = {
-  name: 'Harbor Club',
+export const world = {
+  name: 'The Real World',
   spaces: [
-    'Port', 'Venture', 'Charity', 'Venture', 'Venture',
-    'Port', 'Venture', 'Audit', 'Venture', 'Venture',
-    'Port', 'Venture', 'Lawsuit', 'Venture', 'Venture',
-    'Port', 'Venture', 'Divorce', 'Venture', 'Venture',
+    'Year', 'Business', 'Life', 'Business', 'Business',
+    'Year', 'Business', 'News', 'Business', 'Business',
+    'Year', 'Business', 'Life', 'Business', 'Business',
+    'Year', 'Business', 'News', 'Business', 'Business',
   ],
 } as const
-export type Space = (typeof city.spaces)[number] | (typeof harbor.spaces)[number]
+export type Space = (typeof loop.spaces)[number] | (typeof world.spaces)[number]
 // The route keys stay as they were so saved games and artwork keep working. Players see these names.
 const spaceNames: Partial<Record<Space, string>> = {
-  Charity: 'Community', Baby: 'New arrival', Downsized: 'Laid off',
-  Audit: 'Tax review', Lawsuit: 'Court claim', Divorce: 'Separation',
+  Charity: 'Community', Baby: 'New arrival', Downsized: 'Laid off', Year: 'Year end',
 }
 export const spaceName = (space: Space) => spaceNames[space] ?? space
-export const track = (p: Player) => (p.freeAt === null ? city : harbor)
+export const track = (p: Player) => (p.freeAt === null ? loop : world)
 export const currentSpace = (p: Player) => track(p).spaces[p.position % track(p).spaces.length]
-export const dreamPort = (dream: number) => Math.floor(dream / 2) * 5
-export const portName = (dream: number) => ports[Math.floor(dream / 2)].title
-export function ventureAt(position: number) {
-  if (harbor.spaces[position] !== 'Venture') return
-  return concessions[harbor.spaces.slice(0, position).filter((s) => s === 'Venture').length]
+export function businessAt(position: number) {
+  if (world.spaces[position] !== 'Business') return
+  return businesses[world.spaces.slice(0, position).filter((s) => s === 'Business').length]
 }
 export function ownerOf(g: Game, name: string) {
-  return g.players.findIndex((p) => p.assets.some((a) => a.club && a.name === name))
+  return g.players.findIndex((p) => p.assets.some((a) => a.sector && a.name === name))
 }
 export function paySteps(p: Player) {
   const spaces = track(p).spaces
   const steps: number[] = []
   for (let i = 1; i <= spaces.length; i++) {
     const type = spaces[(p.position + i) % spaces.length]
-    if (type === 'Payday' || type === 'Port') steps.push(i)
+    if (type === 'Payday' || type === 'Year') steps.push(i)
   }
   return steps
 }
@@ -82,6 +79,7 @@ export type Bid = {
 type Landing = {
   story: Story
   event?: { name: string; delta: number }
+  updates?: string[]
 }
 
 // Draw without replacement. Only the remaining indices persist, never an upcoming order.
@@ -142,14 +140,15 @@ export const marketDeck = [
   buyer('any', 22), buyer('any', 26), planning(220), risk, repair(1), repair(2), repair(3), buyout(180),
   buyout(200), opening, boost(0, 10), boost(1, 15), boost(2, 25),
 ]
-// The most a Market buyer pays over the market value for this kind of investment.
+// The most a buyer pays over the market value for this kind of investment.
 export const topPremium = (a: Holding) => Math.max(...marketDeck.map((card) =>
-  card.kind === 'buyer' && groups[card.group](a) ? card.premium : 0))
+  card.kind === 'buyer' && groups[card.group](a) ? card.premium : 0),
+...headlines.map((card) => 'buyer' in card && a.sector && groups[card.buyer](a) ? card.premium : 0))
 // A card that affects nobody brings an ordinary buyer instead.
 const ordinary = 12
 
 function saleWindow(g: Game, rng: Random, group: Group, premium: number): Landing {
-  const inventory = g.players.filter((p) => p.freeAt === null && !p.out)
+  const inventory = g.players.filter((p) => !p.out)
     .flatMap((p) => p.assets).filter((a) => a.kind !== 'Shares')
   const wanted = inventory.filter(groups[group])
   const choices = wanted.length ? wanted : inventory
@@ -183,7 +182,7 @@ function saleWindow(g: Game, rng: Random, group: Group, premium: number): Landin
 
 function market(g: Game, rng: Random): Landing {
   const p = g.players[g.active]
-  const city = g.players.filter((x) => !x.out && x.freeAt === null)
+  const city = g.players.filter((x) => !x.out)
   const card = draw(g, 'market', marketDeck, rng)
   switch (card.kind) {
     case 'buyer': return saleWindow(g, rng, card.group, card.premium)
@@ -239,7 +238,7 @@ function market(g: Game, rng: Random): Landing {
       return { story: tale('startup', 'A big order lands', 'A national retailer signs up its suppliers early. Every startup still on trial begins paying next payday.') }
     }
     case 'growth': {
-      const trading = city.flatMap((x) => x.assets).filter((a) => groups.business(a) && a.income > 0)
+      const trading = city.flatMap((x) => x.assets).filter((a) => groups.business(a) && a.income > 0 && !a.sector)
       if (!trading.length) break
       // Round each rise up to the next $5 so a small business still gains.
       for (const a of trading) a.income += Math.ceil(a.income * card.percent / 500) * 5
@@ -251,36 +250,63 @@ function market(g: Game, rng: Random): Landing {
   return saleWindow(g, rng, 'any', ordinary)
 }
 
-function clubLanding(g: Game, p: Player, rng: Random): Landing {
-  const space = currentSpace(p)
-  const venture = ventureAt(p.position)
-  const seat = venture ? ownerOf(g, venture.name) : -1
-  note(g, venture ? (seat < 0 ? 'venture' : seat === g.active ? 'owned' : 'taken')
-    : space === 'Port' ? 'port' : space === 'Charity' ? 'charity' : space === 'Audit' ? 'audit'
-    : space === 'Lawsuit' ? 'lawsuit' : 'divorce')
-  if (space === 'Port') return { story: ports[p.position / 5] }
-  if (space === 'Charity') return { story: draw(g, 'community', community, rng) }
-  if (venture) {
-    if (seat < 0) {
-      g.offers = [venture]
-      return { story: leads[venture.name] }
-    }
-    // A site is sold once. Later visitors, including its owner, find nothing to buy.
-    return { story: g.active === seat
-      ? tale('shipyard', 'Your flag on the pier', `${venture.name} is yours. Its income arrives with every port you pass.`)
-      : tale('club', 'A rival runs this pier', `${g.players[seat].name} bought ${venture.name} first. Each site has one owner, so there is nothing to buy here.`) }
+function news(g: Game, p: Player, rng: Random): Landing {
+  const card = draw(g, 'news', headlines, rng)
+  if ('buyer' in card && g.players.some((x) => !x.out && x.assets.some((a) => a.kind !== 'Shares' && groups[card.buyer](a)))) {
+    const window = saleWindow(g, rng, card.buyer, card.premium)
+    return { ...window, story: { ...window.story, title: card.story.title, scene: card.story.scene } }
   }
-  const shock = space === 'Audit'
-    ? tale('audit', 'The inspector’s envelope', 'An audit uncovers a missed levy. Half your cash goes to the city. Your businesses keep operating.')
-    : space === 'Lawsuit'
-      ? tale('lawsuit', 'A settlement at dawn', 'A cargo dispute ends in court. The settlement takes half your cash, but leaves the routes intact.')
-      : tale('divorce', 'Going separate ways', 'A divorce settlement takes all your cash. You keep your investments, and the next port still pays.')
-  return { story: shock, event: { name: space, delta: -Math.round(p.cash * (space === 'Divorce' ? 1 : 0.5)) } }
+  note(g, 'headline')
+  if ('economy' in card) {
+    g.market = card.economy
+    note(g, card.economy > 100 ? 'boom' : 'slump')
+    reprice(g)
+    return { story: card.story, updates: income(p) }
+  }
+  // With nothing for a buyer to take over, the interest alone lifts trade.
+  const [sector, percent] = 'sector' in card ? [card.sector, card.percent] : [card.buyer === 'any' ? 'space' : card.buyer, 10] as const
+  shift(g, sector, percent)
+  const story = 'sector' in card ? card.story : { ...card.story, text: 'Buyers are circling, but nobody at this table owns what they want. The talk alone brings customers in.' }
+  return { story, updates: [`${sectors[sector]} sales ${percent > 0 ? 'rise' : 'fall'} ${Math.abs(percent)}%.`, ...income(p, sector)] }
+}
+
+function life(g: Game, p: Player, rng: Random): Landing {
+  const card = draw(g, 'life', lifeCards, rng)
+  note(g, 'life')
+  if (card.offer) {
+    g.choice = card.offer
+    return { story: card.story }
+  }
+  if (card.rest) {
+    const own = p.assets.find((a) => a.name === p.runs)
+    return own ? { story: card.story, event: { name: `Six months of cover at the ${own.name.toLowerCase()}`, delta: -6 * own.wage! } }
+      : { story: { ...card.story, text: `${card.story.text} Nothing you own needs you there. The money keeps arriving.` } }
+  }
+  if (card.monthly) {
+    p.extra = (p.extra ?? 0) + card.monthly
+    return { story: card.story, updates: [`Living costs rise ${money(card.monthly)} a month.`] }
+  }
+  return { story: card.story, event: { name: card.story.title, delta: card.gain ?? -card.cost! } }
+}
+
+function worldLanding(g: Game, p: Player, rng: Random): Landing {
+  const place = businessAt(p.position)
+  if (!place) return currentSpace(p) === 'Life' ? life(g, p, rng) : news(g, p, rng)
+  const seat = ownerOf(g, place.name)
+  const mine = seat === g.active
+  const [lead, expansion] = homesFor[place.name]
+  const full = p.assets.filter((a) => a.name === place.name).length >= branches
+  note(g, seat < 0 ? 'forSale' : mine ? 'owned' : 'taken')
+  if (seat >= 0 && (!mine || full)) return { story: { ...lead, ...(mine
+    ? { title: 'Everything is running', text: `Both branches of your ${place.name.toLowerCase()} are busy. There is nothing left to buy here.` }
+    : { title: `${g.players[seat].name} got here first`, text: `The ${place.name.toLowerCase()} belongs to ${g.players[seat].name}. There is one of each, so there is nothing to buy here.` }) } }
+  g.offers = [{ ...place, income: trading(g, place).profit }]
+  return { story: mine ? expansion : lead }
 }
 
 export function drawLanding(g: Game, rng: Random): Landing {
   const p = g.players[g.active]
-  if (p.freeAt !== null) return clubLanding(g, p, rng)
+  if (p.freeAt !== null) return worldLanding(g, p, rng)
   const space = currentSpace(p)
   if (space === 'Deal') note(g, 'deal')
   if (space === 'Baby') note(g, p.children < 3 ? 'baby' : 'fullHouse')

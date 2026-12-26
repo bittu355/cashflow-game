@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronRight, ReceiptText } from 'lucide-react'
 import { funding } from './deals'
 import type { Decision, Report } from './deals'
-import { creditCost, money, net, repayableCredit, service } from './game'
+import { creditCost, interest as loanInterest, money, net, repayableCredit } from './game'
 import type { Game } from './game'
 import { Change, Line, Review } from './Review'
 import type { Estimate } from './useDealWork'
@@ -56,7 +56,7 @@ function PostedSide({ side, decision, estimate }: {
       {bought && <>
         <Line label={asset.kind === 'Property' ? 'Rent' : 'Business payout'}>{signed(asset.income)}/mo</Line>
         {!!asset.mortgage && <>
-          <Line label="Attached loan interest">{money(-service(asset.mortgage))}/mo</Line>
+          <Line label="Attached loan interest">{money(-loanInterest(asset))}/mo</Line>
           <Line label="Investment alone">{signed(net(asset))}/mo</Line>
         </>}
       </>}
@@ -142,7 +142,7 @@ export function DecisionReport({ report }: { report?: Report }) {
   return (
     <details className="archive decision-report">
       <summary>Decision review</summary>
-      <small>City properties and operating businesses, not special projects or Club sites.</small>
+      <small>Property and business deals from the two decks, not special projects.</small>
       <Line label="Bought / passed or declined">{report.bought} / {report.passed}</Line>
       {!!report.bought && <>
         <Line label="Bought with extra bank debt">{report.borrowed}</Line>

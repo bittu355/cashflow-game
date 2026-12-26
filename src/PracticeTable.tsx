@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Anchor, ArrowLeft, ChevronRight, Coffee, Handshake, TrainFront, Wallet } from 'lucide-react'
-import { buyout, dreamPrice, dreams, finances, goal, money, play } from './game'
+import { ArrowLeft, ChevronRight, Coffee, DoorOpen, Handshake, TrainFront, Wallet } from 'lucide-react'
+import { finances, interest, money } from './game'
 import type { Game } from './game'
-import { incomeScenario } from './investments'
 import {
-  clubCase, earlyDelivery, exitPrice, firstTrain, kiosk, managerPay, months, partnership,
-  perCup, permit, platform, practiceDeal, shiftIncome, sports,
+  badYear, businessMonth, earlyDelivery, exitCase, exitPrice, firstTrain, kiosk, managerPay, months, partnership,
+  perCup, permit, platform, practiceDeal, rivals, shiftIncome, sports,
 } from './practice'
 import type { StationPlan } from './practice'
 import { leads, spending, variants } from './tales'
@@ -16,7 +15,7 @@ import './deals.css'
 import './practice.css'
 
 type Back = { back: () => void }
-type Case = 'table' | 'train' | 'power' | 'work' | 'partners' | 'club'
+type Case = 'table' | 'train' | 'power' | 'work' | 'partners' | 'exit'
 const signed = (n: number) => `${n > 0 ? '+' : ''}${money(n)}`
 
 function Page({ title, scene, back, children }: Back & { title: string; scene: Scene; children: ReactNode }) {
@@ -39,7 +38,7 @@ function Page({ title, scene, back, children }: Back & { title: string; scene: S
   )
 }
 
-const notice = 'During ferry repairs, commuters are taking the 5:40 am train. The station cafe opens at 8.'
+const notice = 'The bridge is closed for repairs and the buses have stopped. Commuters are taking the 5:40 am train. The station cafe opens at 8.'
 const budget = 2000
 const festival = spending[0]
 const listings = {
@@ -104,7 +103,7 @@ function Investigation({ listing, open, cash, units, setUnits, choose, compare }
       'The caretaker opens at 9. The supplier cannot move the machines to another site.',
     ],
   }
-  const facts = [...checks[listing], 'The ferry company expects ten weekday mornings of repairs. It may finish sooner.']
+  const facts = [...checks[listing], 'The bus company expects ten weekday mornings of repairs. They may finish sooner.']
   const options: StationPlan[] = listing === 'kiosk' ? ['permit', 'split', 'daytime'] : owned ? ['restock'] : ['sports']
   return (
     <>
@@ -161,10 +160,10 @@ function FirstTrain({ back, transfer }: Back & { transfer: () => void }) {
     <summary>History</summary>
     <p>{notice}</p>
     {note && <p>Your note: {note}</p>}
-    {step !== 'evening' && <p>{spent ? `You spent ${money(spent)} on festival tickets.` : 'You chose a free evening on the pier.'}</p>}
+    {step !== 'evening' && <p>{spent ? `You spent ${money(spent)} on festival tickets.` : 'You chose a free evening in the park.'}</p>}
   </details>
   if (step === 'notice') return (
-    <Page title="First train" scene="rail" back={back}>
+    <Page title="First train" scene="station" back={back}>
       <h3>City notice</h3>
       <p>{notice}</p>
       <label>What stands out? (optional)
@@ -175,11 +174,11 @@ function FirstTrain({ back, transfer }: Back & { transfer: () => void }) {
   )
   if (step === 'evening') return (
     <Page title={festival.title} scene={festival.scene} back={back}>
-      <p>You promised your family a night out. There are two festival tickets left, or you could pack a picnic and hear the band from the pier.</p>
+      <p>You promised your family a night out. There are two festival tickets left, or you could pack a picnic and hear the band from the park.</p>
       <Line label="Cash on hand">{money(budget)}</Line>
       <small>In this practice story you can choose. The tickets are non-refundable.</small>
       <button className="quiet" onClick={() => { setSpent(festival.cost); setStep('list') }}>Buy tickets for {money(festival.cost)}</button>
-      <button className="quiet" onClick={() => { setSpent(0); setStep('list') }}>Picnic on the pier</button>
+      <button className="quiet" onClick={() => { setSpent(0); setStep('list') }}>Picnic in the park</button>
       {archive}
     </Page>
   )
@@ -211,9 +210,9 @@ function FirstTrain({ back, transfer }: Back & { transfer: () => void }) {
   const actual = firstTrain(plan, cash, open, 4, units)
   const expected = firstTrain(plan, cash, open, 10, units)
   return (
-    <Page title="The ferry is back" scene="pier" back={back}>
+    <Page title="The bridge is open" scene="station" back={back}>
       <h3>{plans[plan]}</h3>
-      <p>The repair crew finished after four mornings. The early crowd has gone back to the ferry.</p>
+      <p>The repair crew finished after four mornings. The early crowd has gone back to the bus.</p>
       <div className="deal-result">
         <Line label="Cash after upfront costs">{money(actual.cash)}</Line>
         {!!actual.margin && <>
@@ -231,7 +230,7 @@ function FirstTrain({ back, transfer }: Back & { transfer: () => void }) {
           {plan === 'split' && <Line label="Inez after paying the permit">{signed(actual.operator)}</Line>}
         </div>
         <small>These gains or losses are temporary. Upfront costs already include your one-time fee. Regular payouts start next payday.</small>
-        {plan === 'split' && <p>Would Inez agree to the same terms next time? Who took the risk if the ferry came back early?</p>}
+        {plan === 'split' && <p>Would Inez agree to the same terms next time? Who took the risk if the bridge opened early?</p>}
       </> : <p>{plan === 'sports' ? 'The sports centre serves a different crowd. Its normal payout stands.' :
         plan === 'wait' ? 'No business changed hands. What would you need to know before acting?' :
         'Daytime trade continues. The new timetable brought no extra early sales.'}</p>}
@@ -254,7 +253,7 @@ function PowerCuts({ back }: Back) {
   const [shown, setShown] = useState(false)
   return (
     <Page title="The power cuts" scene="blackout" back={back}>
-      <p>For three evenings the lights have gone out on Market Street. The fish stalls close early. Food goes to waste, but the hotel across the bridge still has power.</p>
+      <p>For three evenings the lights have gone out on Market Street. The market stalls close early. Food goes to waste, but the hotel across the bridge still has power.</p>
       <p>Make a proposal, on your own or out loud.</p>
       {['What service could you offer?', 'Who would pay for it?', 'What could make it fail?'].map(label =>
         <label key={label}>{label}<textarea rows={2} maxLength={200} autoComplete="off" /></label>)}
@@ -285,7 +284,7 @@ function Shifts({ back, partner }: Back & { partner: () => void }) {
           'The kiosk closes without you. This is active income: it depends on working the shift. What is your time worth?'}</p>
         <button className="primary" onClick={partner}>Consider a partner</button>
       </>}
-      <small>Illustration only. In a match, the {money(kiosk.income)} kiosk payout already counts as investment income. There is no staffing rule.</small>
+      <small>Illustration only. In a match, the {money(kiosk.income)} kiosk payout already counts as investment income. Whole businesses outside the Loop do have a manager you can replace.</small>
     </Page>
   )
 }
@@ -328,73 +327,54 @@ function Partners({ back }: Back) {
   )
 }
 
-function Club({ back }: Back) {
-  const [{ city, wash, offer }] = useState(clubCase)
+function Leaving({ back }: Back) {
+  const [{ player, wash, month }] = useState(exitCase)
   const [cut, setCut] = useState<number>()
-  const [entered, setEntered] = useState(false)
-  const [arrived, setArrived] = useState<Game>()
-  const f = finances(city.players[0])
-  const p = offer.players[0]
-  const fleet = offer.offers[0]
-  const price = dreamPrice(offer, p.dream)
-  const sail = (expand: boolean) => {
-    const next = play(offer, expand ? { type: 'buy', index: 0 } : { type: 'pass' })
-    setArrived(play(next, { type: 'roll' }, () => 2))
-  }
-  if (!entered) return (
+  const [next, setNext] = useState(false)
+  const [pick, setPick] = useState<number>()
+  const f = finances(player)
+  if (!next) return (
     <Page title="A month without salary" scene="carwash" back={back}>
-      <p>Ana can join the Club. Two apartment blocks and a car wash pay more than her bills. How much room does she have for a bad month?</p>
+      <p>Ana could quit her job. Two apartment blocks and a car wash pay for her life. How much room does she have for a bad month?</p>
       <div className="case-terms">
-        <Line label="Investment income">{money(f.income)}</Line>
-        <Line label="Monthly bills and interest">{money(f.expenses)}</Line>
-        <Line label="Of that income, car wash">{money(wash.income)}</Line>
+        <Line label="Passive income">{money(f.income)}</Line>
+        <Line label="Of that, the car wash">{money(wash.income)}</Line>
+        <Line label="Monthly cashflow with the job">{signed(f.flow)}</Line>
       </div>
+      <p>The car wash breaks down. What does it still pay?</p>
       <div className="tabs" role="group" aria-label="Car wash payout">
         {[0, 50, 100].map(n => <button key={n} aria-pressed={cut === n} onClick={() => setCut(n)}>
           {n === 0 ? 'Full' : n === 50 ? 'Half' : 'None'}
         </button>)}
       </div>
       {cut !== undefined && <div className="deal-result" role="status">
-        <Line label="After bills, no salary">{signed(f.income - wash.income + incomeScenario(wash, cut).received - f.expenses)}</Line>
+        <Line label="Monthly cashflow without the job">{signed(month(cut))}</Line>
       </div>}
-      <small>A stress test only. Her actual entry and trust payout still use normal income.</small>
-      <button className="primary" onClick={() => setEntered(true)}>Try the Club crossing</button>
+      <small>Bills, loan interest and tax on her profits are already taken off.</small>
+      <button className="primary" onClick={() => setNext(true)}>She quits. What next?</button>
     </Page>
   )
-  if (!arrived) return (
-    <Page title="Two ports to go" scene="pier" back={back}>
-      <p>Ana lands on the {fleet.name}. In this exercise her next roll will take her through two paying ports, landing at her dream.</p>
-      <div className="case-terms">
-        <Line label="Cash including entry payout">{money(p.cash)}</Line>
-        <Line label="Trust payout per port">{money(p.freeAt!)}</Line>
-        <Line label={dreams[p.dream].name}>{money(price)}</Line>
-        <Line label="Fleet price">{money(fleet.price)}</Line>
-        <Line label="Fleet income per port">{money(fleet.income)}</Line>
-      </div>
-      <details className="archive">
-        <summary>Where did the trust payout come from?</summary>
-        <p>The trust pays {buyout} times Ana's investment income after loan interest: {money(f.passive)} per month becomes {money(p.freeAt!)} per port. She collected once on entry.</p>
-        <p>Only new projects count towards the {money(goal)} income goal. The trust can fund her dream but does not count towards that goal.</p>
-      </details>
-      <button className="quiet" onClick={() => sail(true)}>Buy the fleet and sail</button>
-      <button className="quiet" onClick={() => sail(false)}>Keep cash and sail</button>
-    </Page>
-  )
-  const receipt = arrived.receipt!
-  const expanded = arrived.players[0].assets.length > 0
   return (
-    <Page title="At the dream port" scene="club" back={back}>
-      <div className="case-terms">
-        <Line label="Cash before sailing">{money(receipt.opening)}</Line>
-        <Line label={`${receipt.paydays} port payouts`}>{money(receipt.paydays * receipt.flow)}</Line>
-        <Line label="Cash at the port">{money(receipt.closing)}</Line>
-        <Line label="Dream price">{money(price)}</Line>
-        <Line label="Project income / goal">{money(receipt.flow - p.freeAt!)} / {money(goal)}</Line>
+    <Page title="Two businesses, one bad year" scene={pick === 1 ? 'climbing' : 'delivery'} back={back}>
+      <p>Ana can afford one of these. They cost about the same and earn about the same. Which would you buy?</p>
+      <div className="choices-grid">
+        <b>Each month</b>{rivals.map(a => <b key={a.name}>{a.name}</b>)}
+        <span>Cash down</span>{rivals.map(a => <span key={a.name}>{money(a.price)}</span>)}
+        <span>Sales</span>{rivals.map(a => <span key={a.name}>{money(a.sales!)}</span>)}
+        <span>Costs</span>{rivals.map(a => <span key={a.name}>{money(-a.costs!)}</span>)}
+        <span>Loan interest</span>{rivals.map(a => <span key={a.name}>{money(-interest(a))}</span>)}
+        <b>Left before tax</b>{rivals.map(a => <b key={a.name}>{signed(businessMonth(a).left)}</b>)}
       </div>
-      <p>{receipt.closing < price ? `Ana is ${money(price - receipt.closing)} short. She keeps the fleet and its income.` :
-        `Ana can fund the dream and keep ${money(receipt.closing - price)}. She has no new project income.`} What if she missed this port?</p>
-      <button className="quiet" onClick={() => sail(!expanded)}>Compare: {expanded ? 'keep cash' : 'buy the fleet'}</button>
-      <button className="primary" onClick={back}>Back to the table</button>
+      {pick === undefined ? rivals.map((a, i) =>
+        <button className="quiet" key={a.name} onClick={() => setPick(i)}>Buy the {a.name.toLowerCase()}</button>) : <>
+        <h3>Then sales fall by a tenth</h3>
+        <div className="deal-result" role="status">
+          {rivals.map((a, i) => <Line key={a.name} label={`${a.name}${i === pick ? ' (yours)' : ''}`}>{signed(businessMonth(a, badYear).left)}/mo</Line>)}
+        </div>
+        <p>Rent and wages do not shrink as fast as the queue: costs fall half as far as sales. The depot keeps {Math.round(100 * (1 - rivals[0].costs! / rivals[0].sales!))} cents of every dollar it takes and the gym keeps {Math.round(100 * (1 - rivals[1].costs! / rivals[1].sales!))}. The thin one goes under first.</p>
+        <p>What would make the depot worth buying anyway?</p>
+        <button className="primary" onClick={back}>Back to the table</button>
+      </>}
     </Page>
   )
 }
@@ -407,7 +387,7 @@ export default function PracticeTable({ rehearse, home }: { rehearse: (game: Gam
   if (page === 'power') return <PowerCuts back={back} />
   if (page === 'work') return <Shifts back={back} partner={() => setPage('partners')} />
   if (page === 'partners') return <Partners back={back} />
-  if (page === 'club') return <Club back={back} />
+  if (page === 'exit') return <Leaving back={back} />
   return (
     <Page title="Practice table" scene="house" back={home}>
       <p>Try a decision without touching your save. Leave to reset.</p>
@@ -425,13 +405,15 @@ export default function PracticeTable({ rehearse, home }: { rehearse: (game: Gam
           <Wallet /><span>Buy or repay?<small>One investment, one outstanding loan.</small></span><ChevronRight />
         </button>
         <button onClick={() => setPage('train')}>
-          <TrainFront /><span>First train<small>A change to the ferry timetable.</small></span><ChevronRight />
+          <TrainFront /><span>First train<small>The bridge is closed. Who needs what?</small></span><ChevronRight />
+        </button>
+        <button onClick={() => setPage('exit')}>
+          <DoorOpen /><span>Leaving the job<small>One bad month, then one bad year.</small></span><ChevronRight />
         </button>
         <details className="archive">
           <summary>More situations</summary>
           <button onClick={() => setPage('work')}><Coffee /><span>The morning shift</span><ChevronRight /></button>
           <button onClick={() => setPage('partners')}><Handshake /><span>A partner's offer</span><ChevronRight /></button>
-          <button onClick={() => setPage('club')}><Anchor /><span>The Club crossing</span><ChevronRight /></button>
         </details>
       </div>
     </Page>

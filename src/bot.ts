@@ -1,10 +1,16 @@
+import { dreams } from './dreams.ts'
 import {
-  availableCredit, creditCost, debtCost, disruptionCost, finances, gift, goal, loanStep, milestones, net, roundLoan,
+  availableCredit, creditCost, debtCost, diceChoices, disruptionCost, dreamPaid, dreamTotal, finances, gift, interest,
+  loanStep, net, quitting, roundLoan, taxRate, yearMonths,
 } from './economy.ts'
 import { issuers, position } from './exchange.ts'
-import { activeBid, dreamPrice, saleQuote, transferable } from './game.ts'
+import { activeBid, dreamReady, saleQuote, transferable } from './game.ts'
 import type { Game, Move, Player } from './game.ts'
-import { currentSpace, dreamPort, harbor } from './landing.ts'
+import { currentSpace } from './landing.ts'
+import { trading } from './world.ts'
+
+// Quitting on a few dollars a month is possible, but slow.
+const quitAbove = 250
 
 function tradeOrder(g: Game, p: Player): Move {
   const security = g.featured!
@@ -19,21 +25,49 @@ function tradeOrder(g: Game, p: Player): Move {
   return { type: 'pass' }
 }
 
-function clubMove(g: Game, p: Player): Move {
-  const target = dreamPort(p.dream)
-  const price = dreamPrice(g, p.dream)
+// How much one more roll is worth, for a given number of dice.
+const perRoll = (flow: number, dice: number) => flow * yearMonths * dice * 3.5 / 5
+
+function manage(p: Player): Move | undefined {
+  const { flow } = finances(p)
+  const kept = (100 - taxRate) / 100
+  const current = p.assets.findIndex((a) => a.name === p.runs)
+  const wage = current < 0 ? 0 : p.assets[current].wage! * kept
+  const options = p.assets.flatMap((a, index) => a.wage ? [{ index, flow: flow - wage + a.wage * kept }] : [])
+  const best = options.sort((a, b) => b.flow - a.flow)[0]
+  if (!best) return
+  const alone = perRoll(best.flow, 1) > perRoll(flow - wage, 2)
+  if (!alone) return p.runs ? { type: 'hire' } : undefined
+  if (p.assets[best.index].name !== p.runs) return { type: 'run', index: best.index }
+}
+
+function worldMove(g: Game, p: Player): Move {
+  const { flow } = finances(p)
+  const { monthly } = dreams[p.dream]
+  const left = dreamTotal(p) - dreamPaid(p)
+  const yearly = flow * yearMonths
+  const { price, ready } = dreamReady(g, p)
+  // Grow first. Pay for the dream once the income is there, or once the whole of it is within reach.
+  if (ready && (p.cash >= left || (flow > monthly * 1.3 && yearly * 2 > left) || p.cash - price > yearly * 3)) return { type: 'dream' }
   if (!g.roll) {
-    const distance = (target - p.position + harbor.spaces.length) % harbor.spaces.length
-    const dice = p.pass ? (p.cash >= price && distance > 0 && distance <= 5 ? 1 : 3) : 2
-    return { type: 'roll', dice }
+    if (flow < 0 && !p.assets.some((a) => a.wage) && p.cash < -yearly) return { type: 'return' }
+    return manage(p) ?? { type: 'roll', dice: Math.max(...diceChoices(p)) }
   }
-  if (target === p.position && p.cash >= price) return { type: 'dream', index: p.dream }
-  if (currentSpace(p) === 'Charity' && !p.pass && p.cash >= gift(p)) return { type: 'give' }
-  const f = finances(p)
+  if (g.exchange) return tradeOrder(g, p)
+  if (g.choice) return !g.choice.monthly && p.cash > (g.choice.cost ?? 0) * 6 ? { type: 'agree' } : { type: 'pass' }
+  const bid = activeBid(g)
+  if (bid) {
+    const { proceeds } = saleQuote(g, bid.index)
+    // Sell only for more than three years of what it brings in.
+    if (proceeds > Math.max(0, net(p.assets[bid.index]) * yearMonths * 3)) return { type: 'sell', index: bid.index }
+  }
   const a = g.offers[0]
-  if (a && a.price <= p.cash && (f.flow + net(a) >= p.freeAt! + goal ||
-    p.cash - a.price >= price || p.cash < price - f.flow || !p.assets.length))
-    return { type: 'buy', index: 0 }
+  if (a && a.price <= p.cash) {
+    const worst = trading(g, a, -12).profit - interest(a) + (p.runs ? 0 : a.wage!)
+    const reserve = Math.max(0, -worst - flow) * yearMonths
+    const funding = p.funded > 0 && flow > monthly * 1.3
+    if (!funding && net(a) * yearMonths > a.price * 0.3 && p.cash - a.price >= reserve) return { type: 'buy', index: 0 }
+  }
   return { type: 'pass' }
 }
 
@@ -51,6 +85,7 @@ export function botMove(g: Game): Move {
   }
   if (p.cash < 0) {
     const loan = roundLoan(-p.cash)
+    if (p.freeAt !== null && !p.assets.length) return { type: 'return' }
     const affordable = loan <= availableCredit(p) && f.flow > creditCost(loan)
     // A small bank loan can be repaid in steps. Store and card balances must be cleared in full.
     if (g.finance && !(affordable && creditCost(loan) <= debtCost(g.finance.debt, g.finance.cost)))
@@ -60,14 +95,14 @@ export function botMove(g: Game): Move {
     const index = p.assets.findIndex((item) => item.special === 'deposit' || net(item) <= 0)
     return { type: 'sell', index: Math.max(0, index) }
   }
-  if (p.freeAt !== null) return clubMove(g, p)
+  if (p.freeAt !== null) return worldMove(g, p)
   if (!g.roll) {
-    if (milestones(p).ready) return { type: 'enter' }
+    if (quitting(p).ready && quitting(p).flow > quitAbove) return { type: 'quit' }
     const spare = Math.floor((p.cash - 1200) / loanStep) * loanStep
     if (p.credit && spare > 0) return { type: 'repay', debt: 'credit', amount: Math.min(p.credit, spare) }
     for (const debt of ['card', 'store', 'consumer'] as const)
       if (p[debt] && p[debt] + 1200 <= p.cash) return { type: 'repay', debt }
-    return { type: 'roll', dice: p.pass ? 2 : 1 }
+    return { type: 'roll', dice: Math.max(...diceChoices(p)) }
   }
   if (g.exchange) return tradeOrder(g, p)
   const space = currentSpace(g.players[g.roller])

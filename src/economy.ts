@@ -1,3 +1,4 @@
+import { dreams, stages } from './dreams.ts'
 import type { Accounts, Player } from './game.ts'
 import type { Holding } from './listings.ts'
 
@@ -62,17 +63,18 @@ export const rates = {
   credit: creditRate, card: 6, store: 4, consumer: 3, education: loanRate, vehicle: loanRate, home: 1,
 }
 export const debtCost = (key: Debt, n: number) => Math.round(n * rates[key] / 100)
-export const service = (principal: number) => Math.round(principal * loanRate / 100)
+export const interest = (a: Holding) => Math.round(a.mortgage * (a.rate ?? loanRate) / 100)
 export const creditCost = (principal: number) => debtCost('credit', principal)
 export const roundLoan = (short: number) => Math.ceil(short / loanStep) * loanStep
 export const repayableCredit = ({ cash, credit }: Pick<Player, 'cash' | 'credit'>) =>
   Math.min(credit, Math.floor(Math.max(0, cash) / loanStep) * loanStep)
-export const net = (a: Holding) => a.income - service(a.mortgage)
+export const net = (a: Holding) => a.income - interest(a)
 export const total = (rows: Record<string, number>) => Object.values(rows).reduce((sum, n) => sum + n, 0)
-export const goal = 50000
 export const rescueRate = 50
-export const buyout = 100
-export const clubGift = 250000
+// Outside the Loop there is no payroll tax. Profits are taxed instead, and money arrives once a year.
+export const taxRate = 10
+export const yearMonths = 12
+export const payMonths = (p: Player) => p.freeAt === null ? 1 : yearMonths
 
 export function availableCredit(p: Player) {
   if (p.freeAt !== null || p.out) return 0
@@ -89,34 +91,28 @@ export function accounts(p: Player): Accounts {
     liabilities: {},
   }
   // The home and the car are not assets: they pay nothing. Only their loans are listed.
-  if (p.freeAt === null) {
-    rows.expenses['Living costs'] = j.living
-    rows.expenses.Childcare = p.children * j.child
-    for (const key of debtKeys) {
-      rows.liabilities[debts[key]] = p[key]
-      rows.expenses[`${debts[key]} interest`] = debtCost(key, p[key])
-    }
-  } else {
-    rows.income['Harbor trust payout'] = p.freeAt
-    if (p.trust) {
-      rows.assets['Assets in trust'] = total(p.trust.assets) - p.trust.assets.Cash
-      rows.liabilities['Trust debts'] = total(p.trust.liabilities)
-    }
+  rows.expenses['Living costs'] = j.living + (p.extra ?? 0)
+  rows.expenses.Childcare = p.children * j.child
+  for (const key of debtKeys) {
+    rows.liabilities[debts[key]] = p[key]
+    rows.expenses[`${debts[key]} interest`] = debtCost(key, p[key])
   }
+  if (p.funded === stages) rows.expenses[dreams[p.dream].name] = dreams[p.dream].monthly
   const add = (side: keyof Accounts, label: string, amount: number) => {
     rows[side][label] = (rows[side][label] ?? 0) + amount
   }
   for (const a of p.assets) {
     const source = a.special === 'deposit' ? 'interest' : a.kind === 'Property' ? 'rent'
-      : a.kind === 'Shares' ? 'dividend' : 'payout'
+      : a.kind === 'Shares' ? 'dividend' : a.sector ? 'profit' : 'payout'
     add('income', `${a.name} ${source}`, a.income)
     add('assets', a.name, a.price + a.mortgage)
     if (a.mortgage) {
-      add('expenses', `${a.name} interest`, service(a.mortgage))
+      add('expenses', `${a.name} interest`, interest(a))
       add('liabilities', `${a.name} ${a.kind === 'Business' ? 'business loan' : 'mortgage'}`, a.mortgage)
     }
   }
   if (p.contract) add('assets', 'Market contract', p.contract.cost)
+  if (p.freeAt !== null) rows.expenses.Taxes = Math.round(Math.max(0, p.assets.reduce((sum, a) => sum + net(a), 0)) * taxRate / 100)
   return rows
 }
 
@@ -125,12 +121,11 @@ export function finances(p: Player) {
   const income = total(rows.income) - rows.income.Salary
   const mortgages = p.assets.reduce((sum, a) => sum + a.mortgage, 0)
   const expenses = total(rows.expenses)
-  const base = expenses - service(mortgages)
   const flow = total(rows.income) - expenses
   const assets = total(rows.assets)
   const liabilities = total(rows.liabilities)
   return { income, expenses, flow, mortgages, assets, liabilities, worth: assets - liabilities,
-    passive: income - service(mortgages), base }
+    passive: p.assets.reduce((sum, a) => sum + net(a), 0) }
 }
 
 export function changes(before: Accounts, after: Accounts) {
@@ -144,24 +139,35 @@ export function changes(before: Accounts, after: Accounts) {
   return entries
 }
 
-export function milestones(p: Player) {
-  const f = finances(p)
-  const covered = f.income > f.expenses
+// One question decides when you can leave: what would each month look like without the job?
+export function quitting(p: Player) {
+  const after = finances({ ...p, freeAt: p.freeAt ?? 0 })
+  const bills = after.income - after.flow
+  const covered = after.flow > 0
   return {
-    covered,
-    ready: p.freeAt === null && covered && !p.contract && !p.out && p.cash >= 0,
-    // The trust pays a hundred times what the original portfolio earned after loan interest.
-    distribution: buyout * (f.passive - creditCost(p.credit)),
+    ...after, bills, covered,
+    share: Math.max(0, Math.min(1, after.income / bills)),
+    ready: p.freeAt === null && covered && !p.credit && !p.contract && !p.out && p.cash >= 0,
   }
 }
 
+export const dreamStage = (p: Player) => {
+  const { price } = dreams[p.dream]
+  const total = p.quick ? price / 2 : price
+  const each = Math.round(total / stages / 1000) * 1000
+  return p.funded === stages - 1 ? total - each * (stages - 1) : each
+}
+export const dreamTotal = (p: Player) => dreams[p.dream].price / (p.quick ? 2 : 1)
+export const dreamPaid = (p: Player) => p.funded === stages ? dreamTotal(p) : p.funded * dreamStage({ ...p, funded: 0 })
+
 export function gift(p: Player) {
-  return p.freeAt !== null ? clubGift : Math.ceil(total(accounts(p).income) / 10)
+  return Math.ceil(total(accounts(p).income) / 10)
 }
 
 export function diceChoices(p: Player) {
-  if (p.freeAt !== null) return p.pass ? [1, 2, 3] : [2]
-  return p.pass ? [1, 2] : [1]
+  // A job costs you a die. So does running a business yourself.
+  const usual = p.freeAt === null ? (p.quick ? 2 : 1) : p.runs ? 1 : 2
+  return p.pass ? Array.from({ length: usual + 1 }, (_, i) => i + 1) : [usual]
 }
 
 export function disruptionCost(p: Player) {

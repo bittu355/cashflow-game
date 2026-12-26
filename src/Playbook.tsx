@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Anchor, Bird, Compass, Fish, Sailboat, Shell, ShipWheel, X } from 'lucide-react'
-import { finances, jobs, money } from './game'
+import { Lightbulb, X } from 'lucide-react'
+import { finances, headStart, jobs, money } from './game'
 import type { Game, Moment } from './game'
 import { currentSpace, currentStory } from './landing'
 import { DecisionReceipt, DecisionReport } from './DecisionReceipt'
 import { StatementTrend } from './Trading'
 import type { Estimate } from './useDealWork'
-
-const pieces = [Sailboat, Anchor, Fish, Shell, ShipWheel, Bird]
-export function Piece({ seat, color, name, size = 30 }: {
-  seat: number; color: string; name?: string; size?: number
-}) {
-  const Icon = pieces[seat]
-  return <Icon className="piece" style={{ backgroundColor: color }} color="white" size={size}
-    strokeWidth={2.4} aria-label={name} aria-hidden={name ? undefined : true} />
-}
 
 const signed = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`
 
@@ -47,7 +38,7 @@ function lesson(game: Game) {
   const p = game.players[0]
   const deal = game.offers[0]
   if (game.turn > 1) {
-    const cash = p.cash - jobs[p.job].savings - p.history[0].flow
+    const cash = p.cash - jobs[p.job].savings - (p.quick ? headStart : 0) - p.history[0].flow
     const change = finances(p).flow - p.history[0].flow
     return ['First turn complete', `Cash ${signed(cash)}. Monthly cashflow ${change ? `changed by ${signed(change)}` : 'stayed the same'}. Open Finances to see why.`]
   }
@@ -57,7 +48,7 @@ function lesson(game: Game) {
   if (deal) return ['Review before buying', `Open ${deal.name}. You need ${money(deal.price)} up front. ${deal.remaining ? 'When will it start paying?' : 'What stays with you after interest?'} You can still pass.`]
   switch (currentSpace(p)) {
     case 'Deal': return ['Pick a deck', 'Try Local deal to risk less cash. Drawing a card never commits you to buying.']
-    case 'Charity': return ['Choose your pace', 'Donate for extra dice or keep your savings. End turn to keep the cash.']
+    case 'Charity': return ['Choose your pace', 'Donate and people owe you favours: you choose your dice. Or end your turn and keep the cash.']
     case 'Spending': return ['Check the bill', game.finance ? 'Cash is already deducted. Credit returns it but adds monthly interest.' : 'This bill changes cash now. Check the receipt, then end your turn.']
     case 'Market': return ['Read the market', 'Check whether this affects an investment you own. If not, end your turn.']
     default: return ['Check your receipt', 'Compare cash before and after the roll. Finances shows any ongoing monthly changes.']
@@ -68,7 +59,7 @@ export function Coach({ game, finish, inspect }: { game: Game; finish: () => voi
   const [title, body] = lesson(game)
   return (
     <section className="coach" aria-label="First turn guide" aria-live="polite">
-      <Compass size={24} />
+      <Lightbulb size={24} />
       <div>
         <b>{title}</b><small>{body}</small>
         {game.turn > 1 && <button className="inspect-change" onClick={() => { finish(); inspect() }}>See my finances</button>}

@@ -5,8 +5,9 @@ import type { GameEvent } from '../src/events.ts'
 import { stockLot } from '../src/exchange.ts'
 import { botMove, createGame, moveSchema, play } from '../src/game.ts'
 import type { Game, Move, Random } from '../src/game.ts'
-import { city, harbor } from '../src/landing.ts'
-import { large, small, ventures } from '../src/listings.ts'
+import { loop, world } from '../src/landing.ts'
+import { large, small } from '../src/listings.ts'
+import { businesses, headlines, lifeCards } from '../src/world.ts'
 
 const ana = { name: 'Ana', job: 0, dream: 0 }
 const first: Random = () => 0
@@ -61,14 +62,14 @@ test('each space on both boards reports its own landing', () => {
   const landings: Record<string, GameEvent[]> = {
     Payday: ['rolled', 'payday'], Deal: ['rolled', 'deal'], Spending: ['rolled', 'bill'], Charity: ['rolled', 'charity'],
     Baby: ['rolled', 'baby'], Downsized: ['rolled', 'downsized', 'shortfall'], Market: ['rolled', 'shares'],
-    Port: ['rolled', 'payday', 'port'], Venture: ['rolled', 'venture'], Audit: ['rolled', 'audit'],
-    Lawsuit: ['rolled', 'lawsuit'], Divorce: ['rolled', 'divorce'],
+    Year: ['rolled', 'yearEnd', 'headline', 'slump'], Business: ['rolled', 'forSale'], News: ['rolled', 'headline', 'slump'],
+    Life: ['rolled', 'life'],
   }
-  for (const board of [city, harbor]) {
+  for (const board of [loop, world]) {
     for (const [i, space] of board.spaces.entries()) {
       const g = solo((g) => {
         Object.assign(g.players[0], { position: (i + board.spaces.length - 1) % board.spaces.length, pass: 1 })
-        if (board === harbor) g.players[0].freeAt = 300000
+        if (board === world) Object.assign(g.players[0], { freeAt: 1, assets: large.slice(0, 9) })
         g.decks.shares = [1]
       })
       assert.deepEqual(events(act(g, { type: 'roll', dice: 1 })), landings[space], `${board.name} ${i}: ${space}`)
@@ -112,7 +113,7 @@ test('Market cards, share cards and each kind of deal are told apart', () => {
   assert.deepEqual(share(small.length + 22, 1), ['drew', 'shares', 'split'])
 })
 
-test('money decisions, paydays, the Club and endings each report themselves', () => {
+test('money decisions, paydays, life outside and endings each report themselves', () => {
   const loan = act(solo(), { type: 'borrow', amount: 1000 })
   assert.deepEqual(events(loan), ['borrowed'])
   assert.deepEqual(events(act(loan, { type: 'repay', debt: 'credit', amount: 1000 })), ['repaid'])
@@ -154,26 +155,40 @@ test('money decisions, paydays, the Club and endings each report themselves', ()
   const swap = act(solo((g) => { g.lab = true; owner(g) }), { type: 'roll' })
   assert.deepEqual(events(act(swap, { type: 'swap', index: 0 })), ['sold', 'bought'])
 
-  const rich = solo((g) => Object.assign(g.players[0], { cash: 30000, assets: large }))
-  const club = act(rich, { type: 'enter' })
-  assert.deepEqual(events(club), ['entered'])
-  assert.deepEqual(events(act(club, { type: 'roll' })), ['rolled', 'charity'])
-  const trial = act(solo((g) => Object.assign(g.players[0], { cash: 2000000, freeAt: 300000, position: 1 })), { type: 'roll' })
-  assert.deepEqual(events(act(trial, { type: 'buy', index: 0 })), ['failed'])
-  assert.deepEqual(events(act(trial, { type: 'buy', index: 0 }, () => 2)), ['bought'])
-
+  const rich = solo((g) => Object.assign(g.players[0], { cash: 30000, assets: large.slice(0, 9) }))
+  const free = act(rich, { type: 'quit' })
+  assert.deepEqual(events(free), ['quit'])
+  free.decks.life = [0]
+  const life = act(free, { type: 'roll' })
+  assert.deepEqual(events(life), ['rolled', 'life'])
+  assert.deepEqual(events(act(life, { type: 'agree' })), ['agreed'])
+  const news = (match: (card: typeof headlines[number]) => boolean, extra = {}) => {
+    const g = structuredClone(free)
+    Object.assign(g.players[0], { position: 5, ...extra })
+    g.decks.news = [headlines.findIndex(match)]
+    return events(act(g, { type: 'roll' }))
+  }
+  assert.deepEqual(news((c) => 'economy' in c && c.economy > 100), ['rolled', 'headline', 'boom'])
+  assert.deepEqual(news((c) => 'buyer' in c && c.buyer === 'food'), ['rolled', 'headline', 'boom'])
+  assert.deepEqual(news((c) => 'buyer' in c && c.buyer === 'food', { assets: [businesses[0]] }), ['rolled', 'buyer'])
+  const operator = act(solo((g) => Object.assign(g.players[0], { cash: 900000, freeAt: 1, position: 19, assets: [...large, businesses[0]] })), { type: 'run', index: large.length })
+  assert.deepEqual(events(operator), ['hired'])
+  assert.deepEqual(events(act(operator, { type: 'roll' })), ['rolled', 'yearEnd', 'headline', 'slump'])
+  assert.deepEqual(events(act(operator, { type: 'hire' })), ['hired'])
+  assert.deepEqual(events(act(operator, { type: 'dream' })), ['stage'])
+  const last = act(solo((g) => Object.assign(g.players[0], { cash: 900000, freeAt: 1, funded: 2, assets: large })), { type: 'dream' })
+  assert.deepEqual(events(last), ['stage', 'won'])
   const two = createGame([ana, { ...ana, name: 'Ben', dream: 2 }], 0, first)
-  for (const p of two.players) Object.assign(p, { cash: 5000000, freeAt: 300000, position: 3 })
-  two.players[1].assets = [{ ...ventures[0], club: true }]
-  const marked = act(two, { type: 'roll' })
-  assert.deepEqual(events(marked), ['rolled', 'payday', 'port', 'marker'])
-  const funded = act(act(marked, { type: 'pass' }), { type: 'roll' })
-  assert.deepEqual(events(act(funded, { type: 'dream', index: 2 })), ['funded', 'won'])
+  for (const p of two.players) Object.assign(p, { cash: 50000, freeAt: 1, position: 18, assets: large.slice(0, 9) })
+  two.players[1].assets.push(businesses[0])
   two.players[0].position = 19
-  assert.deepEqual(events(act(two, { type: 'roll' })), ['rolled', 'payday', 'taken'])
+  assert.deepEqual(events(act(two, { type: 'roll' })), ['rolled', 'yearEnd', 'taken'])
   two.active = two.roller = 1
   two.players[1].position = 19
-  assert.deepEqual(events(act(two, { type: 'roll' })), ['rolled', 'payday', 'owned'])
+  assert.deepEqual(events(act(two, { type: 'roll' })), ['rolled', 'yearEnd', 'owned'])
+  const lost = solo((g) => Object.assign(g.players[0], { cash: -1, freeAt: 1 }))
+  assert.deepEqual(events(act(lost, { type: 'return' })), ['returned'])
+  assert.ok(lifeCards.length > 8)
 
   const broke = (card: number) => solo((g) => Object.assign(g.players[0], { cash: -3000, card }))
   assert.deepEqual(events(act(broke(2000), { type: 'restructure' })), ['bankrupt', 'skipped', 'skipped', 'skipped', 'news'])
