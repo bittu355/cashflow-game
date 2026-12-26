@@ -7,7 +7,6 @@ import { Chat, chatCommands, joinChat, leaveChat } from './chat.ts'
 import { report } from './moderation.ts'
 import { commands, hash, restore, seatOf, snapshot, transition, ttl } from './room-core.ts'
 import { count } from './tally.ts'
-import { milestone } from '../src/tally.ts'
 import type { Command, Room } from './room-core.ts'
 import { projectLobby } from './room-directory.ts'
 
@@ -119,8 +118,6 @@ export class GameRoom {
       const next = transition(cmd, code, previous, auth, now)
       if ('status' in next || cmd.action === 'sync') return next
       kv.put('room', next.room)
-      const reached = next.room.game && milestone(previous?.game, next.room.game, true)
-      if (reached) this.ctx.waitUntil(count(this.env.ROOMS, reached))
       if (next.token) joinChat(storage)
       if (cmd.action === 'leave' && !next.room.game) leaveChat(storage, next.seat)
       if (next.room.listed && (!next.room.game || cmd.action === 'start'))
@@ -129,6 +126,7 @@ export class GameRoom {
     })
     if ('status' in result) return Response.json(result.body, { status: result.status })
     const { room, seat, token } = result
+    if ('reached' in result && result.reached) this.ctx.waitUntil(count(this.env.ROOMS, result.reached))
     if (cmd.action === 'leave') {
       // Unused passes name an old seat. Browsers ask for a new one when they connect.
       for (const [key] of kv.list({ prefix: 'pass:' })) kv.delete(key)

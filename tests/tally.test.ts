@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
+import { commands, transition } from '../server/room-core.ts'
+import type { Room } from '../server/room-core.ts'
 import { addOne } from '../server/tally.ts'
 import { botMove, createGame, play } from '../src/game.ts'
 import type { Game } from '../src/game.ts'
@@ -37,4 +39,25 @@ test('the table holds a day, a kind of game and a number, and nothing about a pl
   assert.deepEqual(db.prepare('SELECT name, n FROM tallies ORDER BY name').all().map((row) => ({ ...row })),
     [{ name: 'solo-quick-finish', n: 1 }, { name: 'solo-quick-start', n: 2 }])
   assert.deepEqual(db.prepare('PRAGMA table_info(tallies)').all().map((c) => c.name), ['day', 'name', 'n'])
+})
+
+test('an online table reports each milestone from the server, once', () => {
+  let seed = 77
+  const rng = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n }
+  const now = Date.now()
+  let room: Room | null = null
+  let token = ''
+  const seen: string[] = []
+  const send = (body: object) => {
+    const result = transition(commands.parse(body), '1TESTBAY', structuredClone(room), `Bearer ${token}`, now, rng)
+    assert.ok('room' in result, JSON.stringify(result))
+    if (result.reached) seen.push(result.reached)
+    if (result.token) token = result.token
+    room = result.room
+  }
+  send({ action: 'create', profile: ana, quick: true })
+  send({ action: 'start', code: '1TESTBAY', version: room!.version, bots: 1 })
+  for (let i = 0; i < 4000 && room!.game!.winner === null; i++)
+    send({ action: 'move', code: '1TESTBAY', version: room!.version, move: botMove(room!.game!) })
+  assert.deepEqual(seen, ['online-quick-start', 'online-quick-left', 'online-quick-finish'])
 })

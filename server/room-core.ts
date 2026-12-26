@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { botMove, createGame, moveSchema, play, profileSchema, seatControl } from '../src/game.ts'
 import type { Random } from '../src/game.ts'
 import { roomCode, type Snapshot } from '../src/room.ts'
+import { milestone } from '../src/tally.ts'
 import { upgrade } from '../src/upgrade.ts'
 
 const member = { code: z.string().regex(roomCode), version: z.int() }
@@ -60,6 +61,8 @@ export function transition(cmd: Command, code: string, room: Room | null, auth: 
     }
   }
   if (!room || room.updated <= now - ttl) return fail(404, 'Room missing or expired.')
+  // The room is changed in place below, so keep the game as it was.
+  const before = room.game
   let token: string | undefined
   let seat: number
   if (cmd.action === 'join') {
@@ -116,5 +119,5 @@ export function transition(cmd: Command, code: string, room: Room | null, auth: 
     room.game = play(room.game, botMove(room.game), rng)
   room.version++
   room.updated = now
-  return { room, seat, token }
+  return { room, seat, token, reached: room.game ? milestone(before, room.game, true) : undefined }
 }
