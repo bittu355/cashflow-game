@@ -70,8 +70,14 @@ export function Review({
       const field = document.activeElement
       if (field instanceof HTMLInputElement && dialog.contains(field)) field.scrollIntoView({ block: 'center' })
     }
+    // Some browsers report the new window size before the sheet has shrunk to fit it, so watch the sheet too.
+    const sheet = new ResizeObserver(keepInView)
+    sheet.observe(dialog.querySelector('.review-body')!)
     window.visualViewport?.addEventListener('resize', keepInView)
-    return () => window.visualViewport?.removeEventListener('resize', keepInView)
+    return () => {
+      sheet.disconnect()
+      window.visualViewport?.removeEventListener('resize', keepInView)
+    }
   }, [open])
   return (
     <>
