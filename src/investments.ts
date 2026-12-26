@@ -4,9 +4,9 @@ import {
   changes,
   creditCost,
   finances,
-  milestones,
+  interest,
+  quitting,
   saleQuote,
-  service,
 } from './game.ts'
 import type { Game, Holding, Player } from './game.ts'
 import { balance, combinedEntries, funding } from './deals.ts'
@@ -69,7 +69,7 @@ export const stories: Record<string, [string, string]> = {
     'The arcade collects game fees. The seller finances the equipment.',
     'A wet summer keeps people at home while equipment interest still comes due.',
   ],
-  'Harbor index fund': [
+  'Whole market fund': [
     'One purchase gives you a stake in a group of companies. Their distributions pay you.',
     'A fund spreads company risk but cannot prevent a market-wide decline. Distributions can fall.',
   ],
@@ -165,53 +165,53 @@ export const stories: Record<string, [string, string]> = {
     'Households and small firms rent lockable units by the month.',
     'A new competitor nearby can empty units faster than you can fill them.',
   ],
-  'Offshore wind farm': [
-    'A coastal turbine project earns money by supplying electricity to the grid.',
-    'A damaged turbine can be expensive to reach and slow to repair.',
+  'Corner bakery': [
+    'Bread and cakes sell every morning. Most of the takings go on flour, wages and rent.',
+    'Margins are thin. If sales fall by a tenth, more than half the profit goes.',
   ],
-  'Clifftop lodge': [
-    'A successful licence hearing lets guests book rooms at your coastal lodge.',
-    'Off-season vacancies can leave too little income to cover interest and staffing.',
+  'Co-working floor': [
+    'Freelancers and small firms pay by the month for a desk.',
+    'The rent is due whether the desks are taken or not.',
   ],
-  'City tram trust': [
-    'Your units receive distributions from a portfolio of tram concessions.',
-    'Fare limits, maintenance costs and contract renewals affect what the trust can distribute.',
+  'Boutique hotel': [
+    'Twenty-two rooms earn a lot when they are full, and a large loan pays for them.',
+    'A quiet season still has a full payroll and a full interest bill.',
   ],
-  'Shipyard studios': [
-    'Artists rent converted workshops in a former shipyard.',
-    'Renovation overruns and safety upgrades can delay the first rent payment.',
+  'Nursery school': [
+    'Parents pay fees by the month and places are booked a year ahead.',
+    'The law sets how many carers you need, so costs can rise overnight.',
   ],
-  'Reef ferry fleet': [
-    'Connecting five islands brings in monthly passes and tourist fares.',
-    'One closed channel can disrupt transfers across the entire fleet.',
+  'Climbing gym': [
+    'Members pay monthly and visitors pay at the door.',
+    'People cancel the gym before they cancel anything else.',
   ],
-  'Cold storage network': [
-    'Exporters pay for refrigerated space across a network of ports.',
-    'An energy price spike can eat through fixed-price storage contracts.',
+  'Dental practice': [
+    'Patients come back twice a year for life. The dentists stay on the payroll.',
+    'If a dentist leaves, the patients often follow.',
   ],
-  'Island air service': [
-    'You take over regional routes, selling seats and cargo capacity.',
-    'Grounded aircraft still need crews, storage and expensive service.',
+  'Self-storage park': [
+    'Hundreds of small rents and almost no staff.',
+    'It costs a lot for what it earns, but it takes a very bad year to hurt it.',
   ],
-  'Drydock works': [
-    'Shipowners pay for hull inspections and scheduled overhauls.',
-    'One delayed repair can block the dock and push back several jobs.',
+  'Courier depot': [
+    'Huge sales, and nearly all of them go on drivers, vans and fuel.',
+    'The thinnest margin in town. A small dip in orders wipes out the profit.',
   ],
-  'Marine cable company': [
-    'Network operators lease capacity on your island internet links.',
-    'An undersea cable break needs a specialist vessel before service can resume.',
+  'Packaging plant': [
+    'Ninety people make boxes for every shop in the region.',
+    'The biggest loan and the biggest wage bill you can take on.',
   ],
-  'Marina hotel': [
-    'A hotel operator leases the whole property, including the restaurant.',
-    'A quiet season could put the operator behind on rent.',
+  'Solar farm': [
+    'Panels sell power to the grid. There is nobody to manage.',
+    'You sell at the price you are given.',
   ],
-  'Freight terminal': [
-    'Carriers lease loading bays, cranes and storage space along the east pier.',
-    'A shipping slowdown can leave loading bays empty.',
+  'Farm restaurant': [
+    'A busy barn with a good cook and a long drive.',
+    'One bad winter for food prices and the profit is gone.',
   ],
-  'Estuary rail fund': [
-    'Freight trains pay for track access. The fund distributes its share of those fees.',
-    'A bridge closure can cut access fees while repairs absorb the reserve.',
+  'Forest campsite': [
+    'Pitches fill all summer. The warden lives on site.',
+    'Nobody camps in the rain.',
   ],
 }
 
@@ -223,10 +223,9 @@ export function purchasePreview(player: Player, asset: Holding, fee = 0, request
     credit: player.credit + (terms.canFinance ? terms.loan : 0),
     assets: [...player.assets, asset],
   }
-  const progress = milestones(projected)
   return {
     ...terms,
-    progress,
+    progress: quitting(projected),
     after: finances(projected),
     entries: changes(accounts(player), accounts(projected)),
   }
@@ -271,5 +270,5 @@ export function salePreview(game: Game, index: number, exchange = false) {
 
 export function incomeScenario(asset: Holding, lossPercent: number) {
   const received = asset.income - Math.round((asset.income * lossPercent) / 100)
-  return { received, remaining: received - service(asset.mortgage) }
+  return { received, remaining: received - interest(asset) }
 }

@@ -5,6 +5,8 @@ import { moderate } from './moderation.ts'
 import { newCode, ttl } from './room-core.ts'
 import { listRooms } from './room-directory.ts'
 import { roomService } from './room-service.ts'
+import { count } from './tally.ts'
+import { tallyName } from '../src/tally.ts'
 export { GameRoom } from './game-room.ts'
 
 type Env = RoomEnv & {
@@ -51,7 +53,7 @@ export default {
         return fail(429, 'Slow down and try again shortly.')
       if (pathname === '/health' && request.method === 'GET') {
         // Compile a read against every required D1 table without fetching player data.
-        await db.prepare(`SELECT 1 FROM exchange_rooms, live_lobbies, chat_reports LIMIT 0`).all()
+        await db.prepare(`SELECT 1 FROM exchange_rooms, live_lobbies, chat_reports, tallies LIMIT 0`).all()
         if (env.BUILD.tag) headers.set('X-Capital-Bay-Release', env.BUILD.tag)
         return Response.json({ status: 'ok' }, { headers })
       }
@@ -66,7 +68,7 @@ export default {
           headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': `${protocol}, ${pass}` },
         })
       }
-      if (!['/api/room', '/api/pass', '/api/chat', '/api/moderate', '/api/crash'].includes(pathname) || request.method !== 'POST')
+      if (!['/api/room', '/api/pass', '/api/chat', '/api/moderate', '/api/crash', '/api/count'].includes(pathname) || request.method !== 'POST')
         return fail(404, 'Not found.')
       if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
         return fail(415, 'Expected JSON.')
@@ -79,6 +81,12 @@ export default {
         const { name, at } = input ?? {}
         if (typeof name !== 'string' || typeof at !== 'string' || !/^\w{1,40}$/.test(name) || !/^[\w.:-]{1,80}$/.test(at)) return fail(400, 'Invalid crash report.')
         console.error('Browser crash', name, at, env.BUILD.tag)
+        return new Response(null, { status: 204, headers })
+      }
+      if (pathname === '/api/count') {
+        // Online tables are counted by their own room.
+        if (typeof input?.name !== 'string' || !tallyName.test(input.name) || input.name.startsWith('online')) return fail(400, 'Unknown count.')
+        await count(db, input.name)
         return new Response(null, { status: 204, headers })
       }
       const auth = request.headers.get('Authorization') ?? ''

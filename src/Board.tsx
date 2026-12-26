@@ -1,97 +1,102 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import {
-  Anchor,
-  Baby,
-  BriefcaseBusiness,
-  ChartNoAxesCombined,
-  CircleDollarSign,
-  Dice1,
-  Dice2,
-  Dice3,
-  Dice4,
-  Dice5,
-  Dice6,
-  Dices,
-  Flag,
-  Gavel,
-  HeartHandshake,
-  HeartCrack,
-  History,
-  Landmark,
-  Map,
-  ReceiptText,
-  Sailboat,
-  Ship,
-  ShoppingBag,
-  Star,
-  Trophy,
-  UserRoundMinus,
-  Wallet,
+  Baby, Blocks, BriefcaseBusiness, CalendarCheck, ChartNoAxesCombined, CircleDollarSign, Croissant,
+  Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Dices, HandHeart, Heart, History, Hotel, Landmark, Laptop,
+  Map, MountainSnow, Newspaper, Package, ShoppingBag, Smile, Star, Store, Sun, Tent, Truck, UserRoundMinus,
+  Utensils, Wallet, Warehouse,
 } from 'lucide-react'
 import {
   availableCredit,
   canSell,
+  createGame,
   creditCost,
   creditRate,
   debtCost,
   debtKeys,
   debts,
   diceChoices,
-  dreamPrice,
+  dreamTotal,
   dreams,
   finances,
+  interest,
   jobs,
   loanStep,
-  milestones,
   money,
   net,
+  quitting,
   saleQuote,
   rates,
 } from './game'
 import type { Game, Move, Player } from './game'
+import { DreamArt, Piece } from './Art'
 import { moveTiming, sound } from './audio'
 import { regularOffer } from './deals'
 import { issuers } from './exchange'
 import { dealPreview } from './investments'
-import { city, dreamPort, harbor, ownerOf, portName, spaceName, track, ventureAt } from './landing'
+import { businessAt, ownerOf, spaceName, track } from './landing'
 import type { Session } from './session'
 import { seatColors as colors } from './room'
 import { ChatButton } from './TableChat'
-import { ports } from './tales'
 import { Actions } from './Decisions'
 import { DecisionReceipt } from './DecisionReceipt'
 import { DealRisk, Impact } from './DealSheet'
 import { FinalStatements, Players } from './Players'
 import { Change, HoldingReview, Line, MoneyGuide, Review } from './Review'
-import { Cash, Coach, Journal, Piece, Recap } from './Playbook'
-import { Crossing, Progress } from './Turn'
+import { Cash, Coach, Journal, Recap } from './Playbook'
+import { Crossing, Dream, Progress } from './Turn'
 import { useDealWork } from './useDealWork'
 import type { DealWork } from './useDealWork'
 import { ChangeLink, Worksheet } from './Worksheet'
+import { afterLoan, sectors, swing, trading } from './world'
+import type { Sector } from './world'
+import './board.css'
 
 const tiles = {
   Deal: BriefcaseBusiness,
   Payday: CircleDollarSign,
-  Charity: HeartHandshake,
+  Charity: HandHeart,
   Market: ChartNoAxesCombined,
   Baby,
   Spending: ShoppingBag,
   Downsized: UserRoundMinus,
-  Port: Anchor,
-  Venture: Ship,
-  Audit: ReceiptText,
-  Lawsuit: Gavel,
-  Divorce: HeartCrack,
+  Year: CalendarCheck,
+  Business: Store,
+  Life: Heart,
+  News: Newspaper,
+}
+const places: Record<string, [icon: typeof Store, short: string]> = {
+  'Corner bakery': [Croissant, 'Bakery'], 'Co-working floor': [Laptop, 'Desks'], 'Boutique hotel': [Hotel, 'Hotel'],
+  'Nursery school': [Blocks, 'Nursery'], 'Climbing gym': [MountainSnow, 'Climbing'], 'Dental practice': [Smile, 'Dentist'],
+  'Self-storage park': [Warehouse, 'Storage'], 'Courier depot': [Truck, 'Courier'], 'Packaging plant': [Package, 'Packaging'],
+  'Solar farm': [Sun, 'Solar'], 'Farm restaurant': [Utensils, 'Farm food'], 'Forest campsite': [Tent, 'Campsite'],
 }
 const dice = [Dices, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6]
 const shortNames: Partial<Record<keyof typeof tiles, string>> = {
-  Spending: 'Spend', Downsized: 'Laid off', Charity: 'Give', Baby: 'Arrival', Venture: 'Site',
-  Audit: 'Tax', Lawsuit: 'Claim', Divorce: 'Split',
+  Spending: 'Spend', Downsized: 'Laid off', Charity: 'Give', Baby: 'Arrival',
 }
 const tabs = { Board: Map, Finances: Wallet, Bank: Landmark, History }
 type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
+
+// The Loop closes on itself. Outside, the road climbs one row a year and ends at the dream.
+function loopPlace(i: number, count: number) {
+  const side = count / 4
+  const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
+  const row = i <= side ? 1 : i <= 2 * side ? i - side + 1 : i <= 3 * side ? side + 1 : 4 * side + 1 - i
+  return { gridColumn: col, gridRow: row }
+}
+function roadPlace(i: number) {
+  const year = Math.floor(i / 5)
+  return { gridColumn: year % 2 ? 5 - i % 5 : i % 5 + 1, gridRow: 5 - year }
+}
+const Way = () => (
+  <svg className="way" viewBox="0 0 100 73.5" preserveAspectRatio="none" aria-hidden="true">
+    {['way-edge', 'way-road', 'way-line'].map((part) => <path key={part} className={part}
+      d="M-4 64.3H90C100 64.3 100 45.9 90 45.9H10C0 45.9 0 27.6 10 27.6H90C100 27.6 100 9.2 90 9.2H26C18 9.2 19 4 19 -8" />)}
+  </svg>
+)
 
 function Circuit({
   game,
@@ -107,12 +112,8 @@ function Circuit({
   const [tile, setTile] = useState<number | null>(null)
   const p = game.players[game.roller]
   const { spaces: route, name } = track(p)
-  const side = route.length / 4
-  const club = p.freeAt !== null
+  const free = p.freeAt !== null
   const away = game.players.filter((player) => !player.out && track(player) !== track(p))
-  const target = dreamPort(game.players[seat].dream)
-  const selectedSite = tile !== null && club ? ventureAt(tile) : undefined
-  const owner = selectedSite ? ownerOf(game, selectedSite.name) : -1
   const [step, setStep] = useState(() =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? game.roll : 0,
   )
@@ -127,112 +128,113 @@ function Circuit({
   }, [step, game.roll, game.turn, onArrive])
   const position = (p.position - game.roll + step + route.length) % route.length
   const arrived = game.roll > 0 && step === game.roll
+  const { share } = quitting(p)
+  const here = (i: number) => game.players.flatMap((player, j) =>
+    !player.out && track(player) === track(p) && (j === game.roller ? position : player.position) === i ? [j] : [])
+  const site = tile !== null && free ? businessAt(tile) : undefined
+  const owner = site ? ownerOf(game, site.name) : -1
   const descriptions = {
     Deal: 'Pick a local or major deal, then decide.',
-    Payday: 'Collect monthly cashflow when passing or landing.',
-    Charity: club ? 'Give once to choose one to three dice for good.' : 'Give 10% of income to choose your dice for three rolls.',
+    Payday: 'Collect what is left of the month when passing or landing.',
+    Charity: 'Give 10% of your income and choose your dice for three rolls.',
     Market: 'A buyer for one kind of investment, or news for owners.',
     Baby: `Add ${money(jobs[p.job].child)} per month, up to three children.`,
     Spending: 'A bill you must pay, sometimes with a credit option.',
     Downsized: 'Pay a month of expenses and miss two turns.',
-    Port: tile === target ? 'Land here to fund your dream.' : 'Collect a payout. Landing marks a rival’s dream.',
-    Venture: owner < 0 ? `Buy for ${money(selectedSite?.price ?? 0)}.` : `Owned by ${game.players[owner].name}.`,
-    Audit: 'Pay half your cash.',
-    Lawsuit: 'Pay half your cash.',
-    Divorce: 'Lose all your cash.',
+    Year: 'Collect twelve months of cashflow when passing or landing.',
+    Business: site && `${afterLoan(game, site)} ${owner < 0
+      ? `Yours for ${money(site.price)} down.` : `Owned by ${game.players[owner].name}.`}`,
+    Life: 'Something happens to you or your family. Some offers you can refuse.',
+    News: 'Prices and customers change for one kind of business, or a buyer appears.',
   }
+  const throwing = roll && p.pass ? (
+    <div className="dice-choice" role="group" aria-label="Choose dice on board">
+      {diceChoices(p).map((n) => (
+        <button key={n} onClick={() => roll(n)} aria-label={`Roll with ${n} ${n === 1 ? 'die' : 'dice'}`}>
+          {n}<small>{n === 1 ? 'die' : 'dice'}</small>
+        </button>
+      ))}
+    </div>
+  ) : roll ? (
+    <button className="die" onClick={() => roll()} aria-label="Roll on board">
+      <Dices aria-hidden="true" />
+      <span className="tap-hint">{diceChoices(p)[0] === 2 ? 'Roll 2 dice' : 'Tap to roll'}</span>
+    </button>
+  ) : (
+    <div className={`die ${game.roll ? 'toss' : ''}`}>
+      {game.roll ? game.dice.map((value, i) => {
+        const Die = dice[value]
+        return <Die key={i} aria-label={`Die ${i + 1}: ${value}`} />
+      }) : <Dices aria-label="Ready to roll" />}
+    </div>
+  )
+  const middle = tile !== null ? (
+    <button onClick={() => setTile(null)} className="tile-info">
+      <b>{site?.name ?? spaceName(route[tile])}</b>
+      {descriptions[route[tile]]}
+      {here(tile).length > 0 && <span>Here now: {here(tile).map((j) => game.players[j].name).join(', ')}</span>}
+      <small>Close</small>
+    </button>
+  ) : (
+    <>
+      <div className="place">
+        <strong>{name}</strong>
+        <small>Turn {game.turn} · {free ? `Year ${p.years + 1}` : `Market ${game.market}`}</small>
+      </div>
+      {throwing}
+      {arrived ? (
+        <div className="landing-label">Rolled {game.roll} · {spaceName(route[position])}</div>
+      ) : !free && (
+        <div className="meter" style={{ '--share': share } as CSSProperties}>
+          {game.roller !== seat && `${p.name}: `}{Math.floor(share * 100)}% free
+        </div>
+      )}
+    </>
+  )
   return (
     <>
-      <div className={club ? 'circuit club' : 'circuit'} role="group" aria-label={`${name} board`}>
+      <div className={free ? 'circuit road' : 'circuit loop'} role="group" aria-label={`${name} board`}>
+        {free ? (
+          <div className="horizon">
+            <DreamArt dream={p.dream} paid={p.funded} />
+            {middle}
+          </div>
+        ) : <div className="center wakes" style={{ '--awake': share } as CSSProperties}>{middle}</div>}
+        {free && <Way />}
         {route.map((type, i) => {
-          const starred = club && i === target
-          const Icon = starred ? Star : tiles[type]
-          const site = club ? ventureAt(i) : undefined
-          const holder = site ? ownerOf(game, site.name) : -1
-          const label = type === 'Port' ? ports[i / 5].title : site?.name ?? spaceName(type)
-          const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
-          const row = i <= side ? 1 : i <= 2 * side ? i - side + 1 : i <= 3 * side ? side + 1 : 4 * side + 1 - i
-          const angle = (2 * Math.PI * i) / route.length
+          const place = free ? businessAt(i) : undefined
+          const [Icon, short] = place ? places[place.name] : [tiles[type], shortNames[type] ?? spaceName(type)]
+          const holder = place ? ownerOf(game, place.name) : -1
+          const label = place?.name ?? spaceName(type)
+          const seats = here(i)
+          // Six people do not fit on one space. The one who is moving stands in front.
+          const front = seats.includes(game.roller) ? game.roller : seats[0]
           return (
             <button
               key={i}
-              className={`tile ${type}`}
-              style={
-                club
-                  ? {
-                      left: `${50 + 42 * Math.sin(angle)}%`,
-                      top: `${50 - 42 * Math.cos(angle)}%`,
-                    }
-                  : { gridColumn: col, gridRow: row }
-              }
-              aria-label={`${i + 1}: ${label}${starred ? ', your dream' : ''}${holder >= 0 ? `, owned by ${game.players[holder].name}` : ''}`}
+              className={`tile ${type} ${place?.sector ?? ''}`}
+              style={free ? roadPlace(i) : loopPlace(i, route.length)}
+              aria-label={`${i + 1}: ${label}${holder >= 0 ? `, owned by ${game.players[holder].name}` : ''}${
+                seats.length ? `, ${seats.map((j) => game.players[j].name).join(', ')}` : ''}`}
               aria-pressed={tile === i}
               aria-current={position === i ? 'step' : undefined}
               data-landed={arrived && position === i}
               onClick={() => setTile(tile === i ? null : i)}
             >
-              <Icon fill={starred ? 'currentColor' : 'none'} />
-              <span data-short={starred ? 'Dream' : shortNames[type] ?? type}>{starred ? 'Dream' : spaceName(type)}</span>
-              {starred && <Star className="port-star" size={17} fill="currentColor" aria-hidden="true" />}
-              {holder >= 0 && <i className="owner-flag" style={{ background: colors[holder] }}><Flag fill="white" />{holder + 1}</i>}
-              <div className="pawns">
-                {game.players.map(
-                  (player, j) =>
-                    !player.out && track(player) === track(p) &&
-                    (j === game.roller ? position : player.position) === i && (
-                      <Piece key={j} seat={j} name={player.name} color={colors[j]} />
-                    ),
-                )}
-              </div>
+              <Icon aria-hidden="true" />
+              <span data-short={short}>{place ? short : spaceName(type)}</span>
+              {holder >= 0 && <i className="owner-flag" style={{ background: colors[holder] }}>{holder + 1}</i>}
+              {!!seats.length && <div className="pawns">
+                <Piece key={front} seat={front} color={colors[front]} />
+                {seats.length > 1 && <i>+{seats.length - 1}</i>}
+              </div>}
             </button>
           )
         })}
-        <div className="center">
-          {tile !== null ? (
-            <button onClick={() => setTile(null)} className="tile-info">
-              <b>{selectedSite?.name ?? (route[tile] === 'Port' ? ports[tile / 5].title : spaceName(route[tile]))}</b>
-              {descriptions[route[tile]]}
-              <small>Close</small>
-            </button>
-          ) : (
-            <>
-              <strong>{name}</strong>
-              <small>
-                Turn {game.turn} · {club ? 'Four ports' : `Market ${game.market}`}
-              </small>
-              {roll && p.pass ? (
-                <div className="ferry-dice" role="group" aria-label="Choose dice on board">
-                  {diceChoices(p).map((n) => (
-                    <button key={n} onClick={() => roll(n)} aria-label={`Roll with ${n} ${n === 1 ? 'die' : 'dice'}`}>
-                      {n}<small>{n === 1 ? 'die' : 'dice'}</small>
-                    </button>
-                  ))}
-                </div>
-              ) : roll ? (
-                <button className="die" onClick={() => roll()} aria-label="Roll on board">
-                  <Dices aria-hidden="true" />
-                  <span className="landing-label tap-hint">{club ? 'Roll 2 dice' : 'Tap to roll'}</span>
-                </button>
-              ) : (
-                <div className={`die ${game.roll ? 'toss' : ''}`}>
-                  {game.roll ? game.dice.map((value, i) => {
-                    const Die = dice[value]
-                    return <Die key={i} aria-label={`Die ${i + 1}: ${value}`} />
-                  }) : <Dices aria-label="Ready to roll" />}
-                </div>
-              )}
-              {arrived && (
-                <div className="landing-label">
-                  Rolled {game.roll} · {spaceName(route[position])}
-                </div>
-              )}
-            </>
-          )}
-        </div>
       </div>
       {away.length > 0 && (
         <small className="other-board">
-          {club ? city.name : harbor.name}: {away.map((player) => player.name).join(', ')}
+          {track(away[0]).name}: {away.map((player) => player.name).join(', ')}
         </small>
       )}
     </>
@@ -258,14 +260,14 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
       <MoneyGuide player={p} />
       {c && <p className="response">{issuers[c.security].symbol} {c.kind} · {c.size} units at {money(c.strike)}. Settles automatically at the next share card.</p>}
       <h3>Investments ({p.assets.length})</h3>
-      {!p.assets.length && <p>{p.freeAt !== null ? 'Land on an unclaimed site to start a project.' : 'Look for Deal spaces.'}</p>}
+      {!p.assets.length && <p>{p.freeAt !== null ? 'Land on a business that is for sale.' : 'Look for Deal spaces.'}</p>}
       <div className="holdings">
         {p.assets.map((a, i) => {
           const sale = move && canSell(game, i) ? saleQuote(game, i) : null
           return <div key={i} className="holding">
             <b>
               {a.name}
-              {a.club && ' · Club'}
+              {a.name === p.runs && i === p.assets.findIndex((x) => x.name === p.runs) && ' · run by you'}
               {a.units !== undefined && ` · ${a.units} units`}
             </b>
             <small>
@@ -281,7 +283,7 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
                 {sale.premium ? 'Buyer offer' : a.special === 'deposit' ? 'Redeem' : 'Emergency sale'} ·{' '}
                 {money(sale.proceeds)} after costs and debt
               </small>
-            ) : !a.club && <small>{a.security !== undefined
+            ) : <small>{a.security !== undefined
               ? `Last quote ${money(game.quotes[a.security].price)} each. Sell when its share card comes up.`
               : a.special === 'deposit' ? 'Redeem on your turn.' : 'Wait for a matching buyer to sell.'}</small>}
             <HoldingReview
@@ -296,11 +298,63 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
     </>
   )
 }
+function Repay({ game, player: p, move }: { game: Game; player: Player; move?: Action }) {
+  const [repay, setRepay] = useState(loanStep)
+  const f = finances(p)
+  if (game.referral) return <p>Finish the referral before repaying debts.</p>
+  return (
+    <>
+      <h3>Repay debts</h3>
+      <p>Repay bank credit in {money(loanStep)} steps. Other personal debts need full payment. Investment loans close when you sell.</p>
+      {debtKeys.filter((debt) => p[debt] > 0).map((debt) => {
+        const balance = p[debt]
+        const payment = debt === 'credit' ? Math.min(repay, balance) : balance
+        const saved = debtCost(debt, balance) - debtCost(debt, balance - payment)
+        return (
+          <Review
+            key={debt}
+            title={debts[debt]}
+            className="quiet"
+            trigger={`${debts[debt]} · ${money(balance)}`}
+            decision={
+              move && p.cash >= payment
+                ? { label: `Repay ${money(payment)}`, run: () => move(debt === 'credit' ? { type: 'repay', debt, amount: payment } : { type: 'repay', debt }) }
+                : undefined
+            }
+          >
+            <Line label={`Monthly interest (${rates[debt]}%)`}>{money(debtCost(debt, balance))}</Line>
+            {debt === 'credit' && (
+              <label>Repayment
+                <select value={payment} onChange={(e) => setRepay(+e.target.value)}>
+                  {Array.from({ length: balance / loanStep }, (_, i) => (i + 1) * loanStep).map((n) =>
+                    <option key={n} value={n}>{money(n)}{n === balance ? ' · Full balance' : ''}</option>)}
+                </select>
+              </label>
+            )}
+            <p>
+              This saves {money(saved)} every payday. Cash and debt both decrease by{' '}
+              {money(payment)}, so net worth stays the same.
+            </p>
+            <Change label="Debt" before={balance} after={balance - payment} />
+            <Change label="Monthly cashflow" before={f.flow} after={f.flow + saved} />
+            {p.cash >= payment ? (
+              <Change label="Cash" before={p.cash} after={p.cash - payment} />
+            ) : (
+              <p className="note">
+                You need {money(payment - p.cash)} more for this payment.
+              </p>
+            )}
+          </Review>
+        )
+      })}
+      {!debtKeys.some((debt) => p[debt]) && <p>No personal debts left to repay.</p>}
+    </>
+  )
+}
 function Bank({ game, player: p, move, initial, work }: {
   game: Game; player: Player; move?: Action; initial: number; work: DealWork
 }) {
   const [amount, setAmount] = useState(work.hidden && work.counter === undefined ? 0 : initial)
-  const [repay, setRepay] = useState(loanStep)
   const limit = availableCredit(p)
   const loan = Math.min(amount, limit)
   const f = finances(p)
@@ -308,7 +362,6 @@ function Bank({ game, player: p, move, initial, work }: {
   const fee = work.counter !== '' ? Number(work.counter) : NaN
   const counter = game.referral && Number.isInteger(fee) && fee >= 0 && fee < game.referral.fee
   const purchase = offer && loan ? dealPreview(game, { loan, fee: counter ? fee : undefined }) : null
-  if (p.freeAt !== null) return <p>The trust manages your city debts. There is no borrowing in the Club.</p>
   return (
     <>
       <h3>Bank credit</h3>
@@ -376,52 +429,7 @@ function Bank({ game, player: p, move, initial, work }: {
           </Review>}
         </>
       )}
-      {game.referral ? <p>Finish the referral before repaying debts.</p> : <>
-      <h3>Repay debts</h3>
-      <p>Repay bank credit in {money(loanStep)} steps. Other personal debts need full payment. Investment loans close when you sell.</p>
-      {debtKeys.filter((debt) => p[debt] > 0).map((debt) => {
-        const balance = p[debt]
-        const payment = debt === 'credit' ? Math.min(repay, balance) : balance
-        const saved = debtCost(debt, balance) - debtCost(debt, balance - payment)
-        return (
-          <Review
-            key={debt}
-            title={debts[debt]}
-            className="quiet"
-            trigger={`${debts[debt]} · ${money(balance)}`}
-            decision={
-              move && p.cash >= payment
-                ? { label: `Repay ${money(payment)}`, run: () => move(debt === 'credit' ? { type: 'repay', debt, amount: payment } : { type: 'repay', debt }) }
-                : undefined
-            }
-          >
-            <Line label={`Monthly interest (${rates[debt]}%)`}>{money(debtCost(debt, balance))}</Line>
-            {debt === 'credit' && (
-              <label>Repayment
-                <select value={payment} onChange={(e) => setRepay(+e.target.value)}>
-                  {Array.from({ length: balance / loanStep }, (_, i) => (i + 1) * loanStep).map((n) =>
-                    <option key={n} value={n}>{money(n)}{n === balance ? ' · Full balance' : ''}</option>)}
-                </select>
-              </label>
-            )}
-            <p>
-              This saves {money(saved)} every payday. Cash and debt both decrease by{' '}
-              {money(payment)}, so net worth stays the same.
-            </p>
-            <Change label="Debt" before={balance} after={balance - payment} />
-            <Change label="Monthly cashflow" before={f.flow} after={f.flow + saved} />
-            {p.cash >= payment ? (
-              <Change label="Cash" before={p.cash} after={p.cash - payment} />
-            ) : (
-              <p className="note">
-                You need {money(payment - p.cash)} more for this payment.
-              </p>
-            )}
-          </Review>
-        )
-      })}
-      {!debtKeys.some((debt) => p[debt]) && <p>No personal debts left to repay.</p>}
-      </>}
+      <Repay game={game} player={p} move={move} />
     </>
   )
 }
@@ -434,11 +442,11 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
   const first = game.players[game.firstSeat]
   return (
     <section className="sheet passport" aria-label="Profession card">
-      <img src="/payday.webp" alt="" />
+      <DreamArt dream={p.dream} paid={0} />
       <div className="identity">
         <Piece seat={view} color={colors[view]} size={34} />
         <div>
-          <small>{p.name} · Seat {view + 1}</small>
+          <small>{p.name}, you are {/^[AEIOU]/.test(j.name) ? 'an' : 'a'}</small>
           <h2>{j.name}</h2>
         </div>
       </div>
@@ -449,15 +457,11 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
         <div className="opening-cash">
           <span>First payday <b>{money(opening)}</b></span>
           <span>+</span>
-          <span>Savings <b>{money(j.savings)}</b></span>
+          <span>Savings <b>{money(p.cash - opening)}</b></span>
           <span>=</span>
-          <span>Starting cash <b>{money(opening + j.savings)}</b></span>
+          <span>Cash <b>{money(p.cash)}</b></span>
         </div>
-        <p>Savings are paid once. Earn more than your expenses from investments alone to reach the Harbor Club.</p>
-        <div className="dream">
-          <Sailboat />
-          <div>{dreams[p.dream].name}<small>{portName(p.dream)} · {money(dreams[p.dream].price)}</small></div>
-        </div>
+        <p>You dream of <b>{dreams[p.dream].name.charAt(0).toLowerCase() + dreams[p.dream].name.slice(1)}</b>. It takes {money(dreamTotal(p))}, and this job will never pay for it. First, own enough that you don’t need the job.</p>
         {!!game.opening.length && (
           <div className="opening-rolls">
             <b>Opening roll</b>
@@ -489,42 +493,73 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
   )
 }
 
-function ClubRegister({ game, seat }: { game: Game; seat: number }) {
+function Businesses({ game, seat, move }: { game: Game; seat: number; move?: Action }) {
   const p = game.players[seat]
+  const news = (Object.keys(sectors) as Sector[]).filter((sector) => swing(game, sector))
   return (
-    <div className="register" tabIndex={0}>
-      <h3>Harbor Club</h3>
-      <p>Flags mark owners. Each site is sold once, so the first buyer keeps it. A rival who lands at the port of your dream adds its original price again. No bank credit here.</p>
-      {ports.map((port, i) => (
-        <section key={i}>
-          <h3><Anchor size={19} /> {port.title}</h3>
-          {dreams.map((d, j) => {
-            const marks = game.marks[j]
-            return dreamPort(j) === i * 5 && (
-              <div key={j} className="row">
-                <span>{p.dream === j && <Star size={14} fill="currentColor" />} {d.name}
-                  {marks.length > 0 && <small>Marked by {marks.map((m) => game.players[m].name).join(', ')}</small>}
-                </span>
-                <b>{money(dreamPrice(game, j))}</b>
-              </div>
-            )
-          })}
-          {harbor.spaces.slice(i * 5, i * 5 + 5).map((_, j) => {
-            const a = ventureAt(i * 5 + j)
-            if (!a) return null
-            const owner = ownerOf(game, a.name)
-            return <div className="row" key={a.name}>
-              <span>{a.name}
-                <small>{money(a.income)}/mo {a.trial && owner < 0 ? 'if approved' : ''}</small>
-              </span>
-              {owner < 0 ? <b>{money(a.price)}</b> : <strong><Flag size={14} color={colors[owner]} fill={colors[owner]} /> {game.players[owner].name}</strong>}
-            </div>
-          })}
-        </section>
-      ))}
+    <div className="register">
+      <h3>On the road</h3>
+      <p>Land on a business to buy it. The first buyer owns it and can open one more branch. These are today’s profits, after each loan.</p>
+      {!!news.length && <p className="trade">Trade today: {news.map((sector) => {
+        const percent = swing(game, sector)
+        return <span key={sector} className={percent < 0 ? 'sale-loss' : 'sale-gain'}>{sectors[sector]} {percent > 0 ? '+' : '−'}{Math.abs(percent)}%</span>
+      })}</p>}
+      {track(p).spaces.map((_, i) => {
+        const a = businessAt(i)
+        if (!a) return null
+        const owner = ownerOf(game, a.name)
+        const Icon = places[a.name][0]
+        return <div className={`place-row ${a.sector}`} key={a.name}>
+          <Icon size={22} />
+          <span><b>{a.name}</b><small>{money(trading(game, a).profit - interest(a))} a month</small></span>
+          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong style={{ color: colors[owner] }}>{game.players[owner].name}</strong>}
+        </div>
+      })}
+      <p>The bank does not lend to people without a salary. You can still pay off what you owe.</p>
+      <Repay game={game} player={p} move={move} />
     </div>
   )
 }
+
+function Ending({ game, seat, session, home }: Props & { seat: number }) {
+  const retired = game.winner! < 0
+  const winner = game.players[retired ? seat : game.winner!]
+  const dream = dreams[winner.dream]
+  const funded = !retired && winner.funded === dream.stages.length
+  const local = session.mode === 'local'
+  return (
+    <section className="sheet ending" data-funded={funded}>
+      <DreamArt dream={winner.dream} paid={winner.funded} />
+      <div className="ending-body">
+        <h2>{retired ? 'Bankrupt' : `${winner.name} wins!`}</h2>
+        {funded && <h3>{dream.name}</h3>}
+        <p className="ending-story">{retired ? 'Look at the final statements. Which bills were hardest to carry?'
+          : funded ? dream.ending : 'Everyone else has run out of money. The road is yours.'}</p>
+        <div className="ending-numbers">
+          <span><b>{winner.months}</b>{winner.months === 1 ? 'month' : 'months'} in the Loop</span>
+          <span><b>{winner.years}</b>{winner.years === 1 ? 'year' : 'years'} outside</span>
+          <span><b>{money(finances(winner).flow)}</b>left every month</span>
+        </div>
+        {!!winner.journey.length && <details className="archive journey">
+          <summary>How {game.players.length === 1 ? 'you' : winner.name} got here</summary>
+          <ol>{winner.journey.map((step, i) => <li key={i}>
+            <small>{step.years ? `Year ${step.years}` : step.months ? `Month ${step.months}` : 'Before the first payday'}</small>{step.title}
+          </li>)}</ol>
+        </details>}
+        {game.players.length > 1 && <p>{game.reason}</p>}
+        <FinalStatements game={game} colors={colors} />
+        {session.chat && <ChatButton feed={session.chat} />}
+        {local && <button className="primary" onClick={() => {
+          // Same people, same dreams and the same kind of game. Only the jobs and the cards are new.
+          const people = game.players.filter((p) => !p.bot).map(({ name, dream }) => ({ name, dream, job: -1 }))
+          session.start(createGame(people, game.players.length - people.length, undefined, game.lab, !!game.quick), true)
+        }}>Play again</button>}
+        <button className={local ? 'quiet' : 'primary'} onClick={home}>Main menu</button>
+      </div>
+    </section>
+  )
+}
+
 export default function Board({ game, session, home }: Props) {
   const [tab, setTab] = useState<Tab>('Board')
   const [loan, setLoan] = useState(loanStep)
@@ -537,8 +572,6 @@ export default function Board({ game, session, home }: Props) {
   const selected = inspect ?? seat
   const player = game.players[selected]
   const free = player.freeAt !== null
-  const price = dreamPrice(game, player.dream)
-  const distance = (dreamPort(player.dream) - player.position + harbor.spaces.length) % harbor.spaces.length
   const rolling = !!game.roll && arrival !== game.turn
   const complete = session.mode === 'practice' && !game.roll
   const mine = !complete && game.active === seat && !active.bot
@@ -551,7 +584,7 @@ export default function Board({ game, session, home }: Props) {
     change && change.turn >= game.turn - game.players.length && change.action !== 'roll'
   const previous = game.players[ready]
   const handoff = !session.room && !active.bot && game.players.filter((p) => !p.bot).length > 1 && game.active !== ready
-  const panel = useRef<HTMLElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const heard = useRef(game.last?.n ?? 0)
   const room = session.room?.seat
   const since = session.room?.since
@@ -578,14 +611,15 @@ export default function Board({ game, session, home }: Props) {
       then: m.n === move.n && !human(m.seat) && game.winner === null && human(game.active) ? 'yourTurn' : undefined,
     })))
   }, [game, room])
+  useEffect(() => { window.scrollTo(0, 0) }, [session.intro])
   useEffect(() => {
     if (session.intro) sound.cue('start')
     else if (handoff) sound.cue('handoff')
   }, [session.intro, handoff])
   useEffect(() => {
     if (!multiplayer || session.intro || game.winner !== null) return
-    document.title = `${turn} | Capital Bay`
-    return () => { document.title = 'Capital Bay' }
+    document.title = `${turn} | Red Pill`
+    return () => { document.title = 'Red Pill' }
   }, [multiplayer, session.intro, game.winner, turn])
   useEffect(() => {
     if (session.chat?.get().open) return
@@ -595,12 +629,14 @@ export default function Board({ game, session, home }: Props) {
     }
     if ((!mine && !complete) || tab !== 'Board' || rolling || !window.matchMedia('(max-width: 900px)').matches)
       return
+    // A tall phone shows the board and the decision together. A short one needs the card brought up.
+    const short = window.matchMedia('(max-height: 739px)').matches
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? 'instant'
       : 'smooth'
     const timer = setTimeout(
       () => {
-        if ((game.roll || complete) && panel.current) panel.current.scrollIntoView({ block: 'start', behavior })
+        if (short && (game.roll || complete) && panel.current) panel.current.scrollIntoView({ block: 'start', behavior })
         else window.scrollTo({ top: 0, behavior })
       },
       behavior === 'instant' ? 0 : 110,
@@ -620,44 +656,12 @@ export default function Board({ game, session, home }: Props) {
     setTab(next)
     window.scrollTo(0, 0)
   }
-  if (game.winner !== null) {
-    const retired = game.winner < 0
-    const winner = game.players[retired ? seat : game.winner]
-    const dream = !retired && winner.lastChange?.title.startsWith('Funded:') ? dreams[winner.dream] : null
-    return (
-      <section className="sheet victory story-end">
-        {!retired && <div className="pennants" aria-hidden="true">
-          {Array.from({ length: 24 }, (_, i) => <i key={i} style={{
-            left: `${(i * 37) % 100}%`, animationDelay: `${i * 32}ms`,
-          }} />)}
-        </div>}
-        <img src={dream ? '/sunset.webp' : '/club.webp'} alt="" />
-        <h2>
-          {retired ? 'Bankrupt' : <><Trophy size={30} /> {winner.name} wins!</>}
-        </h2>
-        <strong>
-          {retired ? 'Review the final statements to see which bills were harder to carry.' : dream?.ending ??
-            (winner.freeAt === null ? 'The last business standing keeps its doors open for another season.' :
-              'The partners gather on the pier to toast a business that now pays its own way.')}
-        </strong>
-        <p>{game.reason}</p>
-        <p>
-          Round {Math.ceil(game.turn / game.players.length)}
-          {!multiplayer && ` · Net worth ${money(finances(winner).worth)}`}
-        </p>
-        <FinalStatements game={game} colors={colors} />
-        {session.chat && <ChatButton feed={session.chat} />}
-        <button className="primary" onClick={home}>
-          Main menu
-        </button>
-      </section>
-    )
-  }
+  if (game.winner !== null) return <Ending game={game} seat={seat} session={session} home={home} />
   if (session.intro) return <Opening game={game} seat={seat} session={session} />
   if (handoff) {
     return (
-      <section className="sheet victory">
-        <Piece seat={seat} size={62} color={colors[seat]} />
+      <section className="sheet handoff">
+        <Piece seat={seat} size={92} color={colors[seat]} />
         <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
           <details className="final-sheets">
@@ -689,21 +693,21 @@ export default function Board({ game, session, home }: Props) {
             !session.busy &&
             !session.offline &&
             !game.roll &&
-            active.cash >= 0 && !milestones(active).ready
+            active.cash >= 0 && !quitting(active).ready
               ? (dice) => action({ type: 'roll', dice })
               : undefined
           }
         />
       </div>
-      <section className="panel sheet" ref={panel}>
+      <section className="panel">
         <div className="identity">
           <Piece seat={selected} color={colors[selected]} size={34} />
           <div>
             <h2>{player.name}</h2>
             <small>
               {session.mode === 'practice' && !complete && 'Practice · '}
-              {free ? 'Harbor Club' : jobs[player.job].name}
-              {player.out ? ' · Retired' : multiplayer ? (selected === seat ? ' · You' : '') : ` · ${turn}`}
+              {free ? 'No job' : jobs[player.job].name}
+              {player.out ? ' · Out' : multiplayer && selected === seat && ' · You'}
             </small>
           </div>
           <Cash key={selected} amount={player.cash} />
@@ -725,18 +729,18 @@ export default function Board({ game, session, home }: Props) {
         <nav>
           {(Object.keys(tabs) as Tab[]).map((name) => {
             const register = name === 'Bank' && game.players[seat].freeAt !== null
-            const Icon = register ? Anchor : tabs[name]
+            const Icon = register ? Store : tabs[name]
             return (
               <button key={name} aria-pressed={tab === name} onClick={() => open(name)}
                 className={turnDue && name === 'Board' ? 'turn-due' : undefined}
                 aria-description={turnDue && name === 'Board' ? turn : undefined}>
                 <Icon />
-                {register ? 'Club' : name}
+                {register ? 'Business' : name}
               </button>
             )
           })}
         </nav>
-        <div className="panel-body" key={tab === 'Finances' || tab === 'History' ? tab :
+        <div className="panel-body" ref={panel} key={tab === 'Finances' || tab === 'History' ? tab :
           `${tab}-${game.turn}-${game.roll}-${game.active}-${game.chosen}`}>
           {tab !== 'Board' && !multiplayer && mine && game.roll > 0 && (
             <button className="quiet" onClick={() => open('Board')}>Return to your decision</button>
@@ -770,17 +774,8 @@ export default function Board({ game, session, home }: Props) {
               )}
               {complete && <button className="primary" onClick={() => session.rehearse()}>Try another case</button>}
               {(!!game.roll || session.guide) && !rolling && <Progress player={player} />}
+              <Dream player={player} />
               <MoneyGuide player={player} />
-              <div className="dream">
-                <Sailboat />
-                <div>
-                  {dreams[player.dream].name}
-                  <small>
-                    {money(price)} · {portName(player.dream)}
-                    {free && ` · ${game.roll && !distance && game.roller === seat ? 'Here now' : `${distance || harbor.spaces.length} spaces away`}`}
-                  </small>
-                </div>
-              </div>
               {!game.roll && !recentChange && game.log[0].startsWith('Market update:') && (
                 <p className="recent">{game.log[0]}</p>
               )}
@@ -810,7 +805,8 @@ export default function Board({ game, session, home }: Props) {
               />
             </>
           )}
-          {tab === 'Bank' && (free ? <ClubRegister game={game} seat={seat} /> :
+          {tab === 'Bank' && (free ? <Businesses game={game} seat={seat}
+            move={mine && !session.busy && !session.offline ? action : undefined} /> :
             <Bank game={game} player={player} initial={loan} work={work}
               move={mine && !session.busy && !session.offline && !game.referral?.counter ? action : undefined} />
           )}

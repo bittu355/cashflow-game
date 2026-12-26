@@ -1,9 +1,11 @@
-# Releasing Capital Bay on the web
+# Releasing Red Pill on the web
 
 GitHub stores the source. Cloudflare serves a built copy of the game and
 runs the room service. A Git push is not a web deployment. The public site
 is `https://capital-bay.auraaa.workers.dev`. Keep that origin:
 changing it leaves existing saves and seat tickets in the old browser store.
+The Workers, database and release header keep the game's old name, so a
+rename on screen does not strand anyone's save.
 
 The address comes from the Worker name and the account's `workers.dev`
 subdomain. The account subdomain applies to every Worker in the account and
@@ -78,7 +80,7 @@ check the socket policy in `public/_headers` and test saved-seat continuity.
 
 Once authorised, push the named branch without force, verify its remote
 SHA and open a pull request **into `web-production`**. Check the base
-before submitting. Wait for the Capital Bay checks, not a Firebase preview.
+before submitting. Wait for the **Checks** workflow, not a Firebase preview.
 
 ## 3. Rehearse on staging
 
@@ -145,6 +147,13 @@ New codes beginning with `1` go to their own `GameRoom` with quick replies.
 Old codes stay on D1. Do not set `CHAT_PILOT`, enable text or put a
 reviewer secret on either public site. Neither web phase submits a mobile app.
 
+### Before the first Red Pill release
+
+`0004_quick_games.sql` adds one column to the lobby list and a table for
+daily totals. Both are additive and the old code ignores them. Players with
+the old app open keep it until they close every tab, so expect a day in
+which some browsers still show Capital Bay.
+
 ## 5. Verify and recover
 
 Check `curl -i https://capital-bay.auraaa.workers.dev/health`.
@@ -176,6 +185,10 @@ On a failed check, do not advance to the next phase. For a live incident,
 identify a compatible post-provisioning version with `npx wrangler
 deployments list`. After explicit approval, `npx wrangler rollback
 <version-id>` restores compatible code and assets, not database contents.
+**Red Pill cannot be rolled back to Capital Bay.** Once a table or a browser
+save has been opened under the new rules, the old code cannot read it. After
+this release goes live, fix forward.
+
 Never roll back across class creation, delete the namespace or repoint a
 live code to D1. A compatible `prepare` version keeps existing object rooms
 playable over HTTP. If no compatible version exists, deploy a reviewed

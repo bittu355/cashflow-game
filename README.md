@@ -1,10 +1,14 @@
-# Capital Bay
+# Red Pill
 
-An original turn-based financial strategy game for web, Android and iOS.
-Choose a dream, take on a household budget and build enough investment
-income to live without your salary. Then race to fund your dream or build
-a business network in the Harbor Club. All prices and rates are fictional
-game mechanics, not investment advice.
+A turn-based money game for web, Android and iOS, for one to six players.
+You start in the Loop: a job, a stack of bills and payday after payday.
+Build enough investment income to live without the salary and you can
+quit. Outside is the Real World: whole businesses, good years and bad
+ones, and a dream that you pay for in three stages. All prices and rates
+are fictional game mechanics, not investment advice.
+
+The game was called Capital Bay until December 2026. The Cloudflare
+Workers, database, save keys and release header still use that name.
 
 ## Run
 
@@ -27,11 +31,10 @@ online seat asks for confirmation. A finished local game stays available
 under **Last local result** until you start another local game. Clearing
 site data loses the local game and online seat. The web build precaches
 the app after the first successful visit; the native build bundles the
-assets instead. Bay Exchange uses separate save keys and an `exchange_rooms`
-table. It leaves Harbor Stories saves and rooms alone. The 24-space rules
-use new save keys again, so a game saved under the earlier Bay Exchange
-rules no longer appears. Start a new game rather than importing a turn
-from an older edition.
+assets instead. A game saved as Capital Bay opens under the new rules:
+`src/upgrade.ts` keeps the Loop as it was and moves anyone who had reached
+the Harbor Club onto the road at the same distance from their dream.
+Online tables are upgraded the same way when somebody next opens them.
 
 ## How to play
 
@@ -68,8 +71,7 @@ Before starting, the host can fill empty seats with bots.
 For a local live table, run `npm run build` and `npm run preview:cloud`.
 Open `http://127.0.0.1:14175` in two browser profiles. Create a private
 or listed room in one and join it in the other. Live codes start with
-the digit **1**. Use a suggested nickname or the table assigns a harbour
-animal. Local games, practice and the Node server don't use chat.
+the digit **1**. Use a suggested nickname or the table gives you an animal. Local games, practice and the Node server don't use chat.
 
 - Open **Chat** beside Players. Choose a quick reply or switch to **Deal
   talk**. Everyone seated can see quick replies unless they block a sender.
@@ -106,11 +108,14 @@ code for loopback links.
 
 ### At the table
 
-Choose one of eight dreams. Each player gets a profession card from a
-pool of 17, with their own salary, bills, loans and childcare costs. For
-solo practice, pick a profession under **Game options**. Starting cash is
-one net payday plus savings. In multiplayer, the highest opening roll
-starts, with a random tie-break.
+Choose **Quick** or **Full**, then one of eight dreams from its picture.
+A quick game starts with $15,000 saved and two dice, and dreams cost half
+as much. The times shown come from simulated games at 10 to 20 seconds a
+decision. Each player gets a profession card from a pool of 17, with
+their own salary, bills, loans and childcare costs. For solo practice,
+pick a profession under **Game options**. Starting cash is one net payday
+plus savings. In multiplayer, the highest opening roll starts, with a
+random tie-break.
 
 On a new solo game without bots, **Guide my first turn** on the profession
 card enables tips for the actual roll and the decision you face. The guide
@@ -129,10 +134,9 @@ The detailed log also works for older saves without timeline entries.
 
 Every roll, landing, deal, bill, sale and win has its own sound. Other
 players' moves are quieter than yours and a chime marks your turn. The
-speaker button turns sound off or on and the choice is saved on the
-device. The first tap of a visit wakes the speaker, so its own click is
-silent. On an iPhone, sound follows the ring/silent switch.
-The sliders button opens **Game settings** for volume, optional music,
+first tap of a visit wakes the speaker, so its own click is silent. On
+an iPhone, sound follows the ring/silent switch.
+The sliders button opens **Game settings** for sound, volume, optional music,
 vibration on supported browsers and local bot pace (Quick, Normal or
 Relaxed). Online bots play on the server. A catch-up shows new moves
 received while watching. Rejoining keeps past moves in History without
@@ -140,18 +144,18 @@ replaying the recap. Reduced motion skips the cash count and victory
 animation.
 
 In multiplayer, tap **Players** to compare cash, net worth and progress
-on both boards. Select a player to open their statements. The turn strip
-shows who is deciding, even if someone else rolled. A gold dot on **Board**
-means it's your move. Tap the gold turn button to return. When the game
+in both worlds. Select a player to open their statements. The turn strip
+shows who is deciding, even if someone else rolled. A red dot on **Board**
+means it's your move. Tap the turn button to return. When the game
 ends, open any player's final statements and balance history.
 
 ### Work it out
 
 Standard play goes straight to the review. To try the numbers first,
 switch on **Work it out** in **Game settings** or on the guided solo
-profession card. It applies to ordinary city properties and businesses
-that start paying next payday. Shares, special projects and Club sites
-keep their own reviews. The setting is local, per seat in pass-and-play.
+profession card. It applies to ordinary property and business deals
+that start paying next payday. Shares, special projects and the
+businesses outside the Loop keep their own reviews. The setting is local, per seat in pass-and-play.
 
 1. Read the price, cash due, any fee, rent or payout and loan terms. If
    cash falls short, estimate the smallest bank loan. Otherwise estimate
@@ -185,16 +189,22 @@ and regular Work it out setting stay intact.
 - **First train:** read the notice, choose an evening out and investigate
   the listings. Revisit the notice in History. Replay with different
   terms or try applying the idea to the power cuts.
-- **More situations:** try a morning shift, negotiate a partnership or
-  compare cash and project income at the same dream port. Staffing,
-  joint ownership and the station story are exercises, not match rules.
+- **Leaving the job:** see what one broken car wash does to Ana's month
+  without a salary. Then choose between two businesses that earn the same
+  until sales fall by a tenth.
+- **More situations:** try a morning shift or negotiate a partnership.
+  Joint ownership and the station story are exercises, not match rules.
 
 See [the worked examples](REALISM.md#example-the-three-bed-house) after
 trying the cases.
 
-### City Streets
+### The Loop
 
-- **Board:** roll one die around 24 spaces. Every second space is a Deal.
+The city in the middle of the board is one flat blue. It gains its colour
+from the ground up as your investments cover more of what your life would
+cost without the job.
+
+- **Board:** roll one die around 24 spaces, or two in a quick game. Every second space is a Deal.
   The others are three Paydays, three Spending and three Market spaces,
   plus Community, New arrival and Laid off.
 - **Payday:** collect income minus expenses each time you pass or land on
@@ -217,28 +227,31 @@ trying the cases.
   robotics stock, a biotech stock, a solar cooperative, a power company's
   preferred stock, an index fund or gold. Only
   the player who drew the card may buy, as many whole units as they can
-  afford. Every city player who owns units may sell at that price, even
-  while missing turns. Sales use the oldest purchases first. Two cards
+  afford. Every player who owns units may sell at that price, even while
+  missing turns or after quitting. Sales use the oldest purchases first. Two cards
   split a stock or fund: units double while the price and dividend halve.
   The next time it reverses and pays odd half units in cash.
-- **Offer to another player:** pass an eligible deal to one city player
+- **Offer to another player:** pass an eligible deal to one player in the Loop
   for a fee of $0 to $5,000. They can buy, decline or propose a lower fee
   they can afford. They must have the cash to cover the purchase and fee
   before sending a binding counteroffer. Acceptance completes both
   payments at once. A refusal closes the deal without a purchase or fee.
 - **Spending:** the bill is mandatory. There are 42 cards and most are a
-  few hundred dollars. The largest, a $4,500 boat, can go on credit
+  few hundred dollars. The largest, a $4,500 motorbike, can go on credit
   instead, as can 13 others.
 - **New arrival:** adds monthly childcare for up to three children.
 - **Laid off:** pay one month of total expenses and miss two turns. This
-  also ends a ferry pass. You can still sell when a card names something
+  also ends any favours. You can still sell when a card names something
   you own.
-- **Community:** give 10% of total monthly income, rounded up, to choose one
-  or two dice for each of your next three rolls.
-- **Escape:** passive income must be **higher than** monthly expenses,
-  including interest. Salary, sale gains and loans do not count. With
-  non-negative cash, join before rolling or keep playing in the city.
-  An unsettled contract delays entry.
+- **Community:** give 10% of total monthly income, rounded up, and people
+  owe you three favours: choose your dice on each of your next three rolls,
+  with one more die available than usual.
+- **Quitting:** the board asks one question. What would be left each month
+  without the job? Salary and payroll tax stop, a 10% tax on what your
+  investments make after interest starts, and every other bill stays. If
+  the answer is above zero, you owe the bank nothing, no contract is open
+  and cash is not negative, you can quit before any roll. Or keep the job
+  and roll. The choice comes back every turn.
 
 ### Market and sales
 
@@ -288,37 +301,45 @@ trying the cases.
   stay. Miss three turns. If monthly cashflow is still not positive, you
   are out of the game.
 
-### Harbor Club
+### The Real World
 
-Players switch independently to a 20-space night circuit. Entry is
-permanent. The trust takes over your city accounts and locks in a payout
-of 100 times investment income after investment loan and bank credit
-interest. Keep your cash. Salary, household bills, city trades and
-borrowing stop. Collect once on entry, then collect the trust payout plus
-project income at each of four ports you pass or land on.
+You keep your investments, your debts, your bills and your statement.
+There is no salary and the bank gives no new credit.
 
-- **Businesses:** roll two dice. The 12 sites cost $320,000 to $1,380,000.
-  Each is sold once. A flag marks the owner and nobody else can buy it.
-  Two require a permit roll: 1 or 2 loses the entire outlay and leaves the
-  site open.
-- **Setbacks:** Tax review and Court claim each take half your cash.
-  Separation takes all of it. The businesses stay.
-- **Dreams:** land at the starred port and pay for your chosen dream to
-  win. Dreams cost $1.8 million to $3.2 million. Each rival who lands at
-  that port adds the dream's original price to what you must pay, once
-  per rival.
-- **Community:** a $250,000 gift buys a permanent choice of one to three
-  dice.
-- **Income:** the first player to add $50,000 per month from Club projects
-  also wins immediately. The trust payout does not count.
+- **The road:** roll two dice along 20 spaces, five to a year. Each **Year
+  end** you pass or land on pays twelve months of cashflow at once. If your
+  cashflow is negative, it costs you twelve months.
+- **Businesses:** twelve, from a corner bakery ($14,000 down) to a packaging
+  plant ($110,000 down). Each has normal sales, costs that include a
+  manager, and a loan at 1% a month. Costs move half as far as sales, so
+  thin margins are fragile. There is one of each. Its owner can open one
+  more branch.
+- **Run it yourself:** before any roll, take over one place, keep its
+  manager's pay and roll one die instead of two. Illness then costs you six
+  months of cover. Hire a manager again whenever you like.
+- **News:** sales for one kind of business rise or fall by 10% to 25%, for
+  good, up to 30% in total. Other cards move the whole economy or bring a
+  buyer who pays 25% to 40% over market value. The four-round market index
+  also moves sales.
+- **Life:** bills, windfalls, illness and three offers you can refuse. Say
+  yes and you get three favours: a choice of dice.
+- **The dream:** three stages, one a turn, on any turn you can afford one.
+  In total they cost $160,000 to $300,000, half that in a quick game. The
+  last stage also needs enough cashflow to carry the dream's monthly cost.
+  Paying for it wins.
+- **Going back to work:** possible when cash or cashflow is negative. The
+  salary and the Loop start again. Investments, debts and paid stages stay.
 
 ### House rules
 
-The board, paydays, deal sizes, share cards, giving, layoffs, bank
-loans, bankruptcy and the Club's payout, goal and setbacks follow the
-rules that players of classic rat-race board games expect. These parts
-are Capital Bay's own:
+The shape of the Loop, paydays, deal sizes, share cards, giving, layoffs,
+bank loans and bankruptcy follow the rules that players of classic
+rat-race board games expect. These parts are Red Pill's own:
 
+- Everything after quitting: the road, yearly cashflow, businesses with
+  sales and costs, running one yourself, news, life offers, dreams in
+  stages and going back to work.
+- The quick game.
 - Every card is original. The four decks are the size of the classic
   board game's: 56 local deals, 42 major deals, 42 Market cards and 42
   Spending cards.
@@ -331,7 +352,6 @@ are Capital Bay's own:
 - A Market card that can cut one payday, and startups and restorations
   that take two paydays to open.
 - A split keeps the value of a holding the same instead of doubling it.
-- Dreams are funded at one of four ports on a 20-space Club board.
 - Bankruptcy also halves the bank loan and writes off the unpaid balance.
 - The game keeps the official books. Practising a posting is optional.
 
@@ -346,9 +366,9 @@ individual amounts and arithmetic. Gold marks changed rows. When a
 purchase follows financing, switch between **Whole decision** and
 **Last move only**. Only the comparison changes, not the balances.
 Use **Highlights** to hide it.
-Duplicate investments share a statement row. The Club statement includes
-the assets and debts in trust, with the old city accounts available to
-expand. They are not counted twice.
+Duplicate investments share a statement row. The statement is the same
+before and after quitting. Outside, its monthly figures are paid twelve
+at a time.
 See [game mechanics vs. real life](REALISM.md) for worked examples and limits.
 
 ## Architecture and hosting
@@ -356,13 +376,15 @@ See [game mechanics vs. real life](REALISM.md) for worked examples and limits.
 React and TypeScript render the board. `src/game.ts` is the shared rules
 engine. `src/economy.ts` calculates the statements and credit limits.
 `src/exchange.ts` handles trades and settlements. `src/landing.ts` selects
-the route and draws from `src/tales.ts` and `src/listings.ts`. Deal decks
+the route and draws from `src/tales.ts` and `src/listings.ts`. `src/world.ts`
+holds the businesses, news and life cards outside the Loop and `src/dreams.ts`
+the dreams. Deal decks
 are shared and drawn without replacement until exhausted.
 The chosen story, receipt and any negotiation travel with the turn so
 refreshing or joining from another device does not redraw the result.
 Each move records what happened in `game.last` as a list of events from
 `src/events.ts`, such as `rolled`, `payday`, `deal` or `bought`. The
-screens use it for feedback, not to decide the next move. `src/audio.ts` draws all 76 sounds
+screens use it for feedback, not to decide the next move. `src/audio.ts` draws all 78 sounds
 with Web Audio oscillators and filtered noise, so there are no audio
 files to download and sound works offline. The compiler requires a sound
 for every event and a test checks that every event can happen.
@@ -452,8 +474,9 @@ in ten seconds. Closing a table clears local drafts. Message history is
 not a game save or a PWA asset.
 
 D1 still owns pre-existing rooms. For live rooms, D1 holds **only** listed
-lobby summaries and a separate report queue. `0002_live_lobbies.sql` and
-`0003_chat_reports.sql` are additive. Discovery merges both directories;
+lobby summaries, a separate report queue and daily game totals.
+`0002_live_lobbies.sql`, `0003_chat_reports.sql` and `0004_quick_games.sql`
+are additive. Discovery merges both directories;
 only the authoritative room admits a join. Unlisting is versioned. The
 object's alarm retries pending directory updates and purges the game and
 chat seven days after the last game or lobby change. Chat and presence
@@ -480,6 +503,12 @@ through resolution with `npm run test:cloud -- tests/live.spec.ts`.
 **Reports today:** quick replies and approved nicknames limit what can go
 wrong, but still check `npm run reports` weekly. It lists open reports using
 your own Cloudflare login. Close one with `npm run reports -- close <id>`.
+
+**Are people playing?** `npm run games` shows how many games started, how
+many had someone leave the Loop and how many finished, per day and kind of
+game. `src/tally.ts` decides what counts. The table holds a day, a kind of
+game and a number, and nothing about a player, device or room. Add
+`TARGET=staging` in front to read the test site.
 
 **Release gate:** keep public free text off. Before enabling it, assign
 reviewers and escalation coverage, add verified staff identity and audit,
@@ -583,15 +612,17 @@ Keep the npm and Swift package versions in sync. Try the house with the
 keyboard open and check both the active field and **Check my numbers**
 remain visible. Repeat on physical phones before distribution.
 
-Every card shows one of 44 pictures of its own subject: a pay slip on payday, the
-car wash on the car wash deal, a nursery on New arrival. `src/tales.ts` names the
-picture for each story and a test checks that each one matches and exists.
-The seven harbour views are kept for the Club and its ports.
+Every card shows a picture of its own subject: a pay slip on payday, the
+car wash on the car wash deal, a nursery on New arrival. `src/tales.ts` and
+`src/world.ts` name the picture for each story and a test checks that each
+one matches and exists.
 
-Run `npm run art` to regenerate the poster, icons, launch art, harbour
-views, night board and the 44 everyday card pictures. `node scenes.mjs`
-redraws just the card pictures, or only the ones you name, such as
-`node scenes.mjs carwash boat`.
+Run `npm run art` to redraw everything, or one picture by name, such as
+`node scenes.mjs carwash`. `art.mjs` makes the logo and app icons,
+`scenes.mjs` the everyday cards, `businesses.mjs` the places outside the Loop
+and `dreams.mjs` the eight dreams, the city and the landscape. People are
+drawn once, in `poster-kit.mjs`. Nothing is stored in blue: `.wakes` in
+`src/art.css` takes the colour away on screen and gives it back.
 Before distribution, verify the application ID (`com.bittu355.capitalbay`),
 store branding, release version and signing identities, configure the
 live room origin, publish privacy disclosures and test on physical devices.
@@ -625,22 +656,25 @@ change any previously deployed site or Firebase rules.
 
 ### Balance check
 
-`npm run balance` runs five seeded solo games for each profession and dream
-pair. It counts **rolls**, not clicks, minutes or turns shared across seats.
-679 of 680 games ended in a win. One ended when a bankruptcy still left
-no spare income. These are separate runs with different rules,
-decks and bot strategies, not identical games replayed with one variable
-changed.
+`npm run balance` runs five seeded solo full games for each profession and
+dream pair. It counts **rolls**, not clicks, minutes or turns shared across
+seats. 679 of 680 games ended with a dream paid in full. One ended when a
+bankruptcy still left no spare income.
 
-| Milestone | Harbor Stories median (`3acc8ed`) | 20-space Bay Exchange median (`e2214f1`) | 24-space median | 24-space 10th to 90th percentile |
-| --- | ---: | ---: | ---: | ---: |
-| First move to the Club | 30 | 42 | 49 | 33 to 78 |
-| Win | 43 | 52 | 61 | 43 to 89 |
+| Milestone | 10th percentile | Median | 90th percentile |
+| --- | ---: | ---: | ---: |
+| Quits the job, in rolls | 33 | 48 | 79 |
+| Finishes the dream, in rolls | 43 | 60 | 89 |
+| Years outside | 9 | 12 | 19 |
+| Businesses owned at the end | 1 | 2 | 4 |
 
-125 games ended with a dream and 554 with income growth. The bot declared
-bankruptcy 27 times across 9 games. Profession medians range from 38 to
-65 rolls to escape and 51 to 75 to finish. The physician is the slowest:
-a month of that household's expenses on Laid off is the largest bill in
-the game. These results measure one strategy, not competitive fairness or
-human play time. Check both win paths and first-player advantage with real
-groups of two and four.
+Six players went back to work and 27 bankruptcies were declared. The first
+half plays exactly as it did in Capital Bay, and the whole game is as long.
+What changed is how it ends: there, 554 of 679 wins came from income alone,
+without the player ever paying for the dream.
+
+A quick game takes about a third as many decisions: a median of 58 instead
+of 165 alone, and 175 instead of 470 with four players. The physician is
+the slowest profession, because a month of that household's expenses on
+Laid off is the largest bill in the game. All of this measures one bot
+strategy, not fairness between people or how long they really take.

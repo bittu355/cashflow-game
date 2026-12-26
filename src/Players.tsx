@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { ChevronRight, UsersRound } from 'lucide-react'
-import { dreamPrice, dreams, finances, jobs, milestones, money } from './game'
+import { dreams, finances, jobs, money, quitting } from './game'
 import type { Game, Player } from './game'
-import { portName, track } from './landing'
+import { track } from './landing'
 import { LeaveTable } from './LeaveTable'
 import { DecisionReport } from './DecisionReceipt'
 import { Review } from './Review'
-import { Piece } from './Playbook'
+import { Piece } from './Art'
 import type { Session } from './session'
 import { StatementTrend } from './Trading'
 import { IncomeTarget } from './Turn'
@@ -16,12 +16,12 @@ import './players.css'
 type Table = { game: Game; colors: string[] }
 
 function status(p: Player) {
-  if (p.out) return 'Retired'
+  if (p.out) return 'Out'
   if (p.absent) return p.absent === 'away' ? 'Away, bot playing' : 'Left, bot playing'
   if (p.cash < 0) return 'Cash shortfall'
   if (p.skip) return `Skipping ${p.skip} ${p.skip === 1 ? 'turn' : 'turns'}`
-  const { ready, covered } = milestones(p)
-  if (ready) return 'Ready for the Club'
+  const { ready, covered } = quitting(p)
+  if (ready) return 'Could quit'
   if (covered && p.contract) return 'Contract pending'
 }
 
@@ -29,10 +29,8 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
   return (
     <div className="player-list">
       {game.players.map((p, i) => {
-        const club = p.freeAt !== null
         const winner = i === game.winner
         const acting = game.winner === null && i === game.active
-        const funded = winner && p.lastChange?.title.startsWith('Funded:')
         const label = winner ? 'Winner' : status(p) ?? (acting ? 'Acting now' : '')
         const row = (
           <>
@@ -40,7 +38,7 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
               <Piece seat={i} size={28} color={colors[i]} />
               <div>
                 <b>{p.name}{seat === i && ' (you)'}</b>
-                <small>{track(p).name} · {jobs[p.job].name}</small>
+                <small>{track(p).name}{p.freeAt === null && ` · ${jobs[p.job].name}`}</small>
               </div>
               {label && <strong>{label}</strong>}
               <ChevronRight size={20} />
@@ -49,10 +47,8 @@ function PlayerList({ game, colors, seat, inspect }: Table & { seat?: number; in
               <span>Cash <b>{money(p.cash)}</b></span>
               <span>Net worth <b>{money(finances(p).worth)}</b></span>
             </div>
-            {funded ? <small>Funded: {dreams[p.dream].name}</small> : !p.out && <IncomeTarget player={p} />}
-            {club && !winner && (
-              <small>{dreams[p.dream].name} at {portName(p.dream)} · {money(dreamPrice(game, p.dream))}</small>
-            )}
+            {!p.out && <IncomeTarget player={p} />}
+            <small>Dream: {dreams[p.dream].name}</small>
           </>
         )
         const style = `player-row${acting || winner ? ' featured' : ''}`

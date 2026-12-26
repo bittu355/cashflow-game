@@ -17,4 +17,4 @@ jobs:
           fetch() { curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 "$@"; }
           fetch -D headers "$site/health" | grep -q '"status":"ok"'
           grep -qi '^x-capital-bay-release: .*-live' headers
-          fetch "$site/" | grep -q '<title>Capital Bay</title>'
+          fetch "$site/" | grep -q '<title>Red Pill</title>'

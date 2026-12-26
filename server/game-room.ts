@@ -5,7 +5,9 @@ import type { Message } from '../src/chat.ts'
 import type { Snapshot } from '../src/room.ts'
 import { Chat, chatCommands, joinChat, leaveChat } from './chat.ts'
 import { report } from './moderation.ts'
-import { commands, hash, seatOf, snapshot, transition, ttl } from './room-core.ts'
+import { commands, hash, restore, seatOf, snapshot, transition, ttl } from './room-core.ts'
+import { count } from './tally.ts'
+import { milestone } from '../src/tally.ts'
 import type { Command, Room } from './room-core.ts'
 import { projectLobby } from './room-directory.ts'
 
@@ -104,7 +106,8 @@ export class GameRoom {
     const { kv } = storage
     const now = Date.now()
     const result = storage.transactionSync(() => {
-      const previous = kv.get<Room>('room') ?? null
+      const saved = kv.get<Room>('room')
+      const previous = saved ? restore(saved) : null
       if (cmd.action === 'create' || cmd.action === 'join') {
         // All seats can see game logs. Choose safe nicknames before creating any log entries.
         const name = cmd.profile.name
@@ -116,6 +119,8 @@ export class GameRoom {
       const next = transition(cmd, code, previous, auth, now)
       if ('status' in next || cmd.action === 'sync') return next
       kv.put('room', next.room)
+      const reached = next.room.game && milestone(previous?.game, next.room.game, true)
+      if (reached) this.ctx.waitUntil(count(this.env.ROOMS, reached))
       if (next.token) joinChat(storage)
       if (cmd.action === 'leave' && !next.room.game) leaveChat(storage, next.seat)
       if (next.room.listed && (!next.room.game || cmd.action === 'start'))
@@ -213,8 +218,9 @@ export class GameRoom {
       return this.command(parsed.data, code, auth)
     }
     const { kv } = this.ctx.storage
-    const room = kv.get<Room>('room')
-    if (!room || room.updated + ttl <= Date.now()) return error(404, 'Room missing or expired.')
+    const saved = kv.get<Room>('room')
+    if (!saved || saved.updated + ttl <= Date.now()) return error(404, 'Room missing or expired.')
+    const room = restore(saved)
     if (pathname === '/review') {
       const chat = new Chat(this.ctx.storage, this.pilot)
       if (data.instance && data.instance !== chat.state.instance) return error(404, 'Room expired.')

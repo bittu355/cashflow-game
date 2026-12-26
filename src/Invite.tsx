@@ -13,7 +13,7 @@ export function Invite({ room }: { room: Snapshot }) {
   const localOnly = /^(localhost|127\..*|0\.0\.0\.0|\[::1\])$/.test(new URL(origin).hostname)
   // Only the room code belongs in the invitation, never the seat or the current URL.
   const link = `${origin}/#join=${room.code}`
-  const qr = <QRCodeSVG value={link} size={280} marginSize={4} level="M" fgColor="#092f36" title="Room invitation" />
+  const qr = <QRCodeSVG value={link} size={280} marginSize={4} level="M" fgColor="#14204a" title="Room invitation" />
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value)
@@ -26,7 +26,7 @@ export function Invite({ room }: { room: Snapshot }) {
   }
   async function share() {
     try {
-      await navigator.share({ title: 'Capital Bay', text: `Join my Capital Bay room ${room.code}`, url: link })
+      await navigator.share({ title: 'Red Pill', text: `Join my Red Pill table ${room.code}`, url: link })
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setManual(link)
     }

@@ -14,17 +14,20 @@ for (let run = 0; run < 5 * jobs.length * dreams.length; run++) {
   let rolls = 0
   let escape = 0
   let bankruptcies = 0
+  let returns = 0
   for (let i = 0; i < 4000 && game.winner === null; i++) {
     const action = botMove(game)
     if (action.type === 'roll') rolls++
     if (action.type === 'restructure') bankruptcies++
+    if (action.type === 'return') returns++
     game = play(game, action, rng)
     if (game.players[0].freeAt !== null && !escape) escape = rolls
   }
   // A bankruptcy that still leaves no spare income retires the player. Anything else must finish.
   if (game.winner === null) throw Error(`Unfinished: run ${run}, ${jobs[job].name}`)
-  runs.push({ job, escape, rolls, bankruptcies, won: game.winner === 0,
-    incomeWin: game.players[0].lastChange?.action !== 'dream' })
+  const { years, assets } = game.players[0]
+  runs.push({ job, escape, rolls, bankruptcies, returns, years, won: game.winner === 0,
+    businesses: assets.filter((a) => a.sector).length })
 }
 
 function percentiles(values) {
@@ -39,10 +42,11 @@ console.table(
     return {
       profession: jobs[job]?.name ?? 'All',
       games: group.length,
-      'escape p10 / 50 / 90': percentiles(wins.map((r) => r.escape)),
-      'finish p10 / 50 / 90': percentiles(wins.map((r) => r.rolls)),
-      'income wins': wins.filter((r) => r.incomeWin).length,
-      'dream wins': wins.filter((r) => !r.incomeWin).length,
+      'quit, roll p10 / 50 / 90': percentiles(wins.map((r) => r.escape)),
+      'finish, roll p10 / 50 / 90': percentiles(wins.map((r) => r.rolls)),
+      'years outside': percentiles(wins.map((r) => r.years)),
+      businesses: percentiles(wins.map((r) => r.businesses)),
+      'back to work': group.reduce((sum, r) => sum + r.returns, 0),
       retired: group.length - wins.length,
       bankruptcies: group.reduce((sum, r) => sum + r.bankruptcies, 0),
     }

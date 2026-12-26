@@ -1,192 +1,340 @@
-/* The second circuit is a ring of brass-edged markers around the night anchorage. */
-.playing:has(.club)::after {
-  background: linear-gradient(165deg, #0b3657ed, #081b37ed 67%, #164258);
+.actions,
+.holding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
-.tile.Downsized,
-.tile.Divorce,
-.tile.Audit,
-.tile.Lawsuit {
-  background: #ff9679;
+.actions {
+  container-type: inline-size;
 }
-.tile.Spending {
-  background: #ffcfad;
+.actions :is(p, h3) {
+  margin: 0;
 }
-.tile.Port {
-  background: var(--gold);
-}
-.tile.Venture {
-  background: #fcf1ce;
-}
-.map .club {
-  position: relative;
-  display: block;
-  padding: 0;
-  border-radius: 50%;
-  border-color: #f6ce72;
-  background: radial-gradient(
-    circle,
-    #08223d 46%,
-    #d6a058 46.4%,
-    #0e4462 47%,
-    #132a43 68%,
-    #0a2039 69%
-  );
-  box-shadow:
-    0 0 0 4px #0b1f36,
-    0 8px 0 #8b6431,
-    0 13px 0 #081d34,
-    0 22px 35px #0110236e;
-}
-.club .tile {
-  position: absolute;
-  min-height: 0;
-  width: 12.2%;
-  aspect-ratio: 1;
-  margin: -6.1% 0 0 -6.1%;
-  color: #0b3049;
-  border-radius: 50%;
-  gap: 1px;
-  box-shadow:
-    inset 0 -4px #09203730,
-    inset 0 0 0 2px #f5d593;
-}
-.club .tile[aria-current='step'] {
-  box-shadow:
-    inset 0 0 0 4px white,
-    0 0 0 2px var(--gold),
-    0 0 15px #ffbb42;
-}
-.club .center {
-  position: absolute;
-  inset: 18.5%;
-  border-radius: 50%;
-  background: #112e50 url('/harbor.webp') center / cover;
-  color: var(--paper);
-  padding: 9% 2% 5%;
-}
-.club .center strong {
-  font-size: 5.65cqw;
-  color: #ffe7a0;
-  text-shadow: 0 2px #02172f;
-}
-.club .center small {
-  text-shadow: 0 1px 3px #06172c;
-}
-.club .die {
-  margin-top: 6cqw;
-  color: #0b3049;
-  box-shadow: 0 0.8cqw #c69749;
-  background: #ffe6a3;
-}
-.circuit .die:active:not(:disabled) {
-  transform: none;
-  filter: brightness(0.93);
-}
-.map .tap-hint {
-  display: none;
-}
-.circuit button.die:focus-visible {
-  outline-color: var(--gold);
-  box-shadow: 0 0 0 5px var(--deep);
-}
-.club .landing-label {
-  bottom: 9%;
-  background: #071c36;
-  border: 1px solid #ffcf78;
-}
-.club .tile-info {
-  width: 85%;
-  padding: 8px;
-  gap: 3px;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.club .tile-info small {
-  text-shadow: none;
-}
-.other-board {
-  width: fit-content;
-  margin: 20px auto 0;
-  text-align: center;
-  color: var(--paper);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.progress-report {
-  margin: 2px 0 14px;
-}
-.progress-report + fieldset {
-  margin-top: 6px;
-}
-.progress-report .row {
-  padding-block: 2px;
-  align-items: center;
-}
-.progress-report .row:first-child b {
-  font-size: 1.16em;
-}
-.progress-report progress {
-  display: block;
-  margin: 8px 0;
-}
-.progress-report > small {
+.actions small {
   color: var(--muted);
-  font-size: 13px;
 }
-.ready {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* The choice stays under your thumb while the story scrolls. */
+.dock {
+  position: sticky;
+  bottom: -22px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 -4px -6px;
+  padding: 10px 4px 12px;
+  background: linear-gradient(transparent, var(--paper) 10px);
 }
-.progress-report .ready {
-  color: var(--green);
+.dock-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.dock-row button {
+  padding-inline: 10px;
+  gap: 6px;
+  font-size: 15px;
+}
+.dock-row button:only-child {
+  font-size: 17px;
+}
+.roll {
+  min-height: 60px;
+  font-size: 21px;
   font-weight: 800;
 }
-.crossing,
-.response,
-.risk-choice p {
+.dice-options,
+.decks {
   display: flex;
-  align-items: center;
   gap: 9px;
-  font-weight: 700;
 }
-.crossing {
-  margin-bottom: 13px;
-  border-radius: 16px;
-  padding: 14px;
-  color: #ffdd82;
-  background: #123754;
-  animation: arrive 0.35s ease-out;
+.dice-options button {
+  padding-inline: 6px;
+  font-size: 17px;
 }
-.crossing h3 {
-  margin: 0;
-  font-size: 21px;
+.decks button {
+  flex: 1;
+  min-width: 0;
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 10px 16px;
+  text-align: left;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 22px;
 }
-.panel-body .crossing p {
-  color: var(--paper);
-  font-size: 14px;
-  margin: 5px 0 0;
-  font-weight: 500;
+.decks svg {
+  grid-row: 1 / 3;
+  width: 26px;
+  height: 26px;
+}
+.decks button + button {
+  background: var(--red);
+}
+.decks b {
+  align-self: end;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.decks small {
+  align-self: start;
+  color: inherit;
+  font-size: 13px;
 }
 .in-transit {
   text-align: center;
 }
-.postcard {
-  border-radius: 17px;
-  border: 1px solid #adc4b9;
-  background: #fffef7;
-  overflow: hidden;
-  box-shadow: 0 2px #ccdacb;
-  animation: deliver 0.3s ease-out;
+
+.progress-report {
+  margin: 0 0 14px;
 }
-@keyframes deliver {
-  from {
-    opacity: 0;
-    transform: translateY(15px) rotate(-1deg);
+.progress-report .row:first-child b {
+  font-size: 1.35em;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.progress-report progress {
+  display: block;
+  margin: 4px 0 7px;
+}
+.progress-report > small {
+  color: var(--muted);
+}
+.coach + fieldset + .progress-report,
+fieldset + .progress-report {
+  margin-top: 18px;
+}
+.crossing {
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--red);
+  color: #fff;
+}
+.crossing h3 {
+  margin: 0;
+  font-size: 27px;
+  font-stretch: 125%;
+}
+.panel-body .crossing p {
+  color: #fff;
+  margin: 6px 0 0;
+}
+
+/* The choice the game is named after. */
+.pills {
+  text-align: center;
+}
+.pills h3 {
+  font-size: 22px;
+}
+.pills > p {
+  margin: 4px auto 12px;
+  max-width: 36ch;
+}
+.pills > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pill {
+  --half: #3f6fd1;
+  flex-direction: column;
+  gap: 0;
+  min-height: 172px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 80px;
+  color: var(--ink);
+  background: linear-gradient(var(--half) 44%, #fff 0);
+  box-shadow: inset 0 0 0 2px var(--half);
+}
+.pill.quit {
+  --half: var(--red);
+}
+.pill b {
+  display: grid;
+  place-items: center;
+  height: 76px;
+  padding-top: 8px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+.pill span {
+  flex: 1;
+  padding: 9px 20px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pill strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill.quit {
+    animation: offer 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  @keyframes offer {
+    from { transform: translateY(14px) rotate(6deg); }
+    60% { transform: translateY(-4px) rotate(-2deg); }
+  }
+}
+.run-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.run-row small {
+  color: var(--muted);
+}
+
+/* Leaving is the only thing on the table when it is possible. */
+.panel-body:has(.pills, .crossing) > .progress-report {
+  display: none;
+}
+.dream-step {
+  width: 100%;
+  padding: 0;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.dream-step > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 16px 6px 22px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.2;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sun) calc(var(--share) * 100%), transparent 0);
+  box-shadow: inherit;
+}
+.actions .dream-step small {
+  margin-top: 1px;
+  color: var(--ink);
+}
+.actions > div > small {
+  text-align: center;
+}
+.actions .explain {
+  min-height: 40px;
+}
+.dream-card {
+  margin: 16px 0 6px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 22px;
+}
+.dream-card > .wakes {
+  aspect-ratio: 2.5;
+}
+.dream-card > div {
+  padding: 13px 16px 16px;
+}
+.dream-card h3 {
+  margin: 0 0 4px;
+}
+.dream-card p {
+  font-size: 15px;
+}
+.dream-card button {
+  margin-top: 12px;
+}
+.stages {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.stages li {
+  display: flex;
+  gap: 10px;
+}
+.stages i {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--wash);
+  font-size: 12px;
+  font-style: normal;
+  color: var(--ink);
+}
+.stages [aria-current] {
+  color: var(--ink);
+}
+.stages [aria-current] i {
+  background: var(--ink);
+  color: #fff;
+}
+.stages [data-done='true'] i {
+  background: var(--red);
+  color: #fff;
+}
+.review .wakes {
+  aspect-ratio: 2.1;
+  border-radius: 18px;
+}
+
+@container (max-width: 310px) {
+  .decks svg {
+    display: none;
+  }
+  .decks button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pill b {
+    font-size: 16px;
+  }
+  .pill span {
+    padding-inline: 12px;
+  }
+  .offer {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-left: 16px;
+  }
+  .stamp {
+    display: none;
+  }
+}
+
+/* What just happened */
+.postcard {
+  overflow: hidden;
+  background: #fff;
+  border-radius: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .postcard {
+    animation: deliver 0.28s ease-out;
+  }
+  @keyframes deliver {
+    from { transform: translateY(14px); }
   }
 }
 .scene {
-  background: var(--ink);
+  position: relative;
 }
 .scene img {
   display: block;
@@ -194,88 +342,123 @@
   aspect-ratio: 3.75;
   object-fit: cover;
 }
-.roll-heading,
-.receipt-line,
-.receipt small {
+.roll-heading {
+  position: absolute;
+  inset: auto 10px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 3px 6px;
   flex-wrap: wrap;
+  gap: 4px;
   font-size: 14px;
+  line-height: 1.3;
 }
-.roll-heading {
-  padding: 7px 14px;
-  color: var(--paper);
+.roll-heading > * {
+  white-space: nowrap;
+  padding: 4px 11px;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 20px;
 }
-.roll-heading strong {
-  color: var(--gold);
+.roll-heading.up strong {
+  color: #8fe3b0;
+}
+.roll-heading.down strong {
+  color: #ffb1a5;
 }
 .story-copy {
-  padding: 13px 14px 10px;
+  padding: 12px 16px;
 }
 .story-copy h3 {
-  font-size: clamp(21px, 2.1vw, 26px);
-  text-wrap: balance;
+  font-size: clamp(19px, 5.4vw, 23px);
 }
-.story-copy > b,
-.story-copy > strong {
+.story-copy > :is(b, strong) {
   display: block;
-  font-size: 14px;
   margin-top: 5px;
-  color: var(--green);
+  font-size: 14px;
 }
 .story-copy p {
   margin-top: 5px;
   font-size: 15px;
-  color: #274f4c;
-  line-height: 1.38;
+  line-height: 1.4;
 }
 .receipt {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   width: 100%;
-  gap: 5px;
-  padding: 9px 14px;
-  border-top: 1px dashed #a9baab;
+  padding: 10px 16px;
   text-align: left;
-  background: #edf4e8;
+  border-top: 1px solid var(--edge);
+}
+/* With nothing to list, the details open from a label on the picture. */
+.receipt.plain {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  display: flex;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 8px solid transparent;
+  border-radius: 28px;
+}
+.receipt.plain small {
+  white-space: nowrap;
+  padding: 4px 11px;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.scene:has(.plain) .roll-heading {
+  right: 45%;
 }
 .receipt:focus-visible {
   outline-offset: -4px;
 }
 .receipt-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 14px;
   font-weight: 550;
 }
-.receipt-line b {
-  margin-left: auto;
-}
 .receipt small {
-  color: var(--green);
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
 }
 .receipt small svg:last-child {
   margin-left: auto;
 }
-.actions .choice-title {
-  margin-top: 6px;
-  font-size: 19px;
+
+/* Buyers, risks and share prices */
+.response,
+.risk-choice {
+  padding: 11px 14px;
+  border-radius: 16px;
+  color: #4d3a00;
+  background: #ffefb8;
+  font-size: 14px;
 }
-.actions .finish {
-  margin-block: 2px 8px;
-}
-.actions .dream-ready {
-  background: #133d55;
-  color: #ffdf7e;
+.response,
+.risk-choice p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
 }
 .buyer,
 .risk-choice {
   display: grid;
   gap: 8px;
 }
-.buyer small,
-.risk-choice small {
-  color: var(--muted);
+.risk-choice :is(p, small) {
+  color: inherit;
 }
 .bid-sheet {
   padding-inline: 4px;
@@ -285,149 +468,165 @@
   padding: 3px 0;
 }
 .bid-sheet .calc:nth-child(2) {
-  font-weight: 750;
+  font-weight: 700;
 }
 .bid-actions {
   display: flex;
-  gap: 7px;
+  gap: 8px;
 }
 .bid-actions .quiet {
-  padding-inline: 8px;
+  padding-inline: 10px;
   gap: 4px;
   font-size: 15px;
 }
-.response,
-.risk-choice {
-  font-size: 14px;
-  border-radius: 12px;
-  color: #714011;
-  background: #ffebbc;
-  padding: 11px 12px;
+.special-price {
+  color: var(--gain);
+  font-weight: 700;
 }
-.risk-choice p,
-.risk-choice small {
+.trading,
+.ledger-trend {
+  border-block: 1px solid var(--edge);
+  padding-block: 10px;
+}
+.dock .trading {
+  border: 0;
+  padding: 0;
+}
+.trading > small,
+.ledger-trend > small {
+  color: var(--muted);
+  margin-top: 2px;
+  font-size: 13px;
+}
+.ticker {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(62px, 1fr) minmax(0, 0.8fr) minmax(74px, 1fr) auto;
+  gap: 9px;
+  margin-block: 6px;
+  padding: 10px 14px;
+  text-align: left;
+  line-height: 1.22;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.ticker small {
+  font-size: 13px;
+}
+.trend {
+  display: block;
+  width: 100%;
+  height: 28px;
+  overflow: visible;
+  color: var(--accent);
+}
+.ticker .trend {
   color: inherit;
 }
-.risk-choice .quiet {
-  background: #fffaf0;
+.quote-strip {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: 1fr 40%;
+  align-items: center;
+  padding: 12px 16px;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 18px;
 }
-.holding .special-price {
-  color: var(--green);
-  font-weight: 800;
+.quote-strip .trend {
+  color: var(--sun);
 }
-.sheet.story-end {
-  margin-top: 4vh;
+.quote-strip small {
+  grid-column: 1 / -1;
 }
-.story-end > img {
-  width: 100%;
-  border-radius: 16px 16px 4px 4px;
+.quote-strip strong {
+  font-size: 20px;
 }
-.story-end h2 {
-  overflow-wrap: anywhere;
+.ledger-trend .trend {
+  height: 90px;
+  margin-top: 14px;
+  background: repeating-linear-gradient(transparent 0 29px, var(--edge) 29px 30px);
 }
-.story-end h2 svg {
-  vertical-align: bottom;
+.review-body :is(label, .tabs) {
+  margin-block: 12px;
 }
+.quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: end;
+  margin: 12px 0;
+}
+.quantity label {
+  margin: 0;
+}
+.quantity button {
+  min-width: 56px;
+}
+.outside-note {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
 @media (min-width: 901px) {
-  .playing:has(.table[data-tab='Board']) header {
-    padding-block: 14px;
-  }
-  .playing .table[data-tab='Board'] {
-    margin-top: 4px;
-  }
-  .playing .table[data-tab='Board'] .panel {
-    height: clamp(540px, calc(100dvh - 104px), 860px);
-  }
-  .table[data-tab='Board'] .identity {
-    padding-block: 12px;
-  }
-  .table[data-tab='Board'] nav button {
-    flex-direction: row;
-  }
   .scene img {
     max-height: min(16vh, 128px);
   }
-  .actions .offer {
-    padding-block: 8px;
-  }
-}
-@media (min-width: 901px) and (max-height: 860px) {
-  .table[data-tab='Board'] .panel-body {
-    padding: 10px 15px 15px;
-  }
-  .table[data-tab='Board'] .identity {
-    padding-block: 7px;
-  }
-  .scene img {
-    max-height: 15vh;
-  }
-  .story-copy {
-    padding-block: 9px 7px;
-  }
-  .actions:has(.postcard),
-  .actions .buyer {
-    gap: 6px;
-  }
-  .bid-sheet .calc {
-    padding-block: 1px;
-  }
-  .actions .finish {
-    min-height: 48px;
-  }
 }
 @media (max-width: 900px) {
-  .map .tap-hint {
-    display: block;
+  .dock {
+    bottom: calc(58px + var(--bottom));
   }
-  .map .die {
-    min-width: 48px;
-    min-height: 48px;
+  .scene img {
+    aspect-ratio: 4.6;
   }
 }
-@media (max-width: 600px) {
-  .table[data-tab='Board'] .panel-body {
-    padding: 12px 12px 17px;
+/* On a short phone the story matters more than its picture. */
+@media (max-width: 900px) and (max-height: 700px) {
+  .scene img {
+    display: none;
   }
-  .progress-report {
-    margin-bottom: 11px;
+  .scene {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 0 10px;
   }
-  .progress-report .row {
-    padding-block: 1px;
+  .roll-heading {
+    position: static;
+    flex: 1;
+    min-height: 34px;
+    padding-right: 8px;
   }
-  .club .center small {
-    font-size: 11px;
+  .receipt.plain {
+    position: static;
+    flex-shrink: 0;
   }
-  .crossing h3 {
-    font-size: 19px;
-  }
-  .crossing {
-    padding: 12px 10px;
+}
+@media (max-width: 900px) and (max-height: 620px) {
+  .dock {
+    position: static;
   }
 }
 @media (max-width: 365px) {
+  .roll-heading,
+  .receipt.plain small {
+    font-size: 13px;
+  }
+  .receipt.plain svg {
+    display: none;
+  }
+  .dock-row:has(button:nth-child(2)) {
+    grid-auto-flow: row;
+  }
   .bid-actions > .quiet svg {
     display: none;
   }
-  .story-copy,
-  .receipt,
-  .roll-heading {
-    padding-inline: 10px;
+  .ticker {
+    gap: 5px;
   }
-  .table[data-tab='Board'] .identity {
-    padding: 9px 11px;
-    gap: 8px;
-  }
-  .table[data-tab='Board'] .identity small {
-    font-size: 12px;
-  }
-  .story-copy h3 {
-    font-size: 19px;
-  }
-  .story-copy p {
+  .progress-report .row {
     font-size: 14px;
-  }
-  .club .landing-label {
-    font-size: 11px;
-    padding: 4px 8px;
   }
 }
