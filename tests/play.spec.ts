@@ -1404,6 +1404,8 @@ test('private room: two devices, host starts, one refreshes and both take a turn
   const guest = await browser.newPage({ hasTouch: test.info().project.use.hasTouch })
   await page.goto('/')
   await activate(page.getByText('Play online'))
+  // One die cannot reach Laid off, which would skip the turn this test counts.
+  await press(page, 'Full game')
   await page.getByLabel('Your name').fill('Eva')
   await activate(page.locator('form .primary'))
   const code = (await page.locator('.code').innerText()).slice(0, 8)
