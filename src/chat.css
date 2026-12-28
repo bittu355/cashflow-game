@@ -14,8 +14,8 @@
   gap: 5px;
 }
 .table-talk b {
-  background: var(--block);
-  color: var(--on-block);
+  background: var(--lit);
+  color: #04100a;
   border-radius: 16px;
   font-size: 13px;
   padding: 1px 6px;
@@ -26,8 +26,8 @@
   margin-right: auto;
 }
 .player-strip .table-talk b {
-  color: var(--ink);
-  background: var(--lit);
+  color: #04100a;
+  background: #a9f7bf;
 }
 .player-strip:has(.table-talk) {
   container-type: inline-size;
@@ -90,7 +90,7 @@ html:has(.table-chat:modal) { overflow: hidden; }
   padding: 0;
 }
 .chat-head button:hover { background: #ffffff1a; }
-.chat-head button:focus-visible { outline-color: var(--paper); outline-offset: -3px; }
+.chat-head button:focus-visible { outline-color: var(--on-block); outline-offset: -3px; }
 .chat-turn, .chat-notice {
   padding: 6px var(--space);
   background: var(--wash);

@@ -28,6 +28,8 @@
   --wash: #12241a;
   --edge: #1c3426;
   --line: #3a5f48;
+  --pick: #a9f7bf;
+  --on-pick: #04100a;
   --block: #11291b;
   --on-block: #e8f5ec;
   --lit: #a9f7bf;
@@ -55,6 +57,8 @@ main:has([data-free='true']),
   --wash: #f0f2f0;
   --edge: #dde1de;
   --line: #a3aca6;
+  --pick: #0b0f0d;
+  --on-pick: #fff;
   --block: #0b0f0d;
   --on-block: #fff;
   --lit: #fff;
@@ -273,8 +277,8 @@ main {
   line-height: 1.2;
 }
 .tabs button[aria-pressed='true'] {
-  background: var(--block);
-  color: var(--on-block);
+  background: var(--pick);
+  color: var(--on-pick);
 }
 .switch {
   justify-content: flex-start;

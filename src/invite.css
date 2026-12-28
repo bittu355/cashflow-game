@@ -41,7 +41,7 @@
   width: 100%;
   padding: 0;
   background: transparent;
-  color: var(--paper);
+  color: var(--on-block);
   justify-content: flex-start;
   font-family: Menlo, Consolas, monospace;
   font-size: clamp(18px, 5.6vw, 28px);
