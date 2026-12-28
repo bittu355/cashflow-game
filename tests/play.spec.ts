@@ -147,7 +147,7 @@ test('a sideways phone keeps the whole board, navigation and a three-dice roll i
   await press(page, 'Roll with 3 dice')
   await expect(page.locator('.landing-label')).toHaveText('Rolled 18 · Business')
   await expect(page.locator('.postcard h3')).toHaveText('Lunch in the barn')
-  await expect(page.locator('.receipt')).toContainText('3 year ends · 36 months')
+  await expect(page.locator('.receipt')).toContainText('3 payouts · 36 months')
   await checkWidth(page)
   await activate(page.locator('.offer'))
   await expect(button(page, 'Buy · $26,000 down')).toBeInViewport()
@@ -805,7 +805,8 @@ test('quit the job, buy a business on the road and pay for a dream in three stag
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Salary stops-$5,400')
   await expect(dialog).toContainText('Monthly cashflow without the job$892')
-  await expect(dialog).toContainText('once a year: $10,704')
+  await expect(dialog).toContainText('twelve months at once: $10,704')
+  await expect(dialog).toContainText('Time to save the restAbout 14 payouts')
   await checkWidth(page)
   await press(page, 'Quit the job')
   const road = page.getByRole('group', { name: 'The Real World board' })
@@ -821,11 +822,11 @@ test('quit the job, buy a business on the road and pay for a dream in three stag
   await expect(page.locator('.place-row')).toHaveCount(12)
   await checkWidth(page)
   await press(page, 'Board')
-  // Two threes pass a year end and stop at the nursery school.
+  // Two threes pass a payout and stop at the nursery school.
   await fixedRolls(page, 0.34)
   await press(page, 'Roll dice')
   await expect(page.locator('.postcard h3')).toHaveText('A garden full of wellies')
-  await expect(page.locator('.receipt')).toContainText('Year end · 12 months$10,704')
+  await expect(page.locator('.receipt')).toContainText('Payout · 12 months$10,704')
   await expect(page.locator('.cash b')).toHaveText('$55,704')
   await activate(page.locator('.offer'))
   await expect(dialog).toContainText('Left before tax$1,500')
@@ -851,9 +852,9 @@ test('quit the job, buy a business on the road and pay for a dream in three stag
 
 test('the last stage of a dream ends the game with its own picture and the way you got there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const g = outside({ cash: 300000, funded: 2, years: 7, journey: [{ months: 9, years: 0, title: 'Quit the job' }] })
+  const g = outside({ cash: 300000, funded: 2, years: 7, turns: 40, journey: [{ months: 9, years: 0, turn: 21, title: 'Quit the job' }] })
   await resume(page, g)
-  await expect(page.locator('.dream-step')).toContainText('Hang the red door')
+  await expect(page.locator('.dream-step')).toContainText('Fit the round window and red door')
   await activate(page.locator('.dream-step'))
   await expect(page.getByRole('dialog')).toContainText('What the dream costs each month-$900')
   await expect(page.getByRole('dialog')).toContainText('Your income cannot keep this dream going')
@@ -865,7 +866,7 @@ test('the last stage of a dream ends the game with its own picture and the way y
   await expect(page.getByRole('heading', { name: 'Ana wins!' })).toBeVisible()
   await expect(page.locator('.ending > .wakes img')).toHaveAttribute('src', '/dream-house.webp')
   await expect(page.locator('.ending-story')).toContainText('You still have the drawing')
-  await expect(page.locator('.ending-numbers')).toContainText('9months in the Loop')
+  await expect(page.locator('.ending-numbers')).toContainText('21turns to quit the job40turns to the dream')
   await activate(page.getByText('How you got here'))
   await expect(page.locator('.journey li')).toHaveCount(2)
   await checkWidth(page)
@@ -875,13 +876,13 @@ test('the last stage of a dream ends the game with its own picture and the way y
   await expect(page.getByRole('group', { name: 'The Loop board' })).toBeVisible()
 })
 
-test('a life offer can be refused, bad news reaches your business and a losing year can end in a job', async ({ page }) => {
+test('a life offer can be refused, bad news reaches your business and a losing payout can end in a job', async ({ page }) => {
   const g = outside({ position: 10, assets: [large[7], { ...businesses[0] }], extra: 0 })
   g.decks.life = [0]
   await resume(page, play(g, { type: 'roll' }, first))
   await expect(page.locator('.postcard h3')).toHaveText('The bigger house')
   await activate(page.getByRole('button', { name: /Say yes/ }))
-  await expect(page.getByRole('dialog')).toContainText('Yearly cashflow')
+  await expect(page.getByRole('dialog')).toContainText('Each payout')
   await press(page, 'Back')
   await press(page, 'No, thank you')
   const next = outside({ position: 5, assets: [large[7], { ...businesses[0] }] })

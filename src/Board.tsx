@@ -80,7 +80,7 @@ type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
 
-// The Loop closes on itself. Outside, the road climbs one row a year and ends at the dream.
+// The Loop closes on itself. Outside, the road climbs one row per payout and ends at the dream.
 function loopPlace(i: number, count: number) {
   const side = count / 4
   const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
@@ -88,8 +88,8 @@ function loopPlace(i: number, count: number) {
   return { gridColumn: col, gridRow: row }
 }
 function roadPlace(i: number) {
-  const year = Math.floor(i / 5)
-  return { gridColumn: year % 2 ? 5 - i % 5 : i % 5 + 1, gridRow: 5 - year }
+  const row = Math.floor(i / 5)
+  return { gridColumn: row % 2 ? 5 - i % 5 : i % 5 + 1, gridRow: 5 - row }
 }
 const Way = () => (
   <svg className="way" viewBox="0 0 100 73.5" preserveAspectRatio="none" aria-hidden="true">
@@ -179,7 +179,7 @@ function Circuit({
     <>
       <div className="place">
         <strong>{name}</strong>
-        <small>Turn {game.turn} · {free ? `Year ${p.years + 1}` : `Market ${game.market}`}</small>
+        <small>Turn {game.turn}{!free && ` · Market ${game.market}`}</small>
       </div>
       {throwing}
       {arrived ? (
@@ -527,23 +527,33 @@ function Ending({ game, seat, session, home }: Props & { seat: number }) {
   const dream = dreams[winner.dream]
   const funded = !retired && winner.funded === dream.stages.length
   const local = session.mode === 'local'
+  const you = game.players.length === 1 || (!!session.room && winner === game.players[seat])
+  const { flow } = finances(winner)
+  const quit = winner.journey.find((step) => step.title === 'Quit the job')?.turn
+  const count = (n: number, one: string, after: string) => <span><b>{n}</b>{n === 1 ? one : `${one}s`} {after}</span>
   return (
     <section className="sheet ending" data-funded={funded}>
       <DreamArt dream={winner.dream} paid={winner.funded} />
       <div className="ending-body">
         <h2>{retired ? 'Bankrupt' : `${winner.name} wins!`}</h2>
         {funded && <h3>{dream.name}</h3>}
+        {funded && <p className="ending-result">{you ? 'You' : winner.name} built enough income to live without a salary, then paid {money(dreamTotal(winner))} for this dream. It costs {money(dream.monthly)} a month to keep going, and the investments cover that too.</p>}
         <p className="ending-story">{retired ? 'Look at the final statements. Which bills were hardest to carry?'
           : funded ? dream.ending : 'Everyone else has run out of money. The road is yours.'}</p>
         <div className="ending-numbers">
-          <span><b>{winner.months}</b>{winner.months === 1 ? 'month' : 'months'} in the Loop</span>
-          <span><b>{winner.years}</b>{winner.years === 1 ? 'year' : 'years'} outside</span>
-          <span><b>{money(finances(winner).flow)}</b>left every month</span>
+          {winner.turns === undefined ? <>
+            {count(winner.months, 'payday', 'in the Loop')}
+            {count(winner.years, 'payout', 'outside')}
+          </> : <>
+            {quit !== undefined && count(quit, 'turn', 'to quit the job')}
+            {count(winner.turns, 'turn', funded ? 'to the dream' : 'played')}
+          </>}
+          <span><b>{money(flow)}</b>left every month</span>
         </div>
         {!!winner.journey.length && <details className="archive journey">
           <summary>How {game.players.length === 1 ? 'you' : winner.name} got here</summary>
           <ol>{winner.journey.map((step, i) => <li key={i}>
-            <small>{step.years ? `Year ${step.years}` : step.months ? `Month ${step.months}` : 'Before the first payday'}</small>{step.title}
+            <small>{step.turn !== undefined ? step.turn ? `Turn ${step.turn}` : 'Start' : step.years ? `Payout ${step.years}` : step.months ? `Payday ${step.months}` : 'Start'}</small>{step.title}
           </li>)}</ol>
         </details>}
         {game.players.length > 1 && <p>{game.reason}</p>}

@@ -44,7 +44,7 @@ console.table(
       games: group.length,
       'quit, roll p10 / 50 / 90': percentiles(wins.map((r) => r.escape)),
       'finish, roll p10 / 50 / 90': percentiles(wins.map((r) => r.rolls)),
-      'years outside': percentiles(wins.map((r) => r.years)),
+      'payouts outside': percentiles(wins.map((r) => r.years)),
       businesses: percentiles(wins.map((r) => r.businesses)),
       'back to work': group.reduce((sum, r) => sum + r.returns, 0),
       retired: group.length - wins.length,

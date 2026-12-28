@@ -80,11 +80,13 @@ export type Player = Profile & Record<Debt, number> & {
   freeAt: number | null
   months: number
   years: number
+  // This player's own rolls. Missing in games that began before they were counted.
+  turns?: number
   funded: number
   runs?: string
   extra?: number
   quick?: boolean
-  journey: { months: number; years: number; title: string }[]
+  journey: { months: number; years: number; turn?: number; title: string }[]
   skip: number
   out: boolean
   contract?: Contract
@@ -200,7 +202,7 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
       children: 0,
       pass: 0,
       freeAt: null,
-      months: 0, years: 0, funded: 0, journey: [],
+      months: 0, years: 0, turns: 0, funded: 0, journey: [],
       ...(quick && { quick }),
       skip: 0, out: false,
       history: [],
@@ -282,7 +284,13 @@ function requireMove(ok: unknown, message = 'That move is not available.'): asse
 }
 
 function mark(p: Player, title: string) {
-  p.journey = [...p.journey.slice(-19), { months: p.months, years: p.years, title }]
+  // Drop the oldest step after twenty, but never a first: it must not happen twice.
+  const old = p.journey.length < 20 ? -1 : p.journey.findIndex((step) => !step.title.startsWith('First '))
+  p.journey = [...p.journey.filter((_, i) => i !== old), { months: p.months, years: p.years, turn: p.turns, title }]
+}
+function markFirst(p: Player, kind: 'investment' | 'business', name: string) {
+  const owned = kind === 'business' ? p.assets.some((a) => a.sector) : p.assets.length
+  if (!owned && !p.journey.some((step) => step.title.startsWith(`First ${kind}`))) mark(p, `First ${kind}: ${name}`)
 }
 
 function record(p: Player, turn: number) {
@@ -369,6 +377,7 @@ function roll(g: Game, p: Player, count: number, rng: Random) {
   g.dice = Array.from({ length: count }, () => 1 + rng(6))
   g.roll = g.dice.reduce((a, b) => a + b)
   if (p.pass) p.pass--
+  if (p.turns !== undefined) p.turns++
   note(g, 'rolled')
   const paydays = paySteps(p).filter((step) => step <= g.roll).length
   p.position = (p.position + g.roll) % track(p).spaces.length
@@ -508,8 +517,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       if (r) g.players[g.roller].cash += r.fee
       if (a.sector) requireMove(buyer.freeAt !== null && [-1, g.active].includes(ownerOf(g, a.name)) &&
         buyer.assets.filter((x) => x.name === a.name).length < branches)
-      if (!buyer.assets.length) mark(buyer, `First investment: ${a.name.toLowerCase()}`)
-      else if (a.sector && !buyer.assets.some((x) => x.sector)) mark(buyer, `First business: ${a.name.toLowerCase()}`)
+      markFirst(buyer, a.sector ? 'business' : 'investment', a.name.toLowerCase())
       buyer.assets.push({ ...a, boughtAt: g.market })
       note(g, 'bought')
       title = `Bought ${a.name}`
@@ -583,8 +591,9 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(g.exchange && p.cash >= 0 && move.security === g.featured && Number.isInteger(move.quantity))
       requireMove(move.quantity < 0 || seat === g.roller, 'Only the player who drew this card can buy.')
       const ticket = trade(p, move.security, g.quotes[move.security], move.quantity)
+      if (move.quantity > 0) markFirst(p, 'investment', issuers[move.security].name)
+      ticket.after.journey = p.journey
       Object.assign(p, ticket.after)
-      if (move.quantity > 0 && !state.players[seat].assets.length) mark(p, `First investment: ${issuers[move.security].name}`)
       note(g, move.quantity > 0 ? 'tradeBuy' : 'tradeSell')
       title = `${move.quantity > 0 ? 'Bought' : 'Sold'} ${Math.abs(move.quantity)} ${issuers[move.security].symbol}`
       if (move.quantity < 0) {
@@ -671,7 +680,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       note(g, 'quit')
       title = 'Quit the job'
       mark(p, 'Quit the job')
-      log(`${title}. ${money(finances(p).flow)} a month without a salary, paid once a year.`)
+      log(`${title}. ${money(finances(p).flow)} a month without a salary, paid twelve months at a time.`)
       break
     }
     case 'return': {

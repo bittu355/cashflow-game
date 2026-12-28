@@ -396,7 +396,7 @@ function Guide({ close }: { close: () => void }) {
       <p>Every second space is a Deal. Pick a local deal ({money(5000)} or less) or a major deal ({money(6000)} or more down) before you see it. Then buy it, offer it to someone else for a fee, or pass.</p>
       <p>Rent, interest, dividends and business payouts keep coming when you stop working. When they pay for your whole life, <b>you can quit</b>. The city gains its colour as you get closer.</p>
       <h3>2. Live in the Real World</h3>
-      <p>Your salary stops, but you keep everything else: your investments, your bills and your debts. Roll two dice along the road. Money now arrives <b>once a year</b>: twelve months of whatever is left after bills. In a bad year it can be a loss.</p>
+      <p>Your salary stops, but you keep everything else: your investments, your bills and your debts. Roll two dice along the road. Each <b>Payout</b> you pass pays twelve months of whatever is left after bills. In a slump it can be a loss.</p>
       <p>Buy real businesses. Each has sales, costs, a loan and a manager. News moves their sales, and costs move only half as far, so a thin margin can vanish. Life happens too.</p>
       <h3>3. Pay for your dream</h3>
       <p>Your dream has three stages. Pay for one on any turn you can afford it. The last stage also needs enough left each month to keep the dream going. The first player to pay for all three wins.</p>
@@ -407,6 +407,7 @@ function Guide({ close }: { close: () => void }) {
       <details>
         <summary>Quitting the job</summary>
         <p>You can quit before any roll when three things are true: your investments pay for every bill including their own loans, you owe the bank nothing, and your cash is not below zero.</p>
+        <p>Quitting early is not always quicker. Before you decide, the game shows how many payouts away your dream would be.</p>
         <p>There is no payroll tax outside. You pay {taxRate}% on what your investments make after interest. The bank does not give new credit to people without a salary.</p>
         <p>If it goes wrong, sell something or go back to work. You keep what you own and any dream stages you have paid for.</p>
       </details>

@@ -58,7 +58,7 @@ function worldMove(g: Game, p: Player): Move {
   const bid = activeBid(g)
   if (bid) {
     const { proceeds } = saleQuote(g, bid.index)
-    // Sell only for more than three years of what it brings in.
+    // Sell only for more than three payouts of what it brings in.
     if (proceeds > Math.max(0, net(p.assets[bid.index]) * yearMonths * 3)) return { type: 'sell', index: bid.index }
   }
   const a = g.offers[0]

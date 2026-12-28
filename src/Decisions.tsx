@@ -214,7 +214,7 @@ function Ready({ game, move }: Choice) {
         </> : !ready && <button className="primary roll" onClick={() => move({ type: 'roll' })}>
           <Dices /> Roll dice
         </button>}
-        <small>{steps} {steps === 1 ? 'space' : 'spaces'} to {free ? 'the year end' : 'payday'}</small>
+        <small>{steps} {steps === 1 ? 'space' : 'spaces'} to {free ? 'the next payout' : 'payday'}</small>
       </div>
     </>
   )

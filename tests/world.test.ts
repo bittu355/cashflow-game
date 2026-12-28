@@ -13,7 +13,7 @@ import {
 } from '../src/game.ts'
 import { managementChange, salePreview } from '../src/investments.ts'
 import { hash, transition } from '../server/room-core.ts'
-import { dreamStage, quitting } from '../src/economy.ts'
+import { dreamPayouts, dreamStage, quitting } from '../src/economy.ts'
 import { currentSpace, ownerOf, spaceName, track, world } from '../src/landing.ts'
 import { large, small } from '../src/listings.ts'
 import { businesses, headlines, lifeCards, trading } from '../src/world.ts'
@@ -222,7 +222,7 @@ test('both tracks have a repeatable story for every landing and pay on the corre
   }
 })
 
-test('a year end pays twelve months of cashflow, or takes twelve months of loss', () => {
+test('a payout pays twelve months of cashflow, or takes twelve months of loss', () => {
   const g = outside({ position: 18, extra: 0 })
   const flow = finances(g.players[0]).flow
   const paid = play(g, { type: 'roll' }, first)
@@ -384,6 +384,28 @@ test('a life offer can be refused; accepting costs money or raises bills and buy
   assert.equal(play(rested, { type: 'roll', dice: 3 }, first).dice.length, 3)
   summer.players[0].cash = 5999
   assert.throws(() => play(summer, { type: 'agree' }), /Not enough cash/)
+})
+
+test('selling everything and buying again never repeats a first, and turns count only your own rolls', () => {
+  const own = (assets: object[], journey: object[] = []) => {
+    const g = outside({ position: 19, cash: 100000, assets, journey, turns: 0 })
+    return play(play(g, { type: 'roll' }, first), { type: 'buy', index: 0 }).players[0]
+  }
+  const p = own([rent])
+  assert.deepEqual(p.journey.map((x) => [x.title, x.turn]), [['First business: corner bakery', 1]])
+  assert.equal(own([rent], p.journey).journey.length, 1)
+  assert.equal(own([], p.journey).journey.length, 1)
+  const full = Array.from({ length: 20 }, (_, i) => ({ months: 0, years: 0, title: i ? 'Went back to work' : 'First investment: x' }))
+  assert.deepEqual(own([rent], full).journey.map((x) => x.title).filter((t) => t.startsWith('First')), ['First investment: x', 'First business: corner bakery'])
+  const old = outside({ turns: undefined })
+  assert.equal(play(old, { type: 'roll' }, first).players[0].turns, undefined)
+})
+
+test('the forecast before quitting counts the payouts left to the dream', () => {
+  const p = outside({ cash: 20000 }).players[0]
+  assert.equal(dreamPayouts(p, 1000), Math.ceil(150000 / 12000))
+  assert.equal(dreamPayouts({ ...p, cash: 170000 }, -5), 0)
+  assert.equal(dreamPayouts(p, -5), Infinity)
 })
 
 test('a dream is paid in three stages, one a turn, and the last must be affordable every month', () => {

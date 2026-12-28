@@ -6,7 +6,7 @@ import type { Holding } from './listings.ts'
 
 // Games saved as Capital Bay, when leaving the city meant joining the Harbor Club.
 type OldHolding = Holding & { club?: boolean }
-type OldPlayer = Omit<Player, 'months' | 'years' | 'funded' | 'journey'> & { trust?: Player['lastChange'] }
+type OldPlayer = Omit<Player, 'months' | 'years' | 'turns' | 'funded' | 'journey'> & { trust?: Player['lastChange'] }
 const oldPrices = [2400000, 2800000, 2000000, 3200000, 2600000, 1800000, 2200000, 3000000]
 
 function movePlayer(old: OldPlayer, turn: number): Player {
@@ -43,7 +43,7 @@ export function upgrade(g: Game | null): Game | null {
   const players = g.players.map((p) => movePlayer(p, g.turn))
   const roller = players[g.roller]
   if (roller.freeAt !== null && g.roll) {
-    rest.news = `Your previous sites and cash were converted toward your dream. Cash now: ${money(roller.cash)}. Your investments now pay once a year. End this turn to continue.`
+    rest.news = `Your previous sites and cash were converted toward your dream. Cash now: ${money(roller.cash)}. Your investments now pay twelve months at a time. End this turn to continue.`
     rest.story = { title: 'Welcome to the Real World', text: rest.news, scene: 'market' }
     delete rest.receipt
     if (rest.last) rest.last = { ...rest.last, events: [] }

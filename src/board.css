@@ -305,7 +305,7 @@ button.die {
   color: var(--accent);
 }
 
-/* The Real World: the road climbs one row a year and ends at the dream. */
+/* The Real World: the road climbs one row per payout and ends at the dream. */
 .road {
   grid-template: 26.5% repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
   overflow: hidden;
@@ -627,6 +627,9 @@ nav button[aria-pressed='true'] {
 }
 .ending-body h3 {
   margin: -6px 0 0;
+}
+.ending-result {
+  font-weight: 600;
 }
 .ending-story {
   font-size: 18px;

@@ -3,8 +3,8 @@
 A turn-based money game for web, Android and iOS, for one to six players.
 You start in the Loop: a job, a stack of bills and payday after payday.
 Build enough investment income to live without the salary and you can
-quit. Outside is the Real World: whole businesses, good years and bad
-ones, and a dream that you pay for in three stages. All prices and rates
+quit. Outside is the Real World: whole businesses, good times and
+slumps, and a dream that you pay for in three stages. All prices and rates
 are fictional game mechanics, not investment advice.
 
 The game was called Capital Bay until December 2026. The Cloudflare
@@ -306,8 +306,7 @@ cost without the job.
 You keep your investments, your debts, your bills and your statement.
 There is no salary and the bank gives no new credit.
 
-- **The road:** roll two dice along 20 spaces, five to a year. Each **Year
-  end** you pass or land on pays twelve months of cashflow at once. If your
+- **The road:** roll two dice along 20 spaces, five to a **Payout**. Each one you pass or land on pays twelve months of cashflow at once. If your
   cashflow is negative, it costs you twelve months.
 - **Businesses:** twelve, from a corner bakery ($14,000 down) to a packaging
   plant ($110,000 down). Each has normal sales, costs that include a
@@ -323,6 +322,9 @@ There is no salary and the bank gives no new credit.
   also moves sales.
 - **Life:** bills, windfalls, illness and three offers you can refuse. Say
   yes and you get three favours: a choice of dice.
+- **Before you quit:** the game shows how many payouts the dream would take
+  at today's income. In simulated casual games, waiting until it was within
+  25 cut the slowest tenth of quick games from 44 turns outside to 25.
 - **The dream:** three stages, one a turn, on any turn you can afford one.
   In total they cost $160,000 to $300,000, half that in a quick game. The
   last stage also needs enough cashflow to carry the dream's monthly cost.
@@ -336,7 +338,7 @@ The shape of the Loop, paydays, deal sizes, share cards, giving, layoffs,
 bank loans and bankruptcy follow the rules that players of classic
 rat-race board games expect. These parts are Red Pill's own:
 
-- Everything after quitting: the road, yearly cashflow, businesses with
+- Everything after quitting: the road, payouts, businesses with
   sales and costs, running one yourself, news, life offers, dreams in
   stages and going back to work.
 - The quick game.
@@ -664,7 +666,7 @@ seats. All 680 games ended with a dream paid in full.
 | --- | ---: | ---: | ---: |
 | Quits the job, in rolls | 33 | 48 | 80 |
 | Finishes the dream, in rolls | 43 | 60 | 89 |
-| Years outside | 9 | 12 | 19 |
+| Payouts outside | 9 | 12 | 19 |
 | Businesses owned at the end | 1 | 2 | 4 |
 
 Six players went back to work and 30 bankruptcies were declared. In

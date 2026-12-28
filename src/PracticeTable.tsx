@@ -355,7 +355,7 @@ function Leaving({ back }: Back) {
     </Page>
   )
   return (
-    <Page title="Two businesses, one bad year" scene={pick === 1 ? 'climbing' : 'delivery'} back={back}>
+    <Page title="Two businesses, one slump" scene={pick === 1 ? 'climbing' : 'delivery'} back={back}>
       <p>Ana can afford one of these. They cost about the same and earn about the same. Which would you buy?</p>
       <div className="choices-grid">
         <b>Each month</b>{rivals.map(a => <b key={a.name}>{a.name}</b>)}
@@ -408,7 +408,7 @@ export default function PracticeTable({ rehearse, home }: { rehearse: (game: Gam
           <TrainFront /><span>First train<small>The bridge is closed. Who needs what?</small></span><ChevronRight />
         </button>
         <button onClick={() => setPage('exit')}>
-          <DoorOpen /><span>Leaving the job<small>One bad month, then one bad year.</small></span><ChevronRight />
+          <DoorOpen /><span>Leaving the job<small>One bad month, then one slump.</small></span><ChevronRight />
         </button>
         <details className="archive">
           <summary>More situations</summary>

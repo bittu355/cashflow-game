@@ -71,7 +71,7 @@ export const repayableCredit = ({ cash, credit }: Pick<Player, 'cash' | 'credit'
 export const net = (a: Holding) => a.income - interest(a)
 export const total = (rows: Record<string, number>) => Object.values(rows).reduce((sum, n) => sum + n, 0)
 export const rescueRate = 50
-// Outside the Loop there is no payroll tax. Profits are taxed instead, and money arrives once a year.
+// Outside the Loop there is no payroll tax. Profits are taxed instead, and money arrives twelve months at a time.
 export const taxRate = 10
 export const yearMonths = 12
 export const payMonths = (p: Player) => p.freeAt === null ? 1 : yearMonths
@@ -159,6 +159,15 @@ export const dreamStage = (p: Player) => {
 }
 export const dreamTotal = (p: Player) => dreams[p.dream].price / (p.quick ? 2 : 1)
 export const dreamPaid = (p: Player) => p.funded === stages ? dreamTotal(p) : p.funded * dreamStage({ ...p, funded: 0 })
+
+// How many payouts the rest of the dream takes if nothing about your income changes.
+export function dreamPayouts(p: Player, flow: number) {
+  const need = Math.max(0, dreamTotal(p) - dreamPaid(p) - p.cash)
+  if (!need) return 0
+  return flow > 0 ? Math.ceil(need / (flow * yearMonths)) : Infinity
+}
+// In simulated games, quitting further away than this made the whole game longer.
+export const farPayouts = 25
 
 export function gift(p: Player) {
   return Math.ceil(total(accounts(p).income) / 10)

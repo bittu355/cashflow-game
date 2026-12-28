@@ -5,9 +5,11 @@ import {
   activeBid,
   disruptionCost,
   dreamPaid,
+  dreamPayouts,
   dreamReady,
   dreamTotal,
   dreams,
+  farPayouts,
   finances,
   jobs,
   money,
@@ -26,6 +28,7 @@ import { favours } from './world'
 import './turn.css'
 
 type Choice = { game: Game; move: (action: Move) => void }
+const plural = (n: number) => `${n} ${n === 1 ? 'payout' : 'payouts'}`
 const signed = (n: number) => `${n > 0 ? '+' : ''}${money(n)}`
 
 export function IncomeTarget({ player: p }: { player: Player }) {
@@ -57,7 +60,7 @@ export function Progress({ player: p }: { player: Player }) {
       <small>
         {p.out ? 'Out of the game.'
           : p.cash < 0 ? 'Cover the shortfall to continue.'
-          : free ? f.flow < 0 ? `At this rate each year end costs you ${money(-f.flow * payMonths(p))}.` : `Each year end pays ${money(f.flow * payMonths(p))}.`
+          : free ? f.flow < 0 ? `At this rate each payout costs you ${money(-f.flow * payMonths(p))}.` : `Each payout brings ${money(f.flow * payMonths(p))}.`
           : ready ? 'You could quit before your next roll.'
           : covered && p.credit ? `You could live without the job. Repay the ${money(p.credit)} you owe the bank first.`
           : covered && p.contract ? 'Your contract must settle before you can quit.'
@@ -74,7 +77,7 @@ export function Crossing({ player: p }: { player: Player }) {
     <div className="crossing" role="status">
       <h3>{out ? 'You’re out.' : 'Back to work.'}</h3>
       <p>{out
-        ? `No boss, no payslip. Your investments leave you ${money(flow)} a month, and it arrives once a year. Now go and build something that can pay for your dream.`
+        ? `No boss, no payslip. Your investments leave you ${money(flow)} a month, and it arrives twelve months at a time. Now go and build something that can pay for your dream.`
         : `The salary starts again and so does the Loop. You keep what you own${p.funded ? ' and every stage of the dream you have paid for' : ''}.`}</p>
     </div>
   )
@@ -86,10 +89,12 @@ export function Quit({ game, move }: Choice) {
   const now = finances(p)
   const after = quitting(p)
   const j = jobs[p.job]
+  const away = dreamPayouts(p, after.flow)
+  const upkeep = dreams[p.dream].monthly
   return (
     <section className="pills" aria-label="You could quit">
       <h3>You could quit today</h3>
-      <p>Your investments pay for your whole life. The choice is yours, on every turn from now on.</p>
+      <p>Your investments pay for your whole life. You can decide on any turn. {away ? <>At today’s income, your dream is about <b>{plural(away)}</b> away.</> : 'You already have the money for your dream.'}</p>
       <div>
         <button className="pill stay" aria-label="Keep the job and roll" onClick={() => move({ type: 'roll' })}>
           <b>Keep the job</b><span><strong>{money(now.flow)}</strong>left a month, one payday at a time</span>
@@ -105,8 +110,14 @@ export function Quit({ game, move }: Choice) {
             <Line label={`${taxRate}% tax on what your investments make`}>{money(-Math.round(Math.max(0, after.passive) * taxRate / 100))}</Line>
             <Line label="Monthly cashflow without the job">{money(after.flow)}</Line>
           </div>
-          <p>Outside, money arrives <b>once a year</b>: {money(after.flow * 12)} at today’s income. You roll two dice, and you can buy whole businesses.</p>
-          <p>The bank gives no new credit without a salary, and a bad year can cost you money. If it goes wrong you can sell something or go back to work.</p>
+          <p>Outside, each <b>payout</b> brings twelve months at once: {money(after.flow * 12)} at today’s income. You roll two dice, and you can buy whole businesses.</p>
+          <p>The bank gives no new credit without a salary, and a slump can cost you money. If it goes wrong you can sell something or go back to work.</p>
+          <h3>{dreams[p.dream].name}</h3>
+          <Line label="Still to pay">{money(dreamTotal(p) - dreamPaid(p))}</Line>
+          <Line label="Cash you have">{money(p.cash)}</Line>
+          <Line label="Time to save the rest">{away ? `About ${plural(away)}` : 'None'}</Line>
+          {away > farPayouts && <p className="note">That is a long road. One or two more investments before you quit usually get you there sooner.</p>}
+          {after.flow < upkeep && <p className="note">The last stage also needs {money(upkeep)} left each month to keep the dream going. You would have {money(after.flow)}, so you need to grow your income outside.</p>}
           {after.flow < 500 && <p className="note">That is not much room. One repair or one empty flat could put you below zero.</p>}
         </Review>
       </div>
@@ -123,7 +134,7 @@ export function RunIt({ game, move }: Choice) {
     <Review title="Who runs things?" className="explain"
       trigger={<><UserRound size={18} />{p.runs ? `You run the ${p.runs.toLowerCase()} yourself` : 'Managers run everything'}<ChevronRight size={16} /></>}>
       {(close) => <>
-        <p>A manager costs money every month but leaves you free: you roll two dice, so years pass sooner. You can run one place yourself, keep that pay and roll one die.</p>
+        <p>A manager costs money every month but leaves you free: you roll two dice, so payouts come sooner. You can run one place yourself, keep that pay and roll one die.</p>
         {own.map(({ a, index }) => {
           const mine = p.runs === a.name
           return <div className="run-row" key={a.name}>
@@ -154,7 +165,7 @@ export function LifeOffer({ game, move }: Choice) {
         : <p className="note">You need {money(cost - p.cash)} more.</p>)}
       {offer.monthly && <>
         <Change label="Monthly cashflow" before={flow} after={flow - offer.monthly} />
-        <Change label="Yearly cashflow" before={flow * 12} after={(flow - offer.monthly) * 12} />
+        <Change label="Each payout" before={flow * 12} after={(flow - offer.monthly) * 12} />
       </>}
       <p>You choose how many dice to roll on your next {favours} turns.</p>
     </Review>
@@ -178,7 +189,7 @@ export function DreamStep({ game, move }: Choice) {
       <DreamArt dream={p.dream} paid={p.funded + 1} />
       <p>{last ? 'This is the last stage. Pay for it and you win.' : `Stage ${p.funded + 1} of ${dream.stages.length}. What you have paid for stays paid for, whatever happens.`}</p>
       {p.cash >= price ? <Change label="Cash" before={p.cash} after={p.cash - price} />
-        : <p className="note">You have {money(p.cash)}. You need {money(price - p.cash)} more{flow > 0 && `, about ${Math.ceil((price - p.cash) / (flow * 12))} more year ends at today’s income`}.</p>}
+        : <p className="note">You have {money(p.cash)}. You need {money(price - p.cash)} more{flow > 0 && `, about ${plural(Math.ceil((price - p.cash) / (flow * 12)))} at today’s income`}.</p>}
       {last && <>
         <Line label="What the dream costs each month">{money(-dream.monthly)}</Line>
         <Line label="Monthly cashflow after that">{money(spare)}</Line>

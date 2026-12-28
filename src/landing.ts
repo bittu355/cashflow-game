@@ -46,7 +46,7 @@ export const world = {
 export type Space = (typeof loop.spaces)[number] | (typeof world.spaces)[number]
 // The route keys stay as they were so saved games and artwork keep working. Players see these names.
 const spaceNames: Partial<Record<Space, string>> = {
-  Charity: 'Community', Baby: 'New arrival', Downsized: 'Laid off', Year: 'Year end',
+  Charity: 'Community', Baby: 'New arrival', Downsized: 'Laid off', Year: 'Payout',
 }
 export const spaceName = (space: Space) => spaceNames[space] ?? space
 export const track = (p: Player) => (p.freeAt === null ? loop : world)

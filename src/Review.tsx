@@ -244,7 +244,7 @@ export function StressTest({ asset, impact }: {
   )
 }
 
-// A business is judged on what is left after its costs, its loan and a bad year.
+// A business is judged on what is left after its costs, its loan and a slump.
 function Business({ asset: a, game, mine }: { asset: Holding; game: Game; mine?: boolean }) {
   const [extra, setExtra] = useState(0)
   const { percent, sales, costs, profit } = trading(game, a, extra)
@@ -269,7 +269,7 @@ function Business({ asset: a, game, mine }: { asset: Holding; game: Game; mine?:
         <Line label={left < 0 ? 'Costs you each month' : 'Left before tax'}>{money(left)}</Line>
       </div>
       <p>{stories[a.name]?.[1]} When sales change, costs only change half as much.</p>
-      {left > 0 ? <p>After {taxRate}% tax that is {money(Math.round(left * (100 - taxRate) / 100) * 12)} a year. It pays back the {money(a.price)} you put in after {(a.price / (left * (100 - taxRate) / 100 * 12)).toFixed(1)} years like this one.</p>
+      {left > 0 ? <p>After {taxRate}% tax that is {money(Math.round(left * (100 - taxRate) / 100) * 12)} each payout. It pays back the {money(a.price)} you put in after {(a.price / (left * (100 - taxRate) / 100 * 12)).toFixed(1)} payouts like this.</p>
         : <p className="note">In a month like this you would pay for it out of your other income.</p>}
       {!!a.wage && !mine && <p className="note">The manager costs {money(a.wage)} a month. You can do the job yourself before any roll, and roll one die instead of two.</p>}
     </>
@@ -580,8 +580,8 @@ export function MoneyGuide({ player }: { player: Player }) {
         <>
           <h3>How money works out here</h3>
           <Line label="Monthly cashflow">{money(f.flow)}</Line>
-          <Line label="Yearly cashflow, paid at each year end">{money(f.flow * 12)}</Line>
-          <p>There is no salary and no payroll tax. You pay {taxRate}% on what your investments make after interest. If the total is below zero, each year end takes money from you.</p>
+          <Line label="Each payout, twelve months at once">{money(f.flow * 12)}</Line>
+          <p>There is no salary and no payroll tax. You pay {taxRate}% on what your investments make after interest. If the total is below zero, each payout takes money from you.</p>
         </>
       )}
     </Review>
@@ -610,7 +610,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
           <>
             {!!r.paydays && !other && (
               <span className="receipt-line">
-                {yearly ? `${r.paydays === 1 ? 'Year end' : `${r.paydays} year ends`} · ${r.paydays * months} months` : r.paydays === 1 ? 'Payday' : `${r.paydays} paydays`}
+                {yearly ? `${r.paydays === 1 ? 'Payout' : `${r.paydays} payouts`} · ${r.paydays * months} months` : r.paydays === 1 ? 'Payday' : `${r.paydays} paydays`}
                 <b>{money(pay)}</b>
               </span>
             )}
@@ -637,8 +637,8 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         <p>
           {other ? player.name : 'You'} rolled {game.dice.join(' + ')} and landed on {spaceName(space)}.{' '}
           {r.paydays
-            ? `${yearly ? 'Year ends' : 'Paydays'} settle before the landing event.`
-            : `No ${yearly ? 'year end' : 'payday'} was crossed.`}
+            ? `${yearly ? 'Payouts' : 'Paydays'} settle before the landing event.`
+            : `No ${yearly ? 'payout' : 'payday'} was crossed.`}
         </p>
         <div className="math">
           <Line label="Cash before roll">{money(r.opening)}</Line>
