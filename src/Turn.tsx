@@ -18,7 +18,7 @@ import {
   taxRate,
 } from './game'
 import type { Game, Move, Player } from './game'
-import { salePreview } from './investments'
+import { managementChange, salePreview } from './investments'
 import { counterPoints, quote } from './listings'
 import { Change, HoldingReview, InvestmentImpact, Line, Review, SaleResult } from './Review'
 import { EntryPreview } from './Worksheet'
@@ -117,7 +117,6 @@ export function Quit({ game, move }: Choice) {
 // Running one place yourself saves the manager's pay and costs you half your time.
 export function RunIt({ game, move }: Choice) {
   const p = game.players[game.active]
-  const kept = (100 - taxRate) / 100
   const own = p.assets.flatMap((a, index) => a.wage && p.assets.findIndex((x) => x.name === a.name) === index ? [{ a, index }] : [])
   if (!own.length) return null
   return (
@@ -130,11 +129,11 @@ export function RunIt({ game, move }: Choice) {
           return <div className="run-row" key={a.name}>
             <span><b>{a.name}</b><small>{mine ? 'You run it' : `Manager’s pay ${money(a.wage!)} a month`}</small></span>
             <button className="quiet" onClick={() => { close(); move(mine ? { type: 'hire' } : { type: 'run', index }) }}>
-              {mine ? `Hire a manager · −${money(a.wage! * kept)}/mo` : `Run it myself · +${money(a.wage! * kept)}/mo`}
+              {mine ? 'Hire a manager' : 'Run it myself'} · {signed(managementChange(game, mine ? undefined : a.name))}/mo
             </button>
           </div>
         })}
-        <p className="note">Profits are taxed, so you keep {100 - taxRate}% of the pay you save. If you fall ill while running a place, you pay for six months of cover.</p>
+        <p className="note">Changes include tax and hiring a manager at the place you leave. If you fall ill while running a place, you pay for six months of cover.</p>
       </>}
     </Review>
   )
@@ -220,7 +219,7 @@ export function BuyerOffer({ game, move }: Choice) {
   if (bid.status === 'withdrawn') return <p role="status" className="response">The buyer walked away. Keep the investment until the next offer.</p>
   if (!activeBid(game)) return <p>You do not own this investment. Its owners can respond next.</p>
   const a = p.assets[bid.index]
-  const sale = saleQuote(game, bid.index)
+  const sale = salePreview(game, bid.index)
   const swap = game.swap && salePreview(game, bid.index, true)
   return (
     <div className="buyer">
@@ -237,7 +236,7 @@ export function BuyerOffer({ game, move }: Choice) {
           {money(sale.proceeds)}
         </Line>
         <SaleResult profit={sale.profit} />
-        <Line label="Monthly cashflow change">{money(-net(a))}</Line>
+        <Line label="Monthly cashflow change">{money(sale.after.flow - finances(p).flow)}</Line>
       </div>
       {bid.closing && <small>{bid.closing} Another purchase is eligible.</small>}
       {swap && game.swap && (

@@ -658,19 +658,17 @@ change any previously deployed site or Firebase rules.
 
 `npm run balance` runs five seeded solo full games for each profession and
 dream pair. It counts **rolls**, not clicks, minutes or turns shared across
-seats. 679 of 680 games ended with a dream paid in full. One ended when a
-bankruptcy still left no spare income.
+seats. All 680 games ended with a dream paid in full.
 
 | Milestone | 10th percentile | Median | 90th percentile |
 | --- | ---: | ---: | ---: |
-| Quits the job, in rolls | 33 | 48 | 79 |
+| Quits the job, in rolls | 33 | 48 | 80 |
 | Finishes the dream, in rolls | 43 | 60 | 89 |
 | Years outside | 9 | 12 | 19 |
 | Businesses owned at the end | 1 | 2 | 4 |
 
-Six players went back to work and 27 bankruptcies were declared. The first
-half plays exactly as it did in Capital Bay, and the whole game is as long.
-What changed is how it ends: there, 554 of 679 wins came from income alone,
+Six players went back to work and 30 bankruptcies were declared. In
+Capital Bay, 554 of 679 wins came from income alone,
 without the player ever paying for the dream.
 
 A quick game takes about a third as many decisions: a median of 58 instead

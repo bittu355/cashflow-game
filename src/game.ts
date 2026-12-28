@@ -105,6 +105,7 @@ export type Game = {
   trends?: Partial<Record<Sector, number>>
   choice?: Life['offer']
   staged?: boolean
+  leftLoop?: boolean
   exchange: boolean
   featured?: number
   risk?: boolean
@@ -337,7 +338,7 @@ function advance(g: Game, rng: Random) {
   const remaining = g.players.filter((p) => !p.out)
   if (remaining.every((p) => p.bot && p.absent !== 'away') || (remaining.length === 1 && g.players.length > 1)) {
     g.winner = remaining.length === 1 ? g.players.indexOf(remaining[0]) : -1
-    g.reason = g.winner >= 0 ? 'Last solvent player in the bay.' : 'Bankruptcy still left no spare income each month.'
+    g.reason = g.winner >= 0 ? 'Last solvent player at the table.' : 'Bankruptcy still left no spare income each month.'
     if (g.winner >= 0) note(g, 'won')
     return
   }
@@ -505,7 +506,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(buyer.cash >= cost, 'Not enough cash.')
       buyer.cash -= cost
       if (r) g.players[g.roller].cash += r.fee
-      if (a.sector) requireMove([-1, g.active].includes(ownerOf(g, a.name)) &&
+      if (a.sector) requireMove(buyer.freeAt !== null && [-1, g.active].includes(ownerOf(g, a.name)) &&
         buyer.assets.filter((x) => x.name === a.name).length < branches)
       if (!buyer.assets.length) mark(buyer, `First investment: ${a.name.toLowerCase()}`)
       else if (a.sector && !buyer.assets.some((x) => x.sector)) mark(buyer, `First business: ${a.name.toLowerCase()}`)
@@ -583,7 +584,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       requireMove(move.quantity < 0 || seat === g.roller, 'Only the player who drew this card can buy.')
       const ticket = trade(p, move.security, g.quotes[move.security], move.quantity)
       Object.assign(p, ticket.after)
-      if (move.quantity > 0 && !p.assets.length) mark(p, `First investment: ${issuers[move.security].name}`)
+      if (move.quantity > 0 && !state.players[seat].assets.length) mark(p, `First investment: ${issuers[move.security].name}`)
       note(g, move.quantity > 0 ? 'tradeBuy' : 'tradeSell')
       title = `${move.quantity > 0 ? 'Bought' : 'Sold'} ${Math.abs(move.quantity)} ${issuers[move.security].symbol}`
       if (move.quantity < 0) {
@@ -663,6 +664,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     case 'quit': {
       requireMove(!g.roll && seat === g.roller && quitting(p).ready)
       p.freeAt = g.turn
+      g.leftLoop = true
       p.pass = 0
       p.position = 0
       delete p.disruption
@@ -674,7 +676,10 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
     }
     case 'return': {
       requireMove(p.freeAt !== null && seat === g.roller && !g.referral && (p.cash < 0 || (!g.roll && finances(p).flow < 0)))
+      g.leftLoop = true
       p.freeAt = null
+      g.offers = []
+      delete g.choice
       p.pass = 0
       p.position = 0
       delete p.runs
@@ -707,7 +712,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       break
     case 'agree': {
       const offer = g.choice
-      requireMove(g.roll && offer && seat === g.roller)
+      requireMove(g.roll && offer && seat === g.roller && p.freeAt !== null)
       charge(offer.cost ?? 0)
       if (offer.monthly) p.extra = (p.extra ?? 0) + offer.monthly
       p.pass = favours

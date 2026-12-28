@@ -13,7 +13,12 @@ test('a game saved as Capital Bay carries on under the new rules, at the same di
   const [ana, ben] = g.players
   const site = was.assets.reduce((sum: number, a: { price: number }) => sum + a.price, 0)
   assert.equal(ana.cash, Math.round((was.cash + site) * dreams[3].price / 3200000))
-  assert.deepEqual(ana.assets.map((a) => [a.name, a.income]), [['Your first portfolio', Math.round(was.freeAt / 100)]])
+  assert.deepEqual(ana.assets.map((a) => [a.name, a.income]), [['Your first portfolio', 3506]])
+  assert.equal(finances(ana).flow, 675)
+  assert.equal(ana.lastChange, undefined)
+  assert.equal(g.receipt, undefined)
+  assert.match(g.news, /Cash now: \$84,653/)
+  assert.deepEqual(upgrade(g), g)
   assert.equal(finances(ben).flow, finances({ ...saved.players[1], funded: 0 }).flow)
   assert.deepEqual(g.offers, [])
   assert.equal(JSON.stringify(g).includes('"marks"'), false)

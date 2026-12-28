@@ -187,7 +187,7 @@ function market(g: Game, rng: Random): Landing {
   switch (card.kind) {
     case 'buyer': return saleWindow(g, rng, card.group, card.premium)
     case 'risk': {
-      const earning = p.assets.filter((a) => a.income && a.special !== 'deposit')
+      const earning = p.assets.filter((a) => a.income > 0 && a.special !== 'deposit')
       if (!earning.length) break
       p.disruption = earning[rng(earning.length)].kind
       g.risk = true
@@ -265,9 +265,11 @@ function news(g: Game, p: Player, rng: Random): Landing {
   }
   // With nothing for a buyer to take over, the interest alone lifts trade.
   const [sector, percent] = 'sector' in card ? [card.sector, card.percent] : [card.buyer === 'any' ? 'space' : card.buyer, 10] as const
-  shift(g, sector, percent)
+  const applied = shift(g, sector, percent)
   const story = 'sector' in card ? card.story : { ...card.story, text: 'Buyers are circling, but nobody at this table owns what they want. The talk alone brings customers in.' }
-  return { story, updates: [`${sectors[sector]} sales ${percent > 0 ? 'rise' : 'fall'} ${Math.abs(percent)}%.`, ...income(p, sector)] }
+  const update = applied ? `${sectors[sector]} sales ${applied > 0 ? 'rise' : 'fall'} ${Math.abs(applied)}%.`
+    : `${sectors[sector]} sales stay unchanged. The sector is already at its limit.`
+  return { story, updates: [update, ...income(p, sector)] }
 }
 
 function life(g: Game, p: Player, rng: Random): Landing {

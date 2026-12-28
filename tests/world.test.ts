@@ -11,7 +11,8 @@ import {
   play,
   saleQuote,
 } from '../src/game.ts'
-import { salePreview } from '../src/investments.ts'
+import { managementChange, salePreview } from '../src/investments.ts'
+import { hash, transition } from '../server/room-core.ts'
 import { dreamStage, quitting } from '../src/economy.ts'
 import { currentSpace, ownerOf, spaceName, track, world } from '../src/landing.ts'
 import { large, small } from '../src/listings.ts'
@@ -181,18 +182,18 @@ test('a low buyer offer cannot displace a better emergency handback after a nega
   const g = createGame([kit])
   g.market = 89
   Object.assign(g.players[0], {
-    position: 23, pass: 1, children: 3, credit: 16000, store: 1500, consumer: 5800, cash: 0,
+    position: 23, pass: 1, children: 3, credit: 15000, store: 1500, consumer: 5800, cash: 0,
     assets: [{ ...large[0], boughtAt: 122 }],
   })
   const dice = [2, 3]
   const roll = play(g, { type: 'roll', dice: 2 }, () => dice.shift() ?? 0)
-  assert.equal(roll.players[0].cash, -249)
+  assert.equal(roll.players[0].cash, -149)
   assert.equal(roll.bid?.target, 'Fourplex')
   const preview = salePreview(roll, 0)
   assert.equal(preview.proceeds, 4200)
   assert.equal(preview.premium, 0)
   const sold = play(roll, { type: 'sell', index: 0 })
-  assert.equal(sold.players[0].cash, 3951)
+  assert.equal(sold.players[0].cash, 4051)
   assert.equal(sold.players[0].lastChange?.worth, -4200)
   assert.deepEqual(finances(sold.players[0]), preview.after)
   const solvent = play(roll, { type: 'borrow', amount: 1000 })
@@ -254,6 +255,62 @@ test('sales move twice as far as costs, so a thin margin turns a small slump int
   site.roll = 0
   site.players[0].position = 19
   assert.equal(play(site, { type: 'roll' }, first).offers[0].income, 22)
+})
+
+test('a risk on a loss-making business cannot pay a bonus or block bot cover', () => {
+  const g = createGame([kit, { ...kit, name: 'Bea' }], 0, first)
+  const business = { ...businesses[7], income: -3270 }
+  Object.assign(g.players[0], { assets: [business], disruption: 'Business', position: 6 })
+  g.risk = true
+  g.roll = 6
+  assert.deepEqual(disruptionCost(g.players[0]), { loss: 0, protection: 0 })
+  const room = { game: g, version: 1, code: 'ABCD1234', seats: [hash('a'), hash('b')],
+    updated: 1, profiles: g.players, listed: false, lab: false }
+  const next = transition({ action: 'cover', code: room.code, version: 1, bots: 0 }, room.code, room, 'Bearer b', 200000, first)
+  assert.ok('room' in next)
+  assert.equal(next.room.game?.active, 1)
+  g.players[0].assets.push(businesses[0])
+  assert.equal(disruptionCost(g.players[0]).loss, 600)
+})
+
+test('management and sale previews agree with actual after-tax cashflow, including a second branch', () => {
+  const [bakery, office] = businesses
+  const g = play(outside({ assets: [bakery, office, bakery] }), { type: 'run', index: 1 })
+  const before = finances(g.players[0]).flow
+  const switched = play(g, { type: 'run', index: 0 })
+  const flow = finances(switched.players[0]).flow
+  assert.equal(managementChange(g, bakery.name), flow - before)
+  assert.equal(flow - before, -180)
+  switched.roll = 2
+  switched.bid = { target: bakery.name, index: 0, status: 'open', premium: 40, initial: 40, buyer: 'Buyer' }
+  const preview = salePreview(switched, 0)
+  const sold = play(switched, { type: 'sell', index: 0 })
+  assert.equal(preview.after.flow, finances(sold.players[0]).flow)
+  assert.equal(preview.after.flow - flow, -846)
+})
+
+test('news reports only the sales movement left before the sector limit', () => {
+  const g = outside({ position: 5 })
+  g.decks.news = card(headlines, c => 'sector' in c && c.sector === 'energy' && c.percent > 0)
+  g.trends = { energy: 25 }
+  assert.equal(play(g, { type: 'roll' }, first).receipt?.updates[0], 'Energy sales rise 5%.')
+  g.trends.energy = 30
+  assert.match(play(g, { type: 'roll' }, first).receipt!.updates[0], /unchanged/)
+})
+
+test('going back to work closes the old business or life offer before borrowing', () => {
+  for (const steps of [2, 3]) {
+    const g = outside({ cash: 0, position: 19, assets: [{ ...rent, income: 3100 }] })
+    const dice = [0, steps - 2]
+    const rolled = play(g, { type: 'roll' }, () => dice.shift() ?? 0)
+    assert.ok(rolled.offers.length || rolled.choice)
+    const back = play(rolled, { type: 'return' })
+    const funded = play(back, { type: 'borrow', amount: 16000 })
+    assert.ok(funded.players[0].cash >= 14000)
+    assert.throws(() => play(funded, { type: 'buy', index: 0 }))
+    assert.throws(() => play(funded, { type: 'agree' }))
+    assert.equal(play(funded, { type: 'pass' }).turn, 2)
+  }
 })
 
 test('a business has one owner, who can open one more branch and nobody else can buy in', () => {

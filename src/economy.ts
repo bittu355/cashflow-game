@@ -78,7 +78,7 @@ export const payMonths = (p: Player) => p.freeAt === null ? 1 : yearMonths
 
 export function availableCredit(p: Player) {
   if (p.freeAt !== null || p.out) return 0
-  return Math.max(0, roundLoan(jobs[p.job].salary * 3) - p.credit)
+  return Math.max(0, Math.floor((jobs[p.job].salary * 3 - p.credit) / loanStep) * loanStep)
 }
 
 export function accounts(p: Player): Accounts {
@@ -171,7 +171,7 @@ export function diceChoices(p: Player) {
 }
 
 export function disruptionCost(p: Player) {
-  const affected = p.assets.filter((a) => a.kind === p.disruption && a.special !== 'deposit')
+  const affected = p.assets.filter((a) => a.kind === p.disruption && a.special !== 'deposit' && a.income > 0)
   const loss = Math.round(affected.reduce((sum, a) => sum + a.income, 0) / 2)
   return { loss, protection: Math.ceil(loss / 2) }
 }

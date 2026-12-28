@@ -10,6 +10,7 @@ import {
 } from './game.ts'
 import type { Game, Holding, Player } from './game.ts'
 import { balance, combinedEntries, funding } from './deals.ts'
+import { pricedAssets } from './world.ts'
 
 // Keep the stories out of saved games and multiplayer snapshots.
 export const stories: Record<string, [string, string]> = {
@@ -253,12 +254,18 @@ export function dealPreview(game: Game, options: { seat?: number; fee?: number; 
 
 export type DealPreview = ReturnType<typeof dealPreview>
 
+export function managementChange(game: Game, runs?: string) {
+  const p = game.players[game.active]
+  return finances({ ...p, runs, assets: pricedAssets(game, p.assets, runs) }).flow - finances(p).flow
+}
+
 export function salePreview(game: Game, index: number, exchange = false) {
   const player = game.players[game.active]
   const sale = saleQuote(game, index)
   const replacement = exchange ? game.swap : undefined
   const cash = player.cash + sale.proceeds - (replacement?.price ?? 0)
   const projected = { ...player, cash, assets: player.assets.filter((_, i) => i !== index) }
+  if (player.assets[index].sector) projected.assets = pricedAssets(game, projected.assets, player.runs)
   if (replacement) projected.assets.push(replacement)
   return {
     ...sale,

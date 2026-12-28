@@ -109,8 +109,10 @@ export function botMove(g: Game): Move {
   if (space === 'Deal' && !g.chosen)
     // With a few small investments in place, stop buying more and save or borrow for a big deal.
     return { type: 'draw', size: p.cash >= 6000 + (g.active % 3) * 1000 || (p.assets.length >= 3 && p.cash >= 3500) ? 'large' : 'small' }
-  if (g.risk && p.disruption && disruptionCost(p).loss && p.cash >= disruptionCost(p).protection)
-    return { type: 'protect' }
+  if (g.risk && p.disruption) {
+    const { protection } = disruptionCost(p)
+    if (protection > 0 && p.cash >= protection) return { type: 'protect' }
+  }
   if (space === 'Charity' && !p.pass && p.cash >= gift(p) + 400) return { type: 'give' }
   const bid = activeBid(g)
   if (bid) {

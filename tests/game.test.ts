@@ -24,6 +24,7 @@ test('the first payday and one-off savings reconcile for every household', () =>
     assert.equal(f.worth, p.cash - total(rows.liabilities))
     assert.ok(f.flow > 0)
     const stressed = { ...p, children: 3, credit: availableCredit(p) }
+    assert.ok(stressed.credit <= career.salary * 3 && stressed.credit + 1000 > career.salary * 3)
     assert.ok(finances(stressed).flow < 0, career.name)
     assert.equal(availableCredit(stressed), 0)
   }
@@ -126,7 +127,7 @@ test('bankruptcy follows a sale at half the down payment, halves short-term debt
   assert.equal(fresh.home, p.home)
   assert.equal(fresh.education, p.education)
   assert.equal(fresh.out, false)
-  assert.equal(availableCredit(fresh), 14000)
+  assert.equal(availableCredit(fresh), 13000)
   assert.equal(finances(fresh).flow, finances(createGame([me]).players[0]).flow + 60 + 60 + 10 - 300)
 })
 

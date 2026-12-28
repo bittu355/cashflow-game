@@ -140,14 +140,17 @@ function explainChange(change: StatementChange) {
     return `Your salary and payroll tax are gone. Everything you own and everything you owe is still here. Tax on profits is new. Monthly cashflow changed by ${signed(change.flow)}.`
   if (change.transition === 'returned')
     return `Your salary and payroll tax are back. Monthly cashflow changed by ${signed(change.flow)}.`
-  const income = Math.abs(total(change.entries.income))
+  const income = total(change.entries.income)
+  const tax = change.entries.expenses.Taxes ?? 0
+  const interest = total(change.entries.expenses) - tax
+  const monthly = `Monthly income ${signed(income)}.${interest ? ` Interest ${signed(interest)}.` : ''}${tax ? ` Tax ${signed(tax)}.` : ''} Monthly cashflow changes by ${signed(change.flow)}.`
   const costs = Math.abs(total(change.entries.expenses))
   switch (change.action) {
     case 'buy':
       if (!income && !costs) return 'This transaction adds no regular income today.'
-      return `You collect ${money(income)}${costs ? ` and pay ${money(costs)} in interest` : ''} per month. Monthly cashflow changes by ${signed(change.flow)}.`
+      return monthly
     case 'sell':
-      return `You give up ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Monthly cashflow changes by ${signed(change.flow)}. ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
+      return `${monthly} ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
     case 'borrow':
       return `Cash and debt both rose by ${money(change.cash)}. Interest takes ${money(costs)} from each payday.`
     case 'repay':
@@ -155,7 +158,7 @@ function explainChange(change: StatementChange) {
     case 'finance':
       return `The cash payment was reversed. You now owe ${money(change.cash)} more and pay an extra ${money(costs)} each month.`
     case 'trade':
-      return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(change.flow)}.`
+      return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(income)}.${tax ? ` Tax changes by ${signed(tax)}. Monthly cashflow changes by ${signed(change.flow)}.` : ''}`
     case 'contract':
       return 'The contract now counts as an asset. It settles at the next share card, not on payday.'
     case 'swap':

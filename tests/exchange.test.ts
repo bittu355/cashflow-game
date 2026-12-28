@@ -21,6 +21,7 @@ test('only the player who draws a share card may buy; anyone who holds it may se
   assert.deepEqual(bell.queue, [1, 2])
   assert.throws(() => play(bell, { type: 'trade', security: 0, quantity: 3 }))
   const next = play(bell, { type: 'trade', security: 1, quantity: 3 })
+  assert.equal(next.players[0].journey[0].title, 'First investment: Whole market fund')
   assert.deepEqual([next.turn, next.active, next.roller], [1, 1, 0])
   assert.equal(finances(next.players[0]).flow, finances(g.players[0]).flow + 6)
   assert.equal(next.players[0].cash, g.players[0].cash - 3 * bell.quotes[1].price)

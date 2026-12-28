@@ -40,16 +40,17 @@ export function trading(g: Pick<Game, 'market' | 'trends'>, a: Holding, extra = 
   const costs = Math.round(a.costs! * (100 + percent / 2) / 100)
   return { percent, sales, costs, profit: sales - costs }
 }
+// Only one branch saves a manager's wage, even after selling the first branch.
+export function pricedAssets(g: Game, assets: Holding[], runs?: string) {
+  return assets.map(a => {
+    if (!a.sector) return a
+    const mine = runs === a.name
+    if (mine) runs = undefined
+    return { ...a, income: trading(g, a).profit + (mine ? a.wage! : 0) }
+  })
+}
 export function reprice(g: Game) {
-  for (const p of g.players) {
-    let runs = p.runs
-    for (const a of p.assets) {
-      if (!a.sector) continue
-      const mine = runs === a.name
-      a.income = trading(g, a).profit + (mine ? a.wage! : 0)
-      if (mine) runs = undefined
-    }
-  }
+  for (const p of g.players) p.assets = pricedAssets(g, p.assets, p.runs)
 }
 
 type Buyers = 'food' | 'leisure' | 'care' | 'goods' | 'any'
@@ -118,8 +119,11 @@ export const income = (p: Player, sector?: Sector) => p.assets.filter((a) => a.s
   .map((a) => `${a.name} now ${pays(a.income - interest(a))}`)
 
 export function shift(g: Game, sector: Sector, percent: number) {
-  g.trends = { ...g.trends, [sector]: Math.max(-30, Math.min(30, (g.trends?.[sector] ?? 0) + percent)) }
-  note(g, percent > 0 ? 'boom' : 'slump')
+  const before = g.trends?.[sector] ?? 0
+  const after = Math.max(-30, Math.min(30, before + percent))
+  if (before === after) return 0
+  g.trends = { ...g.trends, [sector]: after }
+  note(g, after > before ? 'boom' : 'slump')
   reprice(g)
+  return after - before
 }
-

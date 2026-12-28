@@ -11,6 +11,17 @@ import { milestone, tallyName } from '../src/tally.ts'
 
 const ana = { name: 'Ana', job: 0, dream: 0 }
 
+test('a return to work and a second exit do not count as another game leaving the Loop', () => {
+  const g = createGame([ana])
+  g.players[0].assets = [{ name: 'Rental', kind: 'Property', price: 20000, mortgage: 0, income: 5000 }]
+  const first = play(g, { type: 'quit' })
+  assert.equal(milestone(g, first), 'solo-full-left')
+  first.players[0].cash = -100
+  const back = play(first, { type: 'return' })
+  back.players[0].cash = 100
+  assert.equal(milestone(back, play(back, { type: 'quit' })), undefined)
+})
+
 test('one whole game counts a start, the first way out and a finish, once each', () => {
   let seed = 31
   const rng = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n }

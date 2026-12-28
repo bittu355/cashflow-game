@@ -72,7 +72,7 @@ function BotCount({ max, bots, set }: { max: number; bots: number; set: (n: numb
   )
 }
 
-function Directory({ choose }: { choose: (code: string) => void }) {
+function Directory({ choose }: { choose: (code: string, quick: boolean) => void }) {
   const [rooms, setRooms] = useState<OpenRoom[]>()
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -90,7 +90,7 @@ function Directory({ choose }: { choose: (code: string) => void }) {
       {failed && <small role="alert">Could not load rooms. Try again or use a code.</small>}
       {rooms?.length === 0 && <small role="status">No open rooms yet. Create one or join with a code.</small>}
       {rooms?.map((room) => (
-        <button key={room.code} type="button" onClick={() => choose(room.code)}>
+        <button key={room.code} type="button" onClick={() => choose(room.code, room.quick)}>
           <b>{room.code}</b> {room.players}/6 · {room.quick ? 'Quick' : 'Full'}{room.lab && ' · Market Lab'} <ChevronRight size={18} />
         </button>
       ))}
@@ -98,7 +98,7 @@ function Directory({ choose }: { choose: (code: string) => void }) {
   )
 }
 
-function DreamPicker({ dream, set, quick }: { dream: number; set: (index: number) => void; quick: boolean }) {
+function DreamPicker({ dream, set, quick }: { dream: number; set: (index: number) => void; quick?: boolean }) {
   const { name, why, price, monthly } = dreams[dream]
   return (
     <fieldset className="dreams">
@@ -106,7 +106,9 @@ function DreamPicker({ dream, set, quick }: { dream: number; set: (index: number
       <DreamArt key={dream} dream={dream} />
       <h3>{name}</h3>
       <p>{why}</p>
-      <p className="dream-price">{money(price / (quick ? 2 : 1))} to make it happen, then {money(monthly)} a month</p>
+      <p className="dream-price">{quick === undefined
+        ? `Quick ${money(price / 2)} · Full ${money(price)}`
+        : `${money(price / (quick ? 2 : 1))} to make it happen`}, then {money(monthly)} a month</p>
       <div className="dream-rail">
         {dreams.map((d, i) => (
           <label key={d.id}>
@@ -129,6 +131,7 @@ function Setup({ mode, session, back, initialCode = '' }: {
   const [listed, setListed] = useState(false)
   const [join, setJoin] = useState(!!initialCode)
   const [code, setCode] = useState(initialCode)
+  const [roomQuick, setRoomQuick] = useState<boolean>()
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [name, setName] = useState('')
   const [job, setJob] = useState(-1)
@@ -139,7 +142,8 @@ function Setup({ mode, session, back, initialCode = '' }: {
   const current = { name: name.trim() || fallback, job, dream }
   const more = mode === 'local' && profiles.length + 1 < count
   const maxBots = mode === 'solo' ? 5 : 6 - count
-  function chooseRoom(next: string) {
+  function chooseRoom(next: string, quickGame?: boolean) {
+    setRoomQuick(quickGame)
     setConfirm(false)
     session.setError('')
     setCode(next.toUpperCase())
@@ -255,7 +259,7 @@ function Setup({ mode, session, back, initialCode = '' }: {
           ))}
         </div>
       )}
-      <DreamPicker dream={dream} set={setDream} quick={quick && !join} />
+      <DreamPicker dream={dream} set={setDream} quick={join ? roomQuick : quick} />
       <small>
         {job < 0 ? `Your job is dealt at the start. Each of the ${jobs.length} has its own salary and bills.` : `You start as a ${jobs[job].name.toLowerCase()} on ${money(jobs[job].salary)} a month.`}
       </small>
