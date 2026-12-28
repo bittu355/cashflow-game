@@ -1,20 +1,20 @@
-// Everyday landing scenes: what the card is about, drawn in the same screen-print palette as the harbour.
+// Landing scenes: one picture for each thing a card can be about.
 import sharp from 'sharp'
-import { circle, grad, group, path, rect, repeat } from './poster-kit.mjs'
+import { beanie, bun, cap, circle, grad, group, hair, path, person, pine, rect, repeat } from './poster-kit.mjs'
 
-const ink = '#092d42',
-  foam = '#fff4cf',
-  gold = '#ffcd61',
-  amber = '#e9a93b',
-  coral = '#eb6640',
-  brick = '#c85338',
-  teal = '#217783',
-  aqua = '#7dcbc3',
-  leaf = '#2f7a62',
-  lime = '#92b954',
+const ink = '#14204a',
+  foam = '#fff6e3',
+  gold = '#ffcf3d',
+  amber = '#f2a72e',
+  coral = '#ee4130',
+  brick = '#c9362a',
+  teal = '#2f55b4',
+  aqua = '#9cc3f5',
+  leaf = '#23875c',
+  lime = '#7cc06a',
   wood = '#ca8049',
-  glass = '#2d7f8f',
-  shade = '#0a364626'
+  glass = '#3f6fd1',
+  shade = '#06204a26'
 let seed = 97
 const rnd = (max) => (seed = (seed * 16807) % 2147483647) % max
 const only = process.argv.slice(2)
@@ -32,15 +32,15 @@ const label = (x, y, text, size, c, anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="${size}" fill="${c}">${text}</text>`
 
 // Backdrops share one horizon so the cards feel like one town.
-const outdoors = (colors = ['#7fd3d6', '#fff0b8'], ground = '#79c08b', y = 104) =>
+const outdoors = (colors = ['#7a9fdb', '#fff0b8'], ground = '#79c08b', y = 104) =>
   `<defs>${grad('sky', colors)}</defs>` +
   rect(0, 0, 480, 128, 'url(#sky)') +
-  path('M0 88Q70 64 150 82T300 76T480 70V128H0Z', '#2c7f7a40') +
+  path('M0 88Q70 64 150 82T300 76T480 70V128H0Z', '#274b8440') +
   rect(0, y, 480, 128 - y, ground) +
   rect(0, y, 480, 3, shade)
-const room = (wall = '#cdeae0', floor = '#d9a066', y = 98) =>
+const room = (wall = '#cbd8ec', floor = '#d9a066', y = 98) =>
   rect(0, 0, 480, y, wall) + rect(0, y, 480, 128 - y, floor) + rect(0, y, 480, 3, shade)
-const sun = (x, y, r = 18) => circle(x, y, r + 8, '#fff4cf55') + circle(x, y, r, foam)
+const sun = (x, y, r = 18) => circle(x, y, r + 8, '#fff6e355') + circle(x, y, r, foam)
 const cloud = (x, y, s = 1) =>
   group(x, y, s, circle(0, 0, 8, foam) + circle(11, -5, 11, foam) + circle(24, 0, 8, foam) + rr(-6, 0, 36, 8, 4, foam))
 const tree = (x, y, s = 1, c = leaf) =>
@@ -89,11 +89,11 @@ const car = (x, y, s, c) =>
     y,
     s,
     path('M-34 -8Q-34 -16 -24 -17L-16 -28Q-14 -31 -9 -31H12Q17 -31 20 -27L27 -17Q36 -16 36 -8V-2H-34Z', c) +
-      path('M-13 -27H-1V-18H-19ZM3 -27H12L19 -18H3Z', '#c6edf0') +
+      path('M-13 -27H-1V-18H-19ZM3 -27H12L19 -18H3Z', '#c3d6f3') +
       circle(-20, -2, 7, ink) +
-      circle(-20, -2, 3, '#9fb6bd') +
+      circle(-20, -2, 3, '#9daabf') +
       circle(22, -2, 7, ink) +
-      circle(22, -2, 3, '#9fb6bd') +
+      circle(22, -2, 3, '#9daabf') +
       rect(32, -13, 4, 3, gold),
   )
 const coin = (x, y, r = 7) =>
@@ -116,7 +116,7 @@ const plant = (x, y, s = 1) =>
 
 await paint(
   'payday',
-  room('#bfe3dc', '#c98a55') +
+  room('#bdcce5', '#c98a55') +
     group(
       44,
       12,
@@ -137,7 +137,7 @@ await paint(
         rr(0, 0, 118, 88, 4, '#fffdf3') +
         rect(0, 0, 118, 19, teal) +
         label(59, 13.5, 'PAY SLIP', 10, foam) +
-        repeat(4, (i) => rr(10, 28 + i * 9.5, 56, 3.6, 1.8, '#b9cfc8') + rr(80, 28 + i * 9.5, 28, 3.6, 1.8, '#b9cfc8')) +
+        repeat(4, (i) => rr(10, 28 + i * 9.5, 56, 3.6, 1.8, '#b8c1d0') + rr(80, 28 + i * 9.5, 28, 3.6, 1.8, '#b8c1d0')) +
         rr(10, 67, 98, 14, 3, gold) +
         label(59, 77.5, 'NET PAY  $', 9, ink),
     ) +
@@ -153,7 +153,7 @@ await paint(
   'deals',
   room('#f5dfae', '#a9693f', 94) +
     rr(318, 10, 142, 60, 4, foam) +
-    rect(322, 14, 134, 52, '#8fd6d9') +
+    rect(322, 14, 134, 52, '#8baadd') +
     repeat(7, (i) => rect(326 + i * 18, 66 - [22, 36, 28, 44, 18, 32, 24][i], 15, [22, 36, 28, 44, 18, 32, 24][i], [teal, coral, ink, amber][i % 4])) +
     rect(318, 66, 142, 6, foam) +
     rect(388, 10, 3, 60, foam) +
@@ -162,7 +162,7 @@ await paint(
       104,
       1,
       rr(4, -52, 104, 56, 5, shade) +
-        path('M0 -50V-60Q0 -64 5 -64H34L42 -56H96Q102 -56 102 -50Z', '#185f69') +
+        path('M0 -50V-60Q0 -64 5 -64H34L42 -56H96Q102 -56 102 -50Z', '#13366e') +
         rr(0, -54, 102, 54, 5, teal) +
         rr(13, -42, 76, 27, 3, foam) +
         label(51, -23, 'SMALL', 14, teal),
@@ -184,26 +184,26 @@ await paint(
 
 await paint(
   'shares',
-  rect(0, 0, 480, 128, '#0e3954') +
-    rr(14, 10, 280, 96, 6, '#082638') +
-    repeat(4, (i) => rect(24, 28 + i * 18, 260, 1, '#1d5673')) +
+  rect(0, 0, 480, 128, '#0a2858') +
+    rr(14, 10, 280, 96, 6, '#051a3b') +
+    repeat(4, (i) => rect(24, 28 + i * 18, 260, 1, '#183d78')) +
     path('M24 96L52 84 80 88 108 70 136 76 164 58 192 62 220 44 248 48 284 22V96Z', '#58ad8833') +
     line('24,96 52,84 80,88 108,70 136,76 164,58 192,62 220,44 248,48 284,22', '#7fe0a6', 3.2) +
-    line('24,60 52,66 80,58 108,72 136,68 164,80 192,74 220,86 248,82 284,92', '#eb664099', 2) +
+    line('24,60 52,66 80,58 108,72 136,68 164,80 192,74 220,86 248,82 284,92', '#ee413099', 2) +
     circle(284, 22, 5, gold) +
     path('M262 14H290V42L280 32L266 46L258 38L272 24Z', gold) +
-    rr(306, 10, 160, 96, 6, '#082638') +
+    rr(306, 10, 160, 96, 6, '#051a3b') +
     repeat(5, (i) => {
       const up = [1, 0, 1, 1, 0][i]
       return (
-        rr(313, 17 + i * 17.5, 146, 14, 3, '#123f5c') +
+        rr(313, 17 + i * 17.5, 146, 14, 3, '#0e2d60') +
         rr(319, 21 + i * 17.5, [30, 24, 28, 34, 26][i], 6, 2, foam) +
         path(up ? `M400 ${27 + i * 17.5}h10l-5 -8Z` : `M400 ${20 + i * 17.5}h10l-5 8Z`, up ? '#7fe0a6' : coral) +
         rr(418, 21 + i * 17.5, [34, 28, 36, 30, 32][i], 6, 2, up ? '#7fe0a6' : coral)
       )
     }) +
-    rect(0, 112, 480, 16, '#1b5a70') +
-    repeat(12, (i) => rr(20 + i * 38, 116, 26, 6, 3, '#0e3954')),
+    rect(0, 112, 480, 16, '#163a75') +
+    repeat(12, (i) => rr(20 + i * 38, 116, 26, 6, 3, '#0a2858')),
 )
 
 const bar = (x, y, s = 1) =>
@@ -219,10 +219,10 @@ const bar = (x, y, s = 1) =>
 const spark = (x, y, s = 1) => group(x, y, s, path('M0 -9L2 -2L9 0L2 2L0 9L-2 2L-9 0L-2 -2Z', '#fff7d6'))
 await paint(
   'gold',
-  `<defs>${grad('sky', ['#0d3348', '#1e6468'])}</defs>` +
+  `<defs>${grad('sky', ['#09234c', '#1a396c'])}</defs>` +
     rect(0, 0, 480, 128, 'url(#sky)') +
-    `<ellipse cx="240" cy="104" rx="220" ry="18" fill="#ffcd6122"/>` +
-    rect(0, 104, 480, 24, '#08283a') +
+    `<ellipse cx="240" cy="104" rx="220" ry="18" fill="#ffcf3d22"/>` +
+    rect(0, 104, 480, 24, '#051a3d') +
     bar(128, 104) +
     bar(190, 104) +
     bar(252, 104) +
@@ -266,8 +266,8 @@ await paint(
         rr(0, 0, 92, 66, 3, '#fffdf3') +
         `<rect x="5" y="5" width="82" height="56" fill="none" stroke="${amber}" stroke-width="2"/>` +
         label(46, 20, 'DEPOSIT', 9, ink) +
-        rr(18, 27, 56, 3.5, 1.7, '#b9cfc8') +
-        rr(24, 35, 44, 3.5, 1.7, '#b9cfc8') +
+        rr(18, 27, 56, 3.5, 1.7, '#b8c1d0') +
+        rr(24, 35, 44, 3.5, 1.7, '#b8c1d0') +
         path('M62 48L58 64L66 58L74 64L70 48Z', brick) +
         circle(66, 46, 9, coral) +
         circle(66, 46, 5.5, '#ffb199'),
@@ -321,7 +321,7 @@ const unit = (x, wall, roof) =>
   )
 await paint(
   'townhomes',
-  outdoors(['#86d4d2', '#ffeeb4']) +
+  outdoors(['#81a3d9', '#ffeeb4']) +
     sun(60, 30, 14) +
     cloud(360, 22, 0.9) +
     tree(64, 104, 1) +
@@ -337,14 +337,14 @@ await paint(
 
 await paint(
   'apartments',
-  outdoors(['#7fd3d6', '#fff0b8'], '#8a9aa0') +
-    rect(0, 112, 480, 16, '#55666e') +
+  outdoors(['#7a9fdb', '#fff0b8'], '#8992a1') +
+    rect(0, 112, 480, 16, '#535e70') +
     repeat(8, (i) => rect(10 + i * 62, 119, 30, 2.5, foam)) +
     cloud(390, 20) +
     tree(40, 104, 1.1) +
     rect(318, 44, 116, 60, teal) +
     rect(314, 40, 124, 5, ink) +
-    repeat(3, (r) => repeat(4, (c) => rect(328 + c * 26, 52 + r * 17, 14, 10, r === 1 && c === 2 ? gold : '#bfe9ef'))) +
+    repeat(3, (r) => repeat(4, (c) => rect(328 + c * 26, 52 + r * 17, 14, 10, r === 1 && c === 2 ? gold : '#bcd1f2'))) +
     rect(78, 20, 212, 84, '#f3c98a') +
     rect(78, 20, 28, 84, shade) +
     rect(72, 15, 224, 6, ink) +
@@ -360,7 +360,7 @@ await paint(
 
 await paint(
   'garages',
-  outdoors(['#86d4d2', '#ffeeb4'], '#8a9aa0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#8992a1') +
     cloud(60, 20) +
     cloud(330, 26, 0.8) +
     tree(452, 104, 1) +
@@ -371,7 +371,7 @@ await paint(
       const open = i === 3
       return (
         rect(x - 2, 48, 68, 56, '#c9b98f') +
-        rect(x, 50, 64, 54, open ? '#0c2f40' : [teal, coral, '#3b7f90', amber, teal][i]) +
+        rect(x, 50, 64, 54, open ? '#091f43' : [teal, coral, '#365a95', amber, teal][i]) +
         (open ? rect(x, 50, 64, 12, coral) : repeat(6, (j) => rect(x, 57 + j * 8, 64, 1.5, '#00000026'))) +
         circle(x + 32, 44, 6.5, foam) +
         label(x + 32, 47.3, String(i + 1), 9, ink) +
@@ -379,27 +379,27 @@ await paint(
       )
     }) +
     car(300, 104, 0.82, gold) +
-    rect(0, 116, 480, 12, '#6f8087'),
+    rect(0, 116, 480, 12, '#6e7888'),
 )
 
 await paint(
   'land',
-  `<defs>${grad('sky', ['#7fd3d6', '#fff0b8'])}</defs>` +
+  `<defs>${grad('sky', ['#7a9fdb', '#fff0b8'])}</defs>` +
     rect(0, 0, 480, 128, 'url(#sky)') +
     sun(404, 30, 16) +
     cloud(70, 22) +
     path('M0 74Q90 48 190 66T400 58T480 62V128H0Z', '#5fae84') +
     path('M0 92Q120 70 260 86T480 78V128H0Z', '#86c88f') +
     repeat(7, (i) => path(`M${-40 + i * 80} 128Q${60 + i * 62} 104 ${150 + i * 34} 84l6 0Q${78 + i * 62} 106 ${-22 + i * 80} 128Z`, '#6fb783')) +
-    tree(30, 80, 0.7, '#2c6f5c') +
-    tree(52, 82, 0.55, '#2c6f5c') +
+    tree(30, 80, 0.7, '#284573') +
+    tree(52, 82, 0.55, '#284573') +
     rect(396, 60, 30, 16, brick) +
     path('M392 60L411 48L430 60Z', ink) +
     repeat(4, (i) => {
       const [x, y] = [[120, 96], [226, 88], [330, 100], [180, 116]][i]
       return rect(x - 1.2, y - 20, 2.4, 20, '#6b4a34') + path(`M${x + 1} ${y - 20}h13l-4 4l4 4h-13Z`, coral)
     }) +
-    line('120,80 226,72 330,84 180,100 120,80', '#fff4cfcc', 1.4) +
+    line('120,80 226,72 330,84 180,100 120,80', '#fff6e3cc', 1.4) +
     group(
       270,
       122,
@@ -419,22 +419,22 @@ const shopfront = (x, w, wall, c, sign, goods) =>
       rect(0, -72, w, 5, ink) +
       rr(8, -64, w - 16, 14, 3, ink) +
       label(w / 2, -53.6, sign, 9, foam) +
-      rect(8, -34, w - 34, 26, '#bfe9ef') +
+      rect(8, -34, w - 34, 26, '#bcd1f2') +
       goods +
       door(w - 22, -34, 15, 34, c) +
       awning(4, -46, w - 8, c),
   )
 const shops = (night) =>
-  shopfront(14, 108, night ? '#28506a' : '#ffd9a0', coral, 'PIZZA', circle(30, -19, 9, gold) + circle(27, -21, 2, coral) + circle(33, -17, 2, coral) + circle(54, -19, 9, gold) + circle(56, -22, 2, coral)) +
-  shopfront(126, 108, night ? '#21465f' : foam, teal, 'CAFE', rr(24, -26, 14, 14, 2, foam) + ring(40, -19, 4, foam, 2) + rr(52, -26, 14, 14, 2, foam) + ring(68, -19, 4, foam, 2)) +
-  shopfront(238, 108, night ? '#28506a' : '#f6c7a5', amber, 'BAKERY', repeat(3, (i) => rr(18 + i * 20, -22, 16, 9, 4.5, wood))) +
-  shopfront(350, 116, night ? '#21465f' : '#cfe9d6', brick, 'SANDWICHES', path('M20 -12h34l-17 -16Z', gold) + rect(20, -12, 34, 3, lime) + rr(60, -24, 18, 12, 3, wood))
+  shopfront(14, 108, night ? '#24406e' : '#ffd9a0', coral, 'PIZZA', circle(30, -19, 9, gold) + circle(27, -21, 2, coral) + circle(33, -17, 2, coral) + circle(54, -19, 9, gold) + circle(56, -22, 2, coral)) +
+  shopfront(126, 108, night ? '#1d3863' : foam, teal, 'CAFE', rr(24, -26, 14, 14, 2, foam) + ring(40, -19, 4, foam, 2) + rr(52, -26, 14, 14, 2, foam) + ring(68, -19, 4, foam, 2)) +
+  shopfront(238, 108, night ? '#24406e' : '#f6c7a5', amber, 'BAKERY', repeat(3, (i) => rr(18 + i * 20, -22, 16, 9, 4.5, wood))) +
+  shopfront(350, 116, night ? '#1d3863' : '#cfe9d6', brick, 'SANDWICHES', path('M20 -12h34l-17 -16Z', gold) + rect(20, -12, 34, 3, lime) + rr(60, -24, 18, 12, 3, wood))
 await paint(
   'shops',
-  outdoors(['#86d4d2', '#ffeeb4'], '#c9c2b0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#c9c2b0') +
     shops(false) +
     rect(0, 104, 480, 4, '#a39c8a') +
-    rect(0, 118, 480, 10, '#8a9aa0') +
+    rect(0, 118, 480, 10, '#8992a1') +
     rect(466, 44, 3, 60, ink) +
     circle(467.5, 42, 5, gold),
 )
@@ -445,21 +445,21 @@ const washer = (x, y, c = '#eef4f1') =>
     y,
     1,
     rr(0, -50, 46, 50, 3, c) +
-      rect(0, -50, 46, 10, '#b7c9c6') +
+      rect(0, -50, 46, 10, '#b6beca') +
       circle(8, -45, 2.4, coral) +
       rr(18, -47.5, 22, 5, 2, ink) +
-      circle(23, -20, 15, '#9fb6bd') +
-      circle(23, -20, 12, '#2d7f8f') +
-      path('M12 -18q5 -6 11 0t11 0v4a11 11 0 0 1 -22 0Z', '#8fd6d9') +
+      circle(23, -20, 15, '#9daabf') +
+      circle(23, -20, 12, '#3f6fd1') +
+      path('M12 -18q5 -6 11 0t11 0v4a11 11 0 0 1 -22 0Z', '#8baadd') +
       circle(28, -25, 2.5, '#ffffff66'),
   )
 await paint(
   'laundromat',
-  room('#bfe3dc', '#d7cdb8', 104) +
+  room('#bdcce5', '#d7cdb8', 104) +
     repeat(12, (i) => rect(i * 40, 104, 20, 24, i % 2 ? '#c7bca5' : '#e3dac6')) +
     rr(120, 8, 150, 22, 4, coral) +
     label(195, 23.5, 'LAUNDROMAT', 12, foam) +
-    repeat(5, (i) => washer(22 + i * 52, 104, i === 2 ? '#fff4cf' : '#eef4f1')) +
+    repeat(5, (i) => washer(22 + i * 52, 104, i === 2 ? '#fff6e3' : '#eef4f1')) +
     rect(18, 50, 266, 4, ink) +
     circle(100, 40, 3, '#ffffff99') +
     circle(108, 33, 4.5, '#ffffff99') +
@@ -477,7 +477,7 @@ await paint(
 
 await paint(
   'carwash',
-  outdoors(['#86d4d2', '#ffeeb4'], '#8a9aa0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#8992a1') +
     cloud(40, 22) +
     rect(86, 24, 300, 12, coral) +
     rect(86, 20, 300, 6, ink) +
@@ -489,14 +489,14 @@ await paint(
         132 + i * 196,
         0,
         1,
-        rr(-13, 38, 26, 62, 13, i ? '#3b9bb0' : coral) + repeat(6, (j) => rect(-13, 44 + j * 10, 26, 4, foam)) + rect(-2, 36, 4, 4, ink),
+        rr(-13, 38, 26, 62, 13, i ? '#3466b7' : coral) + repeat(6, (j) => rect(-13, 44 + j * 10, 26, 4, foam)) + rect(-2, 36, 4, 4, ink),
       ),
     ) +
     car(232, 104, 1.25, gold) +
     repeat(16, (i) => circle(178 + ((i * 37) % 110), 54 + ((i * 23) % 34), 3 + (i % 4), '#ffffffcc')) +
-    repeat(7, (i) => path(`M${168 + i * 22} 40l-4 12h3Z`, '#bfe9ef')) +
-    rect(0, 116, 480, 12, '#6f8087') +
-    path('M150 116h180l14 12h-208Z', '#9ed7df') +
+    repeat(7, (i) => path(`M${168 + i * 22} 40l-4 12h3Z`, '#bcd1f2')) +
+    rect(0, 116, 480, 12, '#6e7888') +
+    path('M150 116h180l14 12h-208Z', '#9ab6e3') +
     signpost(430, 106, 'OPEN', teal, 40),
 )
 
@@ -505,14 +505,14 @@ const machine = (x, c, goods) =>
     x,
     104,
     1,
-    rr(3, -82, 62, 84, 4, shade) + rr(0, -84, 62, 84, 4, c) + rr(6, -78, 36, 52, 2, '#0c2f40') + goods + rr(46, -76, 11, 16, 2, foam) + rr(47.5, -56, 8, 5, 1, ink) + rr(6, -20, 50, 12, 2, ink) + rr(10, -17, 42, 6, 1, '#1d5673'),
+    rr(3, -82, 62, 84, 4, shade) + rr(0, -84, 62, 84, 4, c) + rr(6, -78, 36, 52, 2, '#091f43') + goods + rr(46, -76, 11, 16, 2, foam) + rr(47.5, -56, 8, 5, 1, ink) + rr(6, -20, 50, 12, 2, ink) + rr(10, -17, 42, 6, 1, '#183d78'),
   )
 await paint(
   'vending',
-  room('#f5dfae', '#b9c7c2', 104) +
-    repeat(12, (i) => rect(i * 40, 104, 20, 24, i % 2 ? '#a9b8b3' : '#c5d2cd')) +
+  room('#f5dfae', '#b8bec8', 104) +
+    repeat(12, (i) => rect(i * 40, 104, 20, 24, i % 2 ? '#a8afb9' : '#c5d2cd')) +
     machine(40, coral, repeat(4, (r) => repeat(4, (c) => rr(9 + c * 8.4, -75 + r * 12.4, 6, 9, 1.5, [gold, lime, foam, aqua][(r + c) % 4])))) +
-    machine(112, teal, repeat(4, (r) => repeat(5, (c) => rr(8.5 + c * 6.6, -75 + r * 12.4, 4.6, 10, 2.3, [coral, gold, '#bfe9ef'][(r + c) % 3])))) +
+    machine(112, teal, repeat(4, (r) => repeat(5, (c) => rr(8.5 + c * 6.6, -75 + r * 12.4, 4.6, 10, 2.3, [coral, gold, '#bcd1f2'][(r + c) % 3])))) +
     machine(184, amber, repeat(9, (i) => circle(13 + (i % 3) * 11, -68 + Math.floor(i / 3) * 14, 5, [coral, teal, foam][i % 3]))) +
     group(
       290,
@@ -520,7 +520,7 @@ await paint(
       1,
       rr(3, -88, 66, 90, 5, shade) +
         path('M0 0V-76L8 -90H58L66 -76V0Z', ink) +
-        rr(9, -80, 48, 34, 3, '#3b9bb0') +
+        rr(9, -80, 48, 34, 3, '#3466b7') +
         path('M16 -54l10 -14l8 9l6 -6l10 11Z', gold) +
         circle(46, -72, 4, foam) +
         path('M4 -42H62L66 -30H0Z', coral) +
@@ -528,7 +528,7 @@ await paint(
         circle(17.5, -42, 4, gold) +
         circle(40, -36, 3.5, lime) +
         circle(50, -36, 3.5, foam) +
-        rr(22, -22, 22, 14, 2, '#1d5673'),
+        rr(22, -22, 22, 14, 2, '#183d78'),
     ) +
     plant(400, 104, 1.5) +
     rr(430, 30, 34, 44, 3, foam) +
@@ -538,7 +538,7 @@ await paint(
 
 await paint(
   'foodcart',
-  outdoors(['#86d4d2', '#ffeeb4'], '#c9c2b0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#c9c2b0') +
     sun(60, 28, 14) +
     tree(26, 104, 1.1) +
     tree(452, 104, 1.2) +
@@ -558,10 +558,10 @@ await paint(
         circle(100, -27, 8, gold) +
         circle(120, -27, 8, lime) +
         circle(32, -8, 11, ink) +
-        circle(32, -8, 4.5, '#9fb6bd') +
+        circle(32, -8, 4.5, '#9daabf') +
         circle(112, -8, 11, ink) +
-        circle(112, -8, 4.5, '#9fb6bd') +
-        rr(84, -52, 44, 6, 2, '#9fb6bd'),
+        circle(112, -8, 4.5, '#9daabf') +
+        rr(84, -52, 44, 6, 2, '#9daabf'),
     ) +
     group(
       316,
@@ -570,7 +570,7 @@ await paint(
       rr(0, -70, 86, 70, 4, foam) +
         rect(0, -70, 86, 14, ink) +
         label(43, -59.5, 'COFFEE', 9, foam) +
-        rect(10, -46, 66, 22, '#0c2f40') +
+        rect(10, -46, 66, 22, '#091f43') +
         awning(-4, -52, 94, amber) +
         rr(18, -40, 12, 14, 2, foam) +
         ring(32, -33, 3.5, foam, 1.8) +
@@ -583,25 +583,25 @@ await paint(
 
 await paint(
   'startup',
-  room('#cfe6ea', '#c98a55', 96) +
+  room('#cdd9ec', '#c98a55', 96) +
     rr(20, 10, 96, 56, 3, foam) +
-    repeat(6, (i) => turn(32 + (i % 3) * 28, 20 + Math.floor(i / 3) * 24, [-4, 3, -2, 5, -3, 2][i], rr(0, 0, 20, 18, 1.5, [gold, aqua, '#ffb199', '#c6edf0', gold, lime][i]) + rr(3, 5, 12, 2, 1, '#00000030') + rr(3, 10, 9, 2, 1, '#00000030'))) +
+    repeat(6, (i) => turn(32 + (i % 3) * 28, 20 + Math.floor(i / 3) * 24, [-4, 3, -2, 5, -3, 2][i], rr(0, 0, 20, 18, 1.5, [gold, aqua, '#ffb199', '#c3d6f3', gold, lime][i]) + rr(3, 5, 12, 2, 1, '#00000030') + rr(3, 10, 9, 2, 1, '#00000030'))) +
     group(
       190,
       96,
       1,
       rr(-52, -62, 104, 60, 4, ink) +
-        rr(-47, -57, 94, 50, 2, '#123f5c') +
+        rr(-47, -57, 94, 50, 2, '#0e2d60') +
         line('-38,-18 -20,-28 -4,-22 16,-40 36,-46', '#7fe0a6', 3) +
         path('M26 -52h14v14l-5 -5l-9 9l-4 -4l9 -9Z', gold) +
-        path('M-64 -2H64L72 6H-72Z', '#9fb6bd') +
-        rr(-14, 0, 28, 3, 1.5, '#6f8087'),
+        path('M-64 -2H64L72 6H-72Z', '#9daabf') +
+        rr(-14, 0, 28, 3, 1.5, '#6e7888'),
     ) +
     group(
       138,
       30,
       0.85,
-      circle(0, 0, 15, '#fff1a8') + circle(0, 0, 21, '#fff1a833') + rr(-6, 12, 12, 9, 2, '#9fb6bd') + path('M-4 2q4 -8 8 0', 'none') + line('-4,6 0,-2 4,6', amber, 1.8) + repeat(5, (i) => turn(0, 0, -60 + i * 30, rect(-1, -31, 2, 7, gold))),
+      circle(0, 0, 15, '#fff1a8') + circle(0, 0, 21, '#fff1a833') + rr(-6, 12, 12, 9, 2, '#9daabf') + path('M-4 2q4 -8 8 0', 'none') + line('-4,6 0,-2 4,6', amber, 1.8) + repeat(5, (i) => turn(0, 0, -60 + i * 30, rect(-1, -31, 2, 7, gold))),
     ) +
     crate(300, 104, 44, 34) +
     crate(350, 104, 36, 26, '#e6b47a') +
@@ -615,7 +615,7 @@ await paint(
   'partnership',
   room('#f5dfae', '#a9693f', 92) +
     rr(336, 8, 118, 46, 4, foam) +
-    rect(340, 12, 110, 38, '#8fd6d9') +
+    rect(340, 12, 110, 38, '#8baadd') +
     repeat(5, (i) => rect(345 + i * 21, 50 - [16, 28, 20, 32, 14][i], 17, [16, 28, 20, 32, 14][i], [teal, coral, ink, amber, teal][i])) +
     rect(393.5, 8, 3, 46, foam) +
     turn(
@@ -625,7 +625,7 @@ await paint(
       rr(4, 5, 104, 58, 3, shade) +
         rr(0, 0, 104, 58, 3, '#fffdf3') +
         label(52, 15, 'AGREEMENT', 8.5, ink) +
-        repeat(3, (i) => rr(12, 22 + i * 8, 80, 3, 1.5, '#b9cfc8')) +
+        repeat(3, (i) => rr(12, 22 + i * 8, 80, 3, 1.5, '#b8c1d0')) +
         line('14,50 26,46 34,51 46,45', teal, 1.8) +
         line('60,50 70,45 80,51 92,46', coral, 1.8),
     ) +
@@ -646,14 +646,14 @@ await paint(
       190,
       58,
       '#f3e2b6',
-      '#7b8d93',
+      '#7a8494',
       34,
-      path('M118 -70L150 -92L182 -70Z', '#3b9bb0') +
+      path('M118 -70L150 -92L182 -70Z', '#3466b7') +
         repeat(3, (i) => rect(34 + i * 16, -76 + i * 3, 13, 5, brick)) +
         pane(20, -44, 26, 22) +
-        rect(138, -46, 32, 26, '#0c2f40') +
-        line('138,-46 170,-20', '#fff4cf99', 1.5) +
-        line('170,-46 138,-20', '#fff4cf99', 1.5) +
+        rect(138, -46, 32, 26, '#091f43') +
+        line('138,-46 170,-20', '#fff6e399', 1.5) +
+        line('170,-46 138,-20', '#fff6e399', 1.5) +
         door(82, -36, 24, 36, teal),
     ) +
     group(
@@ -666,7 +666,7 @@ await paint(
     rr(318, 86, 46, 18, 3, coral) +
     rect(318, 92, 46, 3, '#00000022') +
     `<path d="M330 86q11 -14 22 0" fill="none" stroke="${ink}" stroke-width="3"/>` +
-    path('M378 104L382 84H402L406 104Z', '#9fb6bd') +
+    path('M378 104L382 84H402L406 104Z', '#9daabf') +
     rect(380, 84, 24, 4, foam) +
     rect(388, 70, 3, 16, wood) +
     rr(384, 62, 11, 10, 2, teal) +
@@ -695,54 +695,20 @@ await paint(
     bag(214, 104, 50, 52, teal) +
     bag(256, 104, 70, 82, gold) +
     path('M280 62l11 -22l11 22l-11 5Z', '#b9791e') +
-    bag(322, 104, 44, 44, '#3b9bb0') +
+    bag(322, 104, 44, 44, '#3466b7') +
     turn(
       386,
       70,
       -8,
-      rr(3, 4, 76, 46, 5, shade) + rr(0, 0, 76, 46, 5, ink) + rect(0, 9, 76, 9, '#1d5673') + rr(8, 24, 18, 12, 2, gold) + repeat(3, (i) => rr(34 + i * 13, 34, 10, 3, 1.5, foam)),
+      rr(3, 4, 76, 46, 5, shade) + rr(0, 0, 76, 46, 5, ink) + rect(0, 9, 76, 9, '#183d78') + rr(8, 24, 18, 12, 2, gold) + repeat(3, (i) => rr(34 + i * 13, 34, 10, 3, 1.5, foam)),
     ) +
-    turn(84, 84, 4, rr(0, 0, 30, 34, 2, '#fffdf3') + repeat(4, (i) => rr(4, 5 + i * 6, 22 - (i % 2) * 6, 2.4, 1, '#b9cfc8')) + rr(4, 28, 22, 3, 1, coral)),
+    turn(84, 84, 4, rr(0, 0, 30, 34, 2, '#fffdf3') + repeat(4, (i) => rr(4, 5 + i * 6, 22 - (i % 2) * 6, 2.4, 1, '#b8c1d0')) + rr(4, 28, 22, 3, 1, coral)),
 )
 
-await paint(
-  'boat',
-  `<defs>${grad('sky', ['#7fd3d6', '#fff0b8'])}${grad('tide', ['#5cc7b2', '#0a7881'])}</defs>` +
-    rect(0, 0, 480, 128, 'url(#sky)') +
-    sun(70, 30, 15) +
-    cloud(370, 22) +
-    rect(0, 70, 480, 22, 'url(#tide)') +
-    repeat(30, (i) => rect((i * 53) % 480, 72 + ((i * 7) % 18), 14, 1.5, '#fff4cf66')) +
-    rect(0, 90, 480, 38, '#c9c2b0') +
-    rect(0, 90, 480, 3, shade) +
-    repeat(12, (i) => group(i * 42, 12 + 9 * Math.sin((Math.PI * (i % 6)) / 5), 1, path('M0 0H12L6 14Z', [coral, gold, teal][i % 3]))) +
-    line('0,12 42,17 84,21 126,21 168,17 210,12 252,12 294,17 336,21 378,21 420,17 462,12 480,12', ink, 1.2) +
-    group(
-      226,
-      92,
-      1,
-      path('M-108 -30H74Q104 -30 118 -14L92 6H-84Q-104 -4 -108 -30Z', foam) +
-        path('M-108 -30H74Q104 -30 118 -14L112 -9H-100Z', coral) +
-        path('M-84 6H92L98 1H-90Z', ink) +
-        path('M-28 -30L-12 -50H30L48 -30Z', ink) +
-        path('M-20 -32L-9 -46H27L40 -32Z', '#bfe9ef') +
-        rect(-84, -40, 3, 12, ink) +
-        rr(-100, -30, 22, 16, 3, ink) +
-        rect(-110, -16, 14, 4, '#9fb6bd'),
-    ) +
-    rect(136, 100, 180, 5, ink) +
-    path('M316 100l40 8v4l-40 -7Z', ink) +
-    circle(196, 110, 11, ink) +
-    circle(196, 110, 4.5, '#9fb6bd') +
-    circle(256, 110, 11, ink) +
-    circle(256, 110, 4.5, '#9fb6bd') +
-    turn(392, 52, 10, rr(0, 0, 62, 30, 4, gold) + circle(8, 15, 3, foam) + label(36, 20.5, 'SALE', 13, ink)) +
-    line('392,66 372,84', ink, 1.4),
-)
 
 await paint(
   'travel',
-  outdoors(['#74c9dc', '#ffe9b0'], '#c9c2b0') +
+  outdoors(['#6e9ae2', '#ffe9b0'], '#c9c2b0') +
     sun(408, 32, 17) +
     cloud(60, 24, 1.1) +
     cloud(210, 44, 0.7) +
@@ -752,7 +718,7 @@ await paint(
       1,
       `<g transform="rotate(-10)">` +
         path('M-46 0Q-46 -8 -34 -8H30Q48 -8 54 0Q48 8 30 8H-34Q-46 8 -46 0Z', foam) +
-        path('M-10 -4L-30 -30H-18L12 -6ZM-10 4L-30 30H-18L12 6Z', '#9fb6bd') +
+        path('M-10 -4L-30 -30H-18L12 -6ZM-10 4L-30 30H-18L12 6Z', '#9daabf') +
         path('M-40 -6L-52 -24H-44L-30 -8Z', coral) +
         repeat(6, (i) => circle(-18 + i * 9, -1, 2, glass)) +
         path('M42 -5Q50 -4 52 0H38Z', glass) +
@@ -777,7 +743,7 @@ await paint(
       300,
       104,
       1,
-      rect(6, -20, 4, 20, ink) + rect(110, -20, 4, 20, ink) + rr(0, -76, 120, 58, 4, ink) + label(60, -63, 'DEPARTURES', 8, gold) + repeat(4, (i) => rr(8, -56 + i * 9, 44, 5, 1.5, foam) + rr(58, -56 + i * 9, 24, 5, 1.5, '#9fb6bd') + rr(88, -56 + i * 9, 24, 5, 1.5, i === 1 ? coral : '#7fe0a6')),
+      rect(6, -20, 4, 20, ink) + rect(110, -20, 4, 20, ink) + rr(0, -76, 120, 58, 4, ink) + label(60, -63, 'DEPARTURES', 8, gold) + repeat(4, (i) => rr(8, -56 + i * 9, 44, 5, 1.5, foam) + rr(58, -56 + i * 9, 24, 5, 1.5, '#9daabf') + rr(88, -56 + i * 9, 24, 5, 1.5, i === 1 ? coral : '#7fe0a6')),
     ),
 )
 
@@ -786,9 +752,9 @@ const wine = (x, y, c = coral) =>
   path(`M${x - 6} ${y - 30}h12q0 12 -6 13q-6 -1 -6 -13Z`, '#ffffffaa') + path(`M${x - 5} ${y - 24}h10q-1 6 -5 7q-4 -1 -5 -7Z`, c) + rect(x - 0.8, y - 17, 1.6, 12, '#ffffffaa') + rr(x - 5, y - 6, 10, 2, 1, '#ffffffaa')
 await paint(
   'dining',
-  `<defs>${grad('sky', ['#27496b', '#b3616e', '#ffc47a'])}</defs>` +
+  `<defs>${grad('sky', ['#23406f', '#b3616e', '#ffc47a'])}</defs>` +
     rect(0, 0, 480, 128, 'url(#sky)') +
-    repeat(9, (i) => rect(i * 56, 74 - [30, 46, 24, 52, 34, 44, 22, 38, 48][i], 50, 60, ['#173a57', '#1d4666'][i % 2]) + repeat(4, (j) => rect(i * 56 + 8 + (j % 2) * 22, 74 - [30, 46, 24, 52, 34, 44, 22, 38, 48][i] + 8 + Math.floor(j / 2) * 13, 9, 7, (i + j) % 3 ? '#2a5b7e' : gold))) +
+    repeat(9, (i) => rect(i * 56, 74 - [30, 46, 24, 52, 34, 44, 22, 38, 48][i], 50, 60, ['#132f5b', '#19386a'][i % 2]) + repeat(4, (j) => rect(i * 56 + 8 + (j % 2) * 22, 74 - [30, 46, 24, 52, 34, 44, 22, 38, 48][i] + 8 + Math.floor(j / 2) * 13, 9, 7, (i + j) % 3 ? '#254983' : gold))) +
     rect(0, 74, 480, 54, '#7d3f3a') +
     rect(0, 74, 480, 3, '#00000030') +
     repeat(16, (i) => group(i * 32, 6 + 7 * Math.sin((Math.PI * (i % 8)) / 7), 1, circle(0, 4, 3.4, [gold, '#fff1a8', coral][i % 3]))) +
@@ -801,7 +767,7 @@ await paint(
     wine(330, 104, '#f2b63f') +
     rect(238, 84, 4, 20, '#fffdf3') +
     path('M240 72q5 6 0 12q-5 -6 0 -12Z', gold) +
-    circle(240, 80, 9, '#ffcd6133') +
+    circle(240, 80, 9, '#ffcf3d33') +
     rr(228, 102, 24, 4, 2, amber) +
     turn(396, 92, 8, rr(0, 0, 40, 28, 3, ink) + rr(4, 4, 32, 20, 2, '#fffdf3') + label(20, 14, 'BILL', 7.5, ink) + rr(9, 17, 22, 2.4, 1, coral)) +
     turn(44, 90, -8, rr(0, 0, 44, 22, 3, gold) + label(22, 14.5, 'TICKET', 7.5, ink) + circle(0, 11, 3.4, '#7d3f3a') + circle(44, 11, 3.4, '#7d3f3a')),
@@ -809,7 +775,7 @@ await paint(
 
 await paint(
   'clinic',
-  outdoors(['#86d4d2', '#ffeeb4'], '#c9c2b0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#c9c2b0') +
     cloud(50, 22) +
     tree(40, 104, 1.1) +
     tree(440, 104, 1) +
@@ -818,8 +784,8 @@ await paint(
     rect(90, 28, 262, 8, teal) +
     rr(176, 6, 90, 26, 4, foam) +
     label(221, 24, 'CLINIC', 13, teal) +
-    repeat(2, (i) => rect(112 + i * 172, 50, 46, 30, '#bfe9ef') + rect(134 + i * 172, 50, 2, 30, foam) + rect(112 + i * 172, 64, 46, 2, foam)) +
-    rect(196, 58, 50, 46, '#bfe9ef') +
+    repeat(2, (i) => rect(112 + i * 172, 50, 46, 30, '#bcd1f2') + rect(134 + i * 172, 50, 2, 30, foam) + rect(112 + i * 172, 64, 46, 2, foam)) +
+    rect(196, 58, 50, 46, '#bcd1f2') +
     rect(220, 58, 2, 46, foam) +
     rect(190, 52, 62, 6, coral) +
     circle(308, 22, 15, coral) +
@@ -831,23 +797,23 @@ await paint(
       1,
       rect(18, -66, 4, 66, ink) +
         rr(0, -92, 40, 44, 6, foam) +
-        path('M10 -82q10 -6 20 0q4 8 -2 16q-2 8 -5 10q-3 -2 -3 -8q0 6 -3 8q-3 -2 -5 -10q-6 -8 -2 -16Z', '#3b9bb0') +
+        path('M10 -82q10 -6 20 0q4 8 -2 16q-2 8 -5 10q-3 -2 -3 -8q0 6 -3 8q-3 -2 -5 -10q-6 -8 -2 -16Z', '#3466b7') +
         circle(16, -76, 2.5, '#ffffff99'),
     ) +
-    rect(0, 116, 480, 12, '#8a9aa0'),
+    rect(0, 116, 480, 12, '#8992a1'),
 )
 
 await paint(
   'carrepair',
-  room('#d5dfe0', '#8a9aa0', 104) +
+  room('#d4d9e1', '#8992a1', 104) +
     rr(20, 10, 130, 24, 4, coral) +
     label(85, 27, 'AUTO REPAIR', 12, foam) +
-    rect(0, 40, 480, 4, '#b7c9c6') +
+    rect(0, 40, 480, 4, '#b6beca') +
     rect(196, 96, 8, 8, ink) +
     rect(276, 96, 8, 8, ink) +
     rect(168, 88, 146, 8, amber) +
     car(240, 88, 1.35, teal) +
-    path('M262 62L290 40L296 46L276 66Z', '#3b9bb0') +
+    path('M262 62L290 40L296 46L276 66Z', '#3466b7') +
     circle(296, 54, 4, '#ffffffaa') +
     circle(306, 44, 6, '#ffffffaa') +
     circle(318, 52, 3.5, '#ffffffaa') +
@@ -855,18 +821,18 @@ await paint(
       50,
       104,
       1,
-      rr(0, -52, 70, 52, 3, coral) + repeat(4, (i) => rr(5, -47 + i * 12, 60, 9, 2, '#c85338') + rr(28, -44 + i * 12, 14, 3, 1.5, foam)) + circle(10, 2, 4, ink) + circle(60, 2, 4, ink),
+      rr(0, -52, 70, 52, 3, coral) + repeat(4, (i) => rr(5, -47 + i * 12, 60, 9, 2, '#c9362a') + rr(28, -44 + i * 12, 14, 3, 1.5, foam)) + circle(10, 2, 4, ink) + circle(60, 2, 4, ink),
     ) +
-    repeat(3, (i) => `<ellipse cx="408" cy="${98 - i * 14}" rx="30" ry="9" fill="${ink}"/><ellipse cx="408" cy="${96 - i * 14}" rx="15" ry="4" fill="#3d5a66"/>`) +
-    turn(350, 60, -35, rr(-3, -22, 6, 34, 3, '#9fb6bd') + path('M-9 -30a9 9 0 1 1 18 0l-5 0a4 4 0 1 0 -8 0Z', '#9fb6bd')) +
-    `<ellipse cx="150" cy="116" rx="36" ry="5" fill="#3b9bb066"/>`,
+    repeat(3, (i) => `<ellipse cx="408" cy="${98 - i * 14}" rx="30" ry="9" fill="${ink}"/><ellipse cx="408" cy="${96 - i * 14}" rx="15" ry="4" fill="#3b4c68"/>`) +
+    turn(350, 60, -35, rr(-3, -22, 6, 34, 3, '#9daabf') + path('M-9 -30a9 9 0 1 1 18 0l-5 0a4 4 0 1 0 -8 0Z', '#9daabf')) +
+    `<ellipse cx="150" cy="116" rx="36" ry="5" fill="#3466b766"/>`,
 )
 
 await paint(
   'school',
   room('#f5dfae', '#c98a55', 96) +
     rr(20, 8, 200, 66, 4, wood) +
-    rr(26, 14, 188, 54, 2, '#235e52') +
+    rr(26, 14, 188, 54, 2, '#1f3962') +
     label(72, 44, 'A B C', 16, '#fffdf3') +
     label(160, 44, '2 + 2', 15, gold) +
     rr(50, 54, 60, 3, 1.5, '#fffdf399') +
@@ -877,18 +843,18 @@ await paint(
       1,
       `<path d="M18 -70q22 -22 44 0" fill="none" stroke="${ink}" stroke-width="5"/>` +
         rr(0, -72, 80, 76, 16, coral) +
-        rr(10, -40, 60, 34, 8, '#c85338') +
+        rr(10, -40, 60, 34, 8, '#c9362a') +
         rr(26, -44, 28, 8, 4, gold) +
-        rr(-8, -50, 12, 36, 6, '#c85338') +
-        rr(76, -50, 12, 36, 6, '#c85338'),
+        rr(-8, -50, 12, 36, 6, '#c9362a') +
+        rr(76, -50, 12, 36, 6, '#c9362a'),
     ) +
-    group(376, 104, 1, rr(0, -12, 72, 12, 2, teal) + rr(4, -10, 64, 3, 1, foam) + rr(6, -24, 62, 12, 2, gold) + rr(10, -22, 54, 3, 1, foam) + rr(2, -36, 68, 12, 2, '#3b9bb0') + rr(6, -34, 60, 3, 1, foam) + circle(36, -46, 10, coral) + rect(35, -60, 2, 6, '#6b4a34') + path('M37 -58q8 -6 12 0q-6 4 -12 0Z', leaf)) +
-    group(214, 104, 1, path('M-13 0L-15 -24H15L13 0Z', '#3b9bb0') + turn(-6, -24, -12, rect(-2, -30, 4, 30, gold) + path('M-2 -30L0 -37L2 -30Z', ink)) + turn(5, -24, 10, rect(-2, -26, 4, 26, coral) + path('M-2 -26L0 -33L2 -26Z', ink)) + turn(0, -24, 0, rect(-1.5, -22, 3, 22, lime))),
+    group(376, 104, 1, rr(0, -12, 72, 12, 2, teal) + rr(4, -10, 64, 3, 1, foam) + rr(6, -24, 62, 12, 2, gold) + rr(10, -22, 54, 3, 1, foam) + rr(2, -36, 68, 12, 2, '#3466b7') + rr(6, -34, 60, 3, 1, foam) + circle(36, -46, 10, coral) + rect(35, -60, 2, 6, '#6b4a34') + path('M37 -58q8 -6 12 0q-6 4 -12 0Z', leaf)) +
+    group(214, 104, 1, path('M-13 0L-15 -24H15L13 0Z', '#3466b7') + turn(-6, -24, -12, rect(-2, -30, 4, 30, gold) + path('M-2 -30L0 -37L2 -30Z', ink)) + turn(5, -24, 10, rect(-2, -26, 4, 26, coral) + path('M-2 -26L0 -33L2 -26Z', ink)) + turn(0, -24, 0, rect(-1.5, -22, 3, 22, lime))),
 )
 
 await paint(
   'moving',
-  outdoors(['#86d4d2', '#ffeeb4'], '#8a9aa0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#8992a1') +
     cloud(30, 20) +
     home(360, 104, 110, 50, foam, brick, 26, pane(14, -38, 20, 18) + pane(76, -38, 20, 18) + door(46, -30, 18, 30, teal)) +
     tree(338, 104, 0.9) +
@@ -900,18 +866,18 @@ await paint(
         rect(0, -30, 132, 6, teal) +
         label(66, -44, 'MOVERS', 15, teal) +
         path('M132 -52H166L186 -30V-10H132Z', teal) +
-        path('M140 -46H162L176 -30H140Z', '#bfe9ef') +
+        path('M140 -46H162L176 -30H140Z', '#bcd1f2') +
         rect(0, -12, 186, 5, ink) +
         circle(36, -4, 11, ink) +
-        circle(36, -4, 4.5, '#9fb6bd') +
+        circle(36, -4, 4.5, '#9daabf') +
         circle(152, -4, 11, ink) +
-        circle(152, -4, 4.5, '#9fb6bd'),
+        circle(152, -4, 4.5, '#9daabf'),
     ) +
     crate(238, 112, 40, 30) +
     crate(284, 112, 30, 24, '#e6b47a') +
     crate(244, 82, 28, 22, '#e6b47a') +
     plant(300, 88, 1) +
-    rect(0, 116, 480, 12, '#6f8087'),
+    rect(0, 116, 480, 12, '#6e7888'),
 )
 
 await paint(
@@ -919,7 +885,7 @@ await paint(
   room('#f9dcd2', '#e3c7a6', 100) +
     repeat(9, (i) => circle(30 + i * 54, 20 + (i % 2) * 26, 3, '#ffffffaa')) +
     rr(336, 12, 110, 60, 4, foam) +
-    rect(340, 16, 102, 52, '#bfe9ef') +
+    rect(340, 16, 102, 52, '#bcd1f2') +
     cloud(366, 44, 0.8) +
     circle(420, 32, 9, gold) +
     rect(389.5, 12, 3, 60, foam) +
@@ -927,7 +893,7 @@ await paint(
     line('112,22 160,22', ink, 2) +
     repeat(3, (i) => line(`${116 + i * 20},22 ${116 + i * 20},${32 + (i % 2) * 6}`, ink, 1)) +
     path('M116 34l2 5l5 0l-4 3l2 5l-5 -3l-5 3l2 -5l-4 -3l5 0Z', gold) +
-    circle(136, 44, 6, '#3b9bb0') +
+    circle(136, 44, 6, '#3466b7') +
     path('M156 36a7 7 0 1 0 6 10a6 6 0 0 1 -6 -10Z', coral) +
     group(
       70,
@@ -938,7 +904,7 @@ await paint(
         rr(0, -12, 132, 8, 4, wood) +
         rect(2, -62, 6, 62, wood) +
         rect(124, -62, 6, 62, wood) +
-        rr(14, -34, 104, 22, 8, '#bfe9ef') +
+        rr(14, -34, 104, 22, 8, '#bcd1f2') +
         circle(40, -38, 12, '#f2b98f') +
         path('M30 -44q10 -10 20 0q-10 -4 -20 0Z', '#6b4a34') +
         rr(52, -38, 62, 22, 9, foam),
@@ -952,9 +918,9 @@ await paint(
 
 await paint(
   'downsized',
-  room('#d5dfe0', '#9fb6bd', 100) +
+  room('#d4d9e1', '#9daabf', 100) +
     rr(24, 10, 150, 60, 3, foam) +
-    repeat(7, (i) => rect(28, 14 + i * 8, 142, 5, '#bfe9ef')) +
+    repeat(7, (i) => rect(28, 14 + i * 8, 142, 5, '#bcd1f2')) +
     circle(368, 34, 15, foam) +
     circle(368, 34, 12.5, '#fffdf3') +
     line('368,34 368,25', ink, 2) +
@@ -963,7 +929,7 @@ await paint(
     rect(130, 86, 8, 42, '#8a5a3a') +
     rect(352, 86, 8, 42, '#8a5a3a') +
     rr(146, 30, 78, 44, 4, ink) +
-    rr(151, 35, 68, 34, 2, '#1d3f55') +
+    rr(151, 35, 68, 34, 2, '#1a3258') +
     rect(180, 74, 10, 4, ink) +
     group(
       250,
@@ -971,15 +937,15 @@ await paint(
       1,
       plant(18, -30, 1) +
         rr(42, -52, 26, 22, 2, '#fffdf3') +
-        rr(46, -47, 18, 2.5, 1, '#b9cfc8') +
+        rr(46, -47, 18, 2.5, 1, '#b8c1d0') +
         rr(60, -44, 12, 16, 2, coral) +
         path('M0 0L-4 -34H84L80 0Z', '#d9a066') +
         path('M-4 -34H84L82 -26H-2Z', '#b9834f') +
         rr(28, -22, 24, 9, 4.5, '#b9834f'),
     ) +
     group(60, 128, 1, rr(0, -52, 44, 40, 8, teal) + rect(19, -14, 6, 14, ink) + rr(2, -4, 40, 5, 2.5, ink)) +
-    rect(408, 26, 48, 74, '#6f8087') +
-    rect(412, 30, 40, 70, '#3d5a66') +
+    rect(408, 26, 48, 74, '#6e7888') +
+    rect(412, 30, 40, 70, '#3b4c68') +
     circle(446, 66, 2, gold) +
     rr(410, 10, 44, 13, 3, coral) +
     label(432, 20, 'EXIT', 9, foam),
@@ -997,7 +963,7 @@ await paint(
       1,
       rr(-6, -84, 72, 10, 4, wood) +
         path('M0 -74H60Q66 -40 60 0H0Q-6 -40 0 -74Z', '#ffffff80') +
-        path('M-1 -40H61Q63 -18 60 0H0Q-3 -18 -1 -40Z', '#ffcd6166') +
+        path('M-1 -40H61Q63 -18 60 0H0Q-3 -18 -1 -40Z', '#ffcf3d66') +
         coins(14, -2, 6, 16) +
         coins(32, -2, 8, 16) +
         coins(48, -2, 5, 16) +
@@ -1035,7 +1001,7 @@ await paint(
 
 await paint(
   'inspection',
-  outdoors(['#86d4d2', '#ffeeb4'], '#c9c2b0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#c9c2b0') +
     cloud(30, 22) +
     rect(40, 14, 240, 90, '#f3c98a') +
     rect(40, 14, 30, 90, shade) +
@@ -1052,8 +1018,8 @@ await paint(
         rr(4, 6, 100, 100, 5, shade) +
         rr(0, 0, 100, 100, 5, wood) +
         rr(7, 10, 86, 84, 2, '#fffdf3') +
-        rr(32, -6, 36, 14, 4, '#9fb6bd') +
-        repeat(3, (i) => rr(14, 24 + i * 21, 15, 15, 3, i === 2 ? coral : '#58ad88') + rr(36, 28 + i * 21, 48, 3.5, 1.7, '#b9cfc8') + rr(36, 35 + i * 21, 32, 3, 1.5, '#dfe9d7')) +
+        rr(32, -6, 36, 14, 4, '#9daabf') +
+        repeat(3, (i) => rr(14, 24 + i * 21, 15, 15, 3, i === 2 ? coral : '#58ad88') + rr(36, 28 + i * 21, 48, 3.5, 1.7, '#b8c1d0') + rr(36, 35 + i * 21, 32, 3, 1.5, '#dfe9d7')) +
         line('17,31 21,36 27,27', foam, 2.4) +
         line('17,52 21,57 27,48', foam, 2.4) +
         line('17.5,69.5 25.5,77.5', foam, 2.4) +
@@ -1065,31 +1031,31 @@ await paint(
 
 await paint(
   'blackout',
-  `<defs>${grad('sky', ['#06182c', '#12314f'])}</defs>` +
+  `<defs>${grad('sky', ['#04142e', '#0e2953'])}</defs>` +
     rect(0, 0, 480, 128, 'url(#sky)') +
     repeat(46, () => circle(rnd(480), rnd(40), 0.5 + rnd(8) / 10, foam)) +
-    circle(420, 20, 12, '#fff4cf') +
-    circle(426, 16, 11, '#0a2038') +
+    circle(420, 20, 12, '#fff6e3') +
+    circle(426, 16, 11, '#071b3b') +
     shops(true) +
-    rect(0, 28, 480, 80, '#06182ca6') +
-    rect(0, 104, 480, 24, '#0a2538') +
-    repeat(2, (i) => circle(66 + i * 224, 86, 15, '#ffcd6140') + circle(66 + i * 224, 86, 7, '#ffcd6170') + rect(64.5 + i * 224, 86, 3, 9, foam) + path(`M${66 + i * 224} 78q3.5 4 0 8q-3.5 -4 0 -8Z`, gold)) +
-    path('M456 104L463 30H471L478 104Z', '#22455f') +
-    rect(450, 40, 30, 3, '#22455f') +
-    rect(452, 54, 28, 3, '#22455f') +
+    rect(0, 28, 480, 80, '#04142ea6') +
+    rect(0, 104, 480, 24, '#071b3b') +
+    repeat(2, (i) => circle(66 + i * 224, 86, 15, '#ffcf3d40') + circle(66 + i * 224, 86, 7, '#ffcf3d70') + rect(64.5 + i * 224, 86, 3, 9, foam) + path(`M${66 + i * 224} 78q3.5 4 0 8q-3.5 -4 0 -8Z`, gold)) +
+    path('M456 104L463 30H471L478 104Z', '#1e3963') +
+    rect(450, 40, 30, 3, '#1e3963') +
+    rect(452, 54, 28, 3, '#1e3963') +
     path('M444 14h10l-5 12h8l-15 20l4 -14h-8Z', gold),
 )
 
 await paint(
   'delivery',
-  outdoors(['#86d4d2', '#ffeeb4'], '#8a9aa0') +
+  outdoors(['#81a3d9', '#ffeeb4'], '#8992a1') +
     cloud(410, 20) +
-    rect(14, 28, 190, 76, '#dfe9e6') +
+    rect(14, 28, 190, 76, '#dee3ea') +
     rect(14, 28, 26, 76, shade) +
     rect(8, 22, 202, 8, teal) +
     rr(60, 34, 100, 16, 3, teal) +
     label(110, 46, 'WAREHOUSE', 10, foam) +
-    repeat(2, (i) => rect(50 + i * 70, 60, 54, 44, '#3d5a66') + repeat(4, (j) => rect(50 + i * 70, 67 + j * 9, 54, 1.5, '#00000030'))) +
+    repeat(2, (i) => rect(50 + i * 70, 60, 54, 44, '#3b4c68') + repeat(4, (j) => rect(50 + i * 70, 67 + j * 9, 54, 1.5, '#00000030'))) +
     rect(40, 100, 150, 4, gold) +
     group(
       250,
@@ -1101,16 +1067,16 @@ await paint(
         path('M50 -58l14 9l14 -9l-14 -8Z', '#e6b47a') +
         rect(63, -49, 2, 18, '#8a5a3a') +
         path('M128 -54H164L186 -32V-12H128Z', coral) +
-        path('M136 -48H160L176 -32H136Z', '#bfe9ef') +
+        path('M136 -48H160L176 -32H136Z', '#bcd1f2') +
         rect(0, -14, 186, 5, ink) +
         circle(34, -5, 11, ink) +
-        circle(34, -5, 4.5, '#9fb6bd') +
+        circle(34, -5, 4.5, '#9daabf') +
         circle(152, -5, 11, ink) +
-        circle(152, -5, 4.5, '#9fb6bd') +
+        circle(152, -5, 4.5, '#9daabf') +
         rect(182, -22, 5, 4, gold),
     ) +
     crate(212, 112, 28, 22) +
-    rect(0, 116, 480, 12, '#6f8087') +
+    rect(0, 116, 480, 12, '#6e7888') +
     repeat(8, (i) => rect(10 + i * 62, 121, 30, 2.5, foam)) +
     path('M452 116l8 -22l8 22Z', coral) +
     rect(454, 106, 12, 3, foam),
@@ -1118,37 +1084,6 @@ await paint(
 
 const dusk = (colors = ['#16264d', '#6d5388', '#f39a6b']) => `<defs>${grad('sky', colors)}</defs>` + rect(0, 0, 480, 128, 'url(#sky)')
 const book = (x, y, w, c) => rr(x, y, w, 9, 2, c) + rr(x + 3, y + 2.5, w - 6, 2, 1, '#fffdf380')
-await paint(
-  'audit',
-  rect(0, 0, 480, 96, '#12314f') +
-    rect(0, 96, 480, 32, '#7a4a33') +
-    rect(0, 96, 480, 3, '#00000033') +
-    `<ellipse cx="150" cy="100" rx="120" ry="16" fill="#ffcd6122"/>` +
-    group(60, 96, 1, rr(-16, -4, 32, 4, 2, ink) + rect(-2, -58, 4, 56, ink) + line('0,-58 18,-72', ink, 4) + path('M8 -84L40 -68L28 -56L-2 -72Z', coral) + path('M12 -66L32 -56L26 -50L8 -60Z', '#fff1a8')) +
-    book(232, 87, 84, teal) +
-    book(238, 78, 76, coral) +
-    book(230, 69, 86, amber) +
-    book(240, 60, 70, '#3b9bb0') +
-    book(234, 51, 80, foam) +
-    turn(
-      110,
-      50,
-      -6,
-      rr(3, 4, 96, 62, 3, '#00000030') +
-        rr(0, 0, 96, 62, 3, '#fffdf3') +
-        label(48, 16, 'TAX AUDIT', 9.5, ink) +
-        repeat(4, (i) => rr(10, 24 + i * 8, 50, 3, 1.5, '#b9cfc8') + rr(66, 24 + i * 8, 20, 3, 1.5, i === 2 ? coral : '#b9cfc8')),
-    ) +
-    group(196, 78, 1, circle(0, 0, 19, '#bfe9ef66') + ring(0, 0, 19, ink, 4.5) + line('14,14 30,30', ink, 6) + label(0, 7, '%', 19, coral)) +
-    group(
-      352,
-      104,
-      1,
-      rr(0, -72, 60, 76, 5, ink) + rr(6, -66, 48, 16, 2, '#7fe0a6') + label(50, -54.5, '-50%', 9, ink, 'end') + repeat(12, (i) => rr(6 + (i % 4) * 12.4, -44 + Math.floor(i / 4) * 13, 10, 10, 2, i === 11 ? coral : '#3d5a66')),
-    ) +
-    coins(440, 104, 3, 20) +
-    coin(424, 100, 7),
-)
 
 await paint(
   'lawsuit',
@@ -1182,132 +1117,30 @@ await paint(
     rr(380, 98, 54, 7, 3, '#8a5a3a'),
 )
 
-await paint(
-  'divorce',
-  dusk(['#2a2a5e', '#b3616e', '#ffc47a']) +
-    circle(240, 84, 30, '#fff1b0') +
-    path('M0 96Q120 78 240 92T480 86V128H0Z', '#3b2f5e') +
-    rect(0, 106, 480, 22, '#2a2350') +
-    path('M232 106L224 128H256L248 106Z', '#51407a') +
-    `<g transform="translate(150 106) rotate(-7)">${
-      rect(0, -52, 70, 52, foam) + rect(0, -52, 12, 52, shade) + path('M-7 -52L70 -90V-52Z', brick) + rect(-7, -53, 77, 3, ink) + pane(16, -38, 20, 18) + rect(44, -28, 26, 28, ink) + path('M70 -90l-6 12l8 8l-7 10l6 9l-5 10l6 9l-4 10l4 12h6V-90Z', '#b3616e00')
-    }</g>` +
-    `<g transform="translate(262 106) rotate(7)">${
-      rect(0, -52, 70, 52, foam) + path('M0 -90L77 -52H0Z', brick) + rect(0, -53, 77, 3, ink) + pane(36, -38, 20, 18) + rect(0, -28, 6, 28, ink) + rect(48, -74, 9, 16, brick)
-    }</g>` +
-    path('M228 12l10 16l-8 10l10 14l-7 12l8 12l-5 14l6 16h-8l-5 -14l5 -14l-8 -12l7 -12l-10 -14l8 -10l-8 -14Z', '#2a2350') +
-    group(96, 122, 1, `<path d="M8 -30v-7q0 -4 4 -4h8q4 0 4 4v7" fill="none" stroke="${ink}" stroke-width="3"/>` + rr(0, -30, 32, 28, 5, teal) + rect(0, -20, 32, 3, '#00000022')) +
-    group(352, 122, 1, `<path d="M8 -30v-7q0 -4 4 -4h8q4 0 4 4v7" fill="none" stroke="${ink}" stroke-width="3"/>` + rr(0, -30, 32, 28, 5, coral) + rect(0, -20, 32, 3, '#00000022')) +
-    heart(240, 34, 0, coral),
-)
 
-const turbine = (x, y, s, a) =>
-  group(
-    x,
-    y,
-    s,
-    path('M-2.5 0L-1.2 -70H1.2L2.5 0Z', foam) +
-      repeat(3, (i) => turn(0, -70, a + i * 120, path('M-1.5 0Q-4 -22 0 -40Q3 -22 1.5 0Z', '#fffdf3'))) +
-      circle(0, -70, 3, '#9fb6bd'),
-  )
-await paint(
-  'windfarm',
-  dusk(['#1c3a66', '#7b7fa8', '#ffc98a']) +
-    circle(360, 76, 22, '#fff1b0') +
-    `<defs>${grad('tide', ['#2f8c97', '#0b2f49'])}</defs>` +
-    rect(0, 84, 480, 44, 'url(#tide)') +
-    repeat(46, () => rect(rnd(480), 86 + rnd(40), 6 + rnd(18), 1.4, '#fff4cf44')) +
-    turbine(70, 92, 0.75, 20) +
-    turbine(150, 98, 1.05, 75) +
-    turbine(250, 92, 0.8, 40) +
-    turbine(330, 104, 1.25, 100) +
-    turbine(430, 94, 0.85, 10) +
-    group(205, 112, 1, path('M-26 -7H30L22 2H-20Z', ink) + rect(-10, -16, 20, 9, foam) + rect(-11, -18, 22, 3, coral) + rect(8, -26, 2, 10, ink) + path('M-38 3H34L10 5Z', '#fff4cf99')),
-)
-
-await paint(
-  'airport',
-  dusk(['#1c3a66', '#8c6f9a', '#ffc98a']) +
-    path('M0 86Q120 66 240 80T480 72V128H0Z', '#274a70') +
-    rect(0, 96, 480, 32, '#3d4f66') +
-    repeat(8, (i) => rect(12 + i * 62, 110, 34, 3, foam)) +
-    rect(0, 96, 480, 2, '#ffcd6166') +
-    group(60, 96, 1, rect(-7, -52, 14, 52, '#e9dcc4') + path('M-18 -52H18L13 -70H-13Z', ink) + rect(-12, -66, 24, 9, '#7fe0a6') + rect(-1, -82, 2, 12, ink) + circle(0, -83, 2.5, coral)) +
-    group(120, 96, 1, path('M0 0V-26Q40 -46 80 -26V0Z', '#b7c9c6') + rect(14, -22, 52, 22, '#3d5a66') + rect(0, -2, 80, 2, ink)) +
-    group(
-      300,
-      94,
-      1.15,
-      path('M-70 -16Q-70 -26 -52 -26H38Q66 -24 72 -14Q66 -6 38 -6H-52Q-70 -6 -70 -16Z', foam) +
-        path('M-66 -22L-82 -46H-68L-44 -24Z', coral) +
-        path('M-20 -12H24L4 4H-12Z', '#9fb6bd') +
-        repeat(7, (i) => circle(-34 + i * 11, -18, 2.6, glass)) +
-        path('M52 -22Q64 -20 68 -15H48Z', glass) +
-        rr(-2, -6, 20, 8, 4, ink) +
-        rect(19, -14, 2.4, 24, ink) +
-        circle(20, -2, 2.6, gold) +
-        rect(-16, 2, 2, 8, ink) +
-        circle(-15, 10, 3.6, ink) +
-        rect(44, -6, 2, 12, ink) +
-        circle(45, 8, 3, ink),
-    ) +
-    group(430, 96, 1, rect(-1.5, -40, 3, 40, foam) + path('M0 -40L26 -36L26 -30L0 -30Z', coral) + rect(8, -39, 5, 9, foam) + rect(18, -37.4, 4, 7, foam)),
-)
-
-const palm = (x, y, s = 1) =>
-  group(
-    x,
-    y,
-    s,
-    path('M-3 0Q4 -24 -1 -50H3Q8 -24 3 0Z', '#6b4a34') +
-      repeat(5, (i) => turn(1, -50, -70 + i * 35, path('M0 0Q18 -14 34 -2Q16 -6 0 0Z', '#2f7a62'))) +
-      repeat(3, (i) => turn(1, -50, -150 + i * 30, path('M0 0Q18 -14 34 -2Q16 -6 0 0Z', '#236653'))),
-  )
 await paint(
   'hotel',
   dusk(['#1c3a66', '#8c6f9a', '#ffc98a']) +
     repeat(26, () => circle(rnd(480), rnd(34), 0.5 + rnd(6) / 10, foam)) +
-    path('M0 92Q120 76 240 88T480 80V128H0Z', '#274a70') +
+    path('M0 92Q120 76 240 88T480 80V128H0Z', '#234274') +
     rect(0, 104, 480, 24, '#1d3558') +
     rect(120, 16, 240, 88, '#f3e2b6') +
     rect(120, 16, 34, 88, shade) +
     rect(114, 10, 252, 8, ink) +
     rr(196, 2, 88, 17, 3, coral) +
     label(240, 15, 'HOTEL', 12, foam) +
-    repeat(4, (r) => repeat(7, (c) => rect(134 + c * 31.5, 24 + r * 15.5, 17, 9.5, (r * 3 + c * 5) % 4 ? gold : '#3b6f8f') + rect(132 + c * 31.5, 33.5 + r * 15.5, 21, 2, ink))) +
+    repeat(4, (r) => repeat(7, (c) => rect(134 + c * 31.5, 24 + r * 15.5, 17, 9.5, (r * 3 + c * 5) % 4 ? gold : '#365a94') + rect(132 + c * 31.5, 33.5 + r * 15.5, 21, 2, ink))) +
     path('M196 86H284L292 78H188Z', coral) +
     rect(206, 86, 68, 18, ink) +
     rect(238.5, 86, 3, 18, gold) +
     rect(184, 104, 112, 4, foam) +
-    palm(92, 104, 1) +
-    palm(388, 104, 1.1) +
-    palm(60, 108, 0.75) +
+    tree(84, 104, 1.05, '#1c5c50') +
+    tree(392, 104, 1.15, '#1c5c50') +
+    tree(52, 108, 0.8, '#23705e') +
     car(424, 124, 0.85, teal) +
     repeat(5, (i) => circle(150 + i * 45, 110, 2.2, gold)),
 )
 
-await paint(
-  'rail',
-  dusk(['#16264d', '#6d5388', '#f39a6b']) +
-    repeat(26, () => circle(rnd(480), rnd(30), 0.5 + rnd(6) / 10, foam)) +
-    repeat(10, (i) => rect(i * 50 - 6, 78 - [26, 40, 20, 46, 30, 38, 18, 34, 44, 24][i], 46, 60, ['#1d3558', '#243f66'][i % 2]) + repeat(4, (j) => rect(i * 50 + (j % 2) * 20, 78 - [26, 40, 20, 46, 30, 38, 18, 34, 44, 24][i] + 7 + Math.floor(j / 2) * 12, 8, 6, (i + j) % 3 ? '#2f5580' : gold))) +
-    rect(0, 78, 480, 6, ink) +
-    repeat(7, (i) => path(`M${-10 + i * 74} 128V102Q${27 + i * 74} 76 ${64 + i * 74} 102V128Z`, '#0e1f3d')) +
-    rect(0, 84, 480, 44, '#1b3154') +
-    repeat(7, (i) => path(`M${-4 + i * 74} 128V104Q${27 + i * 74} 84 ${58 + i * 74} 104V128Z`, '#27507a')) +
-    repeat(6, (i) => rect(20 + i * 86, 30, 2.5, 48, ink) + rect(20 + i * 86, 32, 30, 2, ink)) +
-    line('0,34 480,34', ink, 1.2) +
-    group(
-      86,
-      78,
-      1,
-      repeat(3, (i) => rr(i * 104, -32, 100, 30, 6, i === 1 ? foam : coral) + rect(i * 104, -12, 100, 4, ink) + repeat(5, (j) => rr(i * 104 + 8 + j * 17.6, -27, 13, 11, 2, gold)) + circle(i * 104 + 20, -1, 4, ink) + circle(i * 104 + 80, -1, 4, ink)) +
-        path('M312 -32Q328 -30 334 -14V-2H304V-32Z', coral) +
-        path('M312 -27Q322 -26 327 -15H312Z', gold) +
-        line('150,-32 160,-44 170,-32', ink, 1.6) +
-        circle(333, -8, 3, '#fff1a8'),
-    ),
-)
 
 await paint(
   'inn',
@@ -1357,7 +1190,7 @@ await paint(
       240,
       92,
       1,
-      rr(-46, -2, 92, 5, 2.5, '#9fb6bd') +
+      rr(-46, -2, 92, 5, 2.5, '#9daabf') +
         rr(-38, -30, 76, 28, 4, '#f3d9a8') +
         path('M-38 -30h76v8q-9.5 9 -19 0t-19 0t-19 0t-19 0Z', coral) +
         rr(-27, -52, 54, 22, 4, '#f3d9a8') +
@@ -1372,14 +1205,14 @@ await paint(
 
 await paint(
   'pet',
-  room('#cfe6ea', '#b9c7c2', 100) +
-    repeat(12, (i) => rect(i * 40, 100, 20, 28, i % 2 ? '#a9b8b3' : '#c5d2cd')) +
+  room('#cdd9ec', '#b8bec8', 100) +
+    repeat(12, (i) => rect(i * 40, 100, 20, 28, i % 2 ? '#a8afb9' : '#c5d2cd')) +
     rr(24, 10, 104, 26, 4, teal) +
     label(76, 28.5, 'VET', 15, foam) +
     group(170, 28, 0.9, circle(0, 6, 8, coral) + circle(-10, -5, 4.2, coral) + circle(-3.5, -10, 4.2, coral) + circle(3.5, -10, 4.2, coral) + circle(10, -5, 4.2, coral)) +
     rr(150, 78, 190, 8, 3, '#eef4f1') +
-    rect(166, 86, 8, 42, '#9fb6bd') +
-    rect(316, 86, 8, 42, '#9fb6bd') +
+    rect(166, 86, 8, 42, '#9daabf') +
+    rect(316, 86, 8, 42, '#9daabf') +
     group(
       246,
       78,
@@ -1400,19 +1233,19 @@ await paint(
       104,
       1,
       rr(0, -44, 70, 44, 6, coral) +
-        rr(8, -34, 54, 26, 3, '#0c2f40') +
+        rr(8, -34, 54, 26, 3, '#091f43') +
         repeat(5, (i) => rect(12 + i * 11.5, -34, 2.5, 26, '#ffb199')) +
         `<path d="M18 -44q17 -18 34 0" fill="none" stroke="${ink}" stroke-width="4"/>` +
         circle(30, -20, 2, gold) +
         circle(42, -20, 2, gold),
     ) +
-    turn(60, 60, -6, rr(0, 0, 60, 46, 3, '#fffdf3') + rr(0, 0, 60, 11, 3, teal) + rect(0, 6, 60, 5, teal) + circle(48, 28, 9, coral) + rect(46, 22, 4, 12, foam) + rect(42, 26, 12, 4, foam) + rr(8, 18, 24, 3, 1.5, '#b9cfc8') + rr(8, 26, 20, 3, 1.5, '#b9cfc8') + rr(8, 34, 26, 4, 1.5, coral)),
+    turn(60, 60, -6, rr(0, 0, 60, 46, 3, '#fffdf3') + rr(0, 0, 60, 11, 3, teal) + rect(0, 6, 60, 5, teal) + circle(48, 28, 9, coral) + rect(46, 22, 4, 12, foam) + rect(42, 26, 12, 4, foam) + rr(8, 18, 24, 3, 1.5, '#b8c1d0') + rr(8, 26, 20, 3, 1.5, '#b8c1d0') + rr(8, 34, 26, 4, 1.5, coral)),
 )
 
-const dumbbell = (x, y, c) => rr(x, y - 3, 44, 6, 3, '#9fb6bd') + rr(x - 2, y - 12, 9, 24, 3, c) + rr(x + 37, y - 12, 9, 24, 3, c)
+const dumbbell = (x, y, c) => rr(x, y - 3, 44, 6, 3, '#9daabf') + rr(x - 2, y - 12, 9, 24, 3, c) + rr(x + 37, y - 12, 9, 24, 3, c)
 await paint(
   'sport',
-  room('#bfe3dc', '#c98a55', 100) +
+  room('#bdcce5', '#c98a55', 100) +
     repeat(10, (i) => rect(i * 48, 100, 48, 1.5, '#00000018')) +
     rr(20, 10, 150, 26, 4, coral) +
     label(95, 28.5, 'SPORTS CLUB', 13, foam) +
@@ -1428,15 +1261,15 @@ await paint(
       104,
       1,
       path('M-17 0L-15 -56Q-15 -62 -9 -62H9Q15 -62 15 -56L17 0Z', teal) +
-        rr(-12, -36, 24, 18, 3, '#185f69') +
+        rr(-12, -36, 24, 18, 3, '#13366e') +
         rr(-17, -6, 34, 6, 2, ink) +
-        turn(-7, -60, -14, rect(-1.2, -34, 2.4, 34, '#9fb6bd') + rr(-8, -40, 12, 8, 3, ink)) +
-        turn(0, -60, 0, rect(-1.2, -40, 2.4, 40, '#9fb6bd') + rr(-3, -46, 12, 8, 3, ink)) +
-        turn(7, -60, 14, rect(-1.2, -32, 2.4, 32, '#9fb6bd') + rr(-2, -38, 11, 7, 3, wood)),
+        turn(-7, -60, -14, rect(-1.2, -34, 2.4, 34, '#9daabf') + rr(-8, -40, 12, 8, 3, ink)) +
+        turn(0, -60, 0, rect(-1.2, -40, 2.4, 40, '#9daabf') + rr(-3, -46, 12, 8, 3, ink)) +
+        turn(7, -60, 14, rect(-1.2, -32, 2.4, 32, '#9daabf') + rr(-2, -38, 11, 7, 3, wood)),
     ) +
     dumbbell(52, 88, ink) +
     dumbbell(60, 62, coral) +
-    rr(44, 98, 64, 6, 2, '#6f8087') +
+    rr(44, 98, 64, 6, 2, '#6e7888') +
     group(280, 104, 1, circle(0, -15, 15, foam) + path('M0 -22l6.5 4.7l-2.5 7.6h-8l-2.5 -7.6Z', ink) + line('0,-22 0,-30', ink, 1.6) + line('6.5,-17.3 14,-20', ink, 1.6) + line('-6.5,-17.3 -14,-20', ink, 1.6) + line('4,-9.7 9,-3', ink, 1.6) + line('-4,-9.7 -9,-3', ink, 1.6)) +
     turn(340, 86, 30, `<ellipse cx="0" cy="-22" rx="13" ry="17" fill="none" stroke="${coral}" stroke-width="4"/>` + repeat(4, (i) => rect(-9 + i * 6, -37, 1, 30, '#ffffff99')) + repeat(4, (i) => rect(-12, -33 + i * 7, 24, 1, '#ffffff99')) + rr(-2.5, -6, 5, 26, 2.5, ink)) +
     circle(372, 98, 6, lime) +
@@ -1445,20 +1278,20 @@ await paint(
 
 await paint(
   'showroom',
-  room('#d5dfe0', '#9fb6bd', 100) +
+  room('#d4d9e1', '#9daabf', 100) +
     rr(20, 8, 440, 62, 4, foam) +
-    rect(24, 12, 432, 54, '#8fd6d9') +
+    rect(24, 12, 432, 54, '#8baadd') +
     repeat(4, (i) => rect(24 + (i + 1) * 86.4 - 1.5, 12, 3, 54, foam)) +
     cloud(70, 34, 0.8) +
     cloud(330, 28, 0.7) +
-    `<ellipse cx="216" cy="110" rx="118" ry="13" fill="#6f8087"/>` +
+    `<ellipse cx="216" cy="110" rx="118" ry="13" fill="#6e7888"/>` +
     `<ellipse cx="216" cy="107" rx="118" ry="13" fill="#eef4f1"/>` +
     car(216, 104, 1.7, coral) +
     spark(262, 62, 0.9) +
     spark(170, 70, 0.6) +
     rr(150, 14, 132, 22, 4, coral) +
     label(216, 30, 'NEW MODELS', 12, foam) +
-    turn(350, 60, 8, rr(0, 0, 70, 44, 4, gold) + label(35, 17, 'PRICE', 9, ink) + rr(12, 24, 46, 5, 2.5, ink) + rr(18, 33, 34, 4, 2, '#b9791e') + circle(35, 0, 3, '#9fb6bd')) +
+    turn(350, 60, 8, rr(0, 0, 70, 44, 4, gold) + label(35, 17, 'PRICE', 9, ink) + rr(12, 24, 46, 5, 2.5, ink) + rr(18, 33, 34, 4, 2, '#b9791e') + circle(35, 0, 3, '#9daabf')) +
     line('384,58 384,40', ink, 1.2) +
     balloon(52, 58, gold, 0.9) +
     balloon(72, 66, teal, 0.8) +

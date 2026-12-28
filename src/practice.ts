@@ -1,6 +1,8 @@
-import { createGame, finances, play } from './game.ts'
-import type { Game } from './game.ts'
+import { createGame, finances, interest, play, quitting } from './game.ts'
+import type { Game, Holding } from './game.ts'
+import { incomeScenario } from './investments.ts'
 import { large, small } from './listings.ts'
+import { businesses, trading } from './world.ts'
 
 const first = () => 0
 const ana = { name: 'Ana', job: 0, dream: 4 }
@@ -75,13 +77,22 @@ export function partnership(share: number) {
   ].map(side => ({ ...side, result: side.monthly * months + side.proceeds - kiosk.price / 2 }))
 }
 
-export function clubCase() {
+// Ana before she quits. The two blocks pay her bills, but only just without the car wash.
+export function exitCase() {
   const game = createGame([ana])
   const block = large.find(a => a.name === 'Eight-unit apartments' && a.price === 13500)!
   const wash = large.find(a => a.name === 'Car wash' && a.price === 9200)!
-  Object.assign(game.players[0], { cash: 1400000, assets: [block, block, wash] })
-  const city = startCase(game)
-  // Two twos reach the ferry fleet. Two threes from there reach Ana's dream port.
-  const club = play(city, { type: 'enter' })
-  return { city, wash, offer: play(club, { type: 'roll' }, () => 1) }
+  Object.assign(game.players[0], { cash: 24000, assets: [block, block, wash] })
+  const player = startCase(game).players[0]
+  const month = (lost: number) => quitting({ ...player,
+    assets: [block, block, { ...wash, income: incomeScenario(wash, lost).received }] }).flow
+  return { player, wash, month }
+}
+
+// Two businesses that cost about the same and earn about the same, until sales fall.
+export const rivals = ['Courier depot', 'Climbing gym'].map(name => businesses.find(a => a.name === name)!)
+export const badYear = -10
+export function businessMonth(a: Holding, change = 0) {
+  const month = trading({ market: 100, trends: {} }, a, change)
+  return { ...month, left: month.profit - interest(a) }
 }

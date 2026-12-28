@@ -1,9 +1,9 @@
 {
-  "name": "capital-bay",
+  "name": "red-pill",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Capital Bay financial strategy game",
+  "description": "Red Pill, a game about getting out of the rat race",
   "engines": {
     "node": ">=24.14"
   },
@@ -22,8 +22,9 @@
     "smoke:web": "node smoke.mjs",
     "deploy": "node release.mjs",
     "reports": "node reports.mjs",
+    "games": "node reports.mjs games",
     "native": "npm run build -- --mode native && cap sync",
-    "art": "node art.mjs && node postcards.mjs && node scenes.mjs"
+    "art": "node art.mjs && node scenes.mjs && node businesses.mjs && node dreams.mjs"
   },
   "keywords": [
     "cashflow",
@@ -36,8 +37,7 @@
     "@capacitor/android": "^8.7.1",
     "@capacitor/core": "^8.7.1",
     "@capacitor/ios": "^8.7.1",
-    "@fontsource-variable/dm-sans": "^5.3.1",
-    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/mona-sans": "5.3.1",
     "express": "^5.2.1",
     "express-rate-limit": "^8.3.0",
     "lucide-react": "^1.93.0",

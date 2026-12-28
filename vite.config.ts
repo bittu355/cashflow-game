@@ -33,17 +33,17 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === 'native',
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'bay.webp', 'mark.svg'],
+      includeAssets: ['apple-touch-icon.png', 'land.svg', 'mark.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
         navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
       },
       manifest: {
-        name: 'Capital Bay',
-        short_name: 'Capital Bay',
-        description: 'Build a portfolio and fund your dream in a coastal financial strategy game.',
-        theme_color: '#103f42',
-        background_color: '#a7dfdf',
+        name: 'Red Pill',
+        short_name: 'Red Pill',
+        description: 'Get out of the loop, run real businesses and pay for your dream.',
+        theme_color: '#2f55b4',
+        background_color: '#2f55b4',
         icons: [
           {
             src: 'pwa-192x192.png',

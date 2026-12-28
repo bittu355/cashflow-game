@@ -6,16 +6,14 @@
 }
 .lobby-title {
   margin-inline: calc(-1 * var(--inset));
-  background: linear-gradient(90deg, #092f36, #092f36bb 52%, transparent 80%),
-    url('/pier.webp') center / cover;
+  background: var(--ink);
   color: var(--paper);
-  border-radius: 24px 24px 0 0;
-  border-bottom: 3px solid var(--gold);
+  border-radius: 28px 28px 0 0;
   padding: 20px var(--inset);
 }
-.lobby-title small {
+.lobby .lobby-title small {
   margin-top: 5px;
-  color: var(--gold);
+  color: var(--sun);
 }
 .lobby-title h2 {
   font-size: clamp(23px, 7vw, 30px);
@@ -36,8 +34,8 @@
 .ticket > div:first-child {
   padding-inline: clamp(3px, 1.5vw, 12px);
 }
-.ticket small {
-  color: #c6e7dd;
+.lobby .ticket small {
+  color: #c7cfe6;
 }
 .ticket .code {
   width: 100%;
@@ -55,16 +53,16 @@
   min-height: 44px;
   padding: 7px 12px;
   gap: 6px;
-  background: var(--gold);
-  color: var(--deep);
+  background: var(--sun);
+  color: var(--ink);
   border-radius: 12px;
   font-size: 15px;
 }
 .ticket button:focus-visible {
-  outline-color: var(--gold);
+  outline-color: var(--sun);
 }
 .ticket-qr {
-  border-left: 2px dashed #92b7ac;
+  border-left: 2px dashed #8294c7;
   padding: 0 0 0 clamp(7px, 2vw, 14px);
 }
 .ticket-qr svg {

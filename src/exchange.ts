@@ -6,20 +6,20 @@ import type { Holding } from './listings.ts'
 export const issuers = [
   { symbol: 'WAKE', name: 'Wake Robotics', type: 'Stock', dividend: 0,
     prices: [6, 12, 20, 32, 48, 68],
-    story: 'A port trial could put a robot on every cargo crane. So far, every dollar goes back into testing.' },
-  { symbol: 'BAY', name: 'Harbor index fund', type: 'Fund', dividend: 2,
+    story: 'A warehouse trial could put a robot at every loading bay. So far, every dollar goes back into testing.' },
+  { symbol: 'MKT', name: 'Whole market fund', type: 'Fund', dividend: 2,
     prices: [34, 42, 50, 58, 64, 76],
-    story: 'One unit spreads your money across the waterfront. The fund pays you part of the profits each month.' },
+    story: 'One unit owns a sliver of five hundred companies. The fund pays you part of the profits each month.' },
   { symbol: 'SUN', name: 'Solar cooperative', type: 'Stock', dividend: 2,
     prices: [22, 28, 36, 44, 54, 62],
     story: 'Schools lease their roofs to the cooperative. The panels earn income even when the market is down.' },
   { symbol: 'GOLD', name: 'Minted gold', type: 'Metal', dividend: 0,
     prices: [50, 64, 78, 94, 112, 132],
     story: 'The mint trades small gold bars by weight. There is no monthly income. Only a higher sale price pays you.' },
-  { symbol: 'KELP', name: 'Kelp Biotech', type: 'Stock', dividend: 0,
+  { symbol: 'CURE', name: 'Cure Biotech', type: 'Stock', dividend: 0,
     prices: [4, 10, 16, 26, 40, 58],
-    story: 'A small laboratory is testing a medicine made from seaweed. It pays no dividend, and its price swings on every result.' },
-  { symbol: 'GRID', name: 'Bay Power preferred', type: 'Stock', dividend: 4,
+    story: 'A small laboratory is testing a medicine grown in moss. It pays no dividend, and its price swings on every result.' },
+  { symbol: 'GRID', name: 'City Power preferred', type: 'Stock', dividend: 4,
     prices: [96, 98, 100, 100, 102, 104],
     story: 'The regulator sets what the power company can charge, so the price hardly moves. You buy it for the steady dividend.' },
 ]
@@ -127,7 +127,7 @@ function rebase(g: Game, security: number) {
   }
 }
 
-// One share card names one security. Its drawer may buy; any city player who holds it may sell.
+// One share card names one security. Its drawer may buy; anyone who holds it may sell.
 export function openExchange(g: Game, rng: Random, featured: number, split = false) {
   g.exchange = true
   g.featured = featured
@@ -172,7 +172,7 @@ export function otherSeats(g: Game, eligible: (p: Player) => boolean) {
   return g.players.map((_, i) => (g.roller + i) % g.players.length)
     .filter((seat) => {
       const p = g.players[seat]
-      return seat !== g.roller && p.freeAt === null && !p.out && eligible(p)
+      return seat !== g.roller && !p.out && eligible(p)
     })
 }
 

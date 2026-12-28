@@ -1,3 +1,5 @@
+import type { Sector } from './world.ts'
+
 export type Holding = {
   name: string
   kind: 'Property' | 'Business' | 'Shares'
@@ -5,12 +7,16 @@ export type Holding = {
   income: number
   mortgage: number
   boughtAt?: number
-  club?: boolean
   special?: 'deposit' | 'land' | 'startup' | 'partner' | 'restoration'
   units?: number
   security?: number
   remaining?: number
-  trial?: boolean
+  // Businesses outside the Loop: usual monthly sales and costs, and the manager's pay within those costs.
+  sector?: Sector
+  sales?: number
+  costs?: number
+  wage?: number
+  rate?: number
 }
 
 // Price is cash due at closing. Mortgage is the attached debt, including business loans.
@@ -117,28 +123,13 @@ export const groups = {
   commercial: named('Parking spaces', 'Lock-up garages', 'Self-storage units', 'Row of shops'),
   business: (a: Holding) => a.kind === 'Business' && a.special !== 'partner',
   land: (a: Holding) => a.special === 'land',
+  food: (a: Holding) => a.sector === 'food',
+  leisure: (a: Holding) => a.sector === 'leisure',
+  care: (a: Holding) => a.sector === 'care',
+  goods: (a: Holding) => a.sector === 'goods',
 }
 export type Group = keyof typeof groups
 
-// Each address has one concession for the whole table, not a repeatable purchase.
-export const ventures = [
-  asset('Offshore wind farm', 'Business', 420000, 7500),
-  asset('Reef ferry fleet', 'Business', 750000, 12000),
-  asset('Cold storage network', 'Business', 960000, 15500),
-  asset('Island air service', 'Business', 680000, 20000, 0, { trial: true }),
-  asset('Drydock works', 'Business', 1120000, 17500),
-  asset('Marine cable company', 'Business', 1380000, 23000),
-]
-export const developments = [
-  asset('Clifftop lodge', 'Property', 440000, 12000, 0, { trial: true }),
-  asset('City tram trust', 'Shares', 320000, 5500),
-  asset('Shipyard studios', 'Property', 480000, 8500),
-  asset('Marina hotel', 'Property', 990000, 18500),
-  asset('Freight terminal', 'Property', 1280000, 22000),
-  asset('Estuary rail fund', 'Shares', 630000, 10500),
-]
-
-export const concessions = ventures.flatMap((v, i) => [v, developments[i]])
 export const marketLevels = [78, 89, 100, 111, 122]
 export const propertyFee = 2
 export const counterPoints = 8

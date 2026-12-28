@@ -1,13 +1,13 @@
 import type { Holding } from './listings.ts'
 
-// One picture per subject, so the card shows what it is about. The harbour views belong to the Club.
+// One picture per subject, so the card shows what it is about.
 export type Scene =
-  | 'pier' | 'village' | 'market' | 'storm' | 'sunset' | 'club' | 'shipyard'
+  | 'market' | 'storm' | 'bakery' | 'cowork' | 'nursery' | 'climbing' | 'factory' | 'solar' | 'farm' | 'campsite' | 'station'
   | 'payday' | 'deals' | 'shares' | 'gold' | 'bank' | 'house' | 'townhomes' | 'apartments' | 'garages'
   | 'land' | 'shops' | 'laundromat' | 'carwash' | 'vending' | 'foodcart' | 'startup' | 'partnership'
-  | 'renovation' | 'inn' | 'shopping' | 'boat' | 'travel' | 'dining' | 'clinic' | 'carrepair' | 'school'
-  | 'moving' | 'baby' | 'downsized' | 'charity' | 'inspection' | 'blackout' | 'delivery' | 'audit'
-  | 'lawsuit' | 'divorce' | 'windfarm' | 'airport' | 'hotel' | 'rail' | 'pet' | 'sport' | 'party' | 'showroom'
+  | 'renovation' | 'inn' | 'shopping' | 'motorbike' | 'travel' | 'dining' | 'clinic' | 'carrepair' | 'school'
+  | 'moving' | 'baby' | 'downsized' | 'charity' | 'inspection' | 'blackout' | 'delivery'
+  | 'lawsuit' | 'hotel' | 'pet' | 'sport' | 'party' | 'showroom'
 export type Story = { title: string; text: string; scene: Scene }
 
 export function tale(scene: Scene, title: string, text: string): Story {
@@ -18,7 +18,7 @@ export const spending = [
   { ...tale('dining', 'The last two seats', 'The cashier remembers you promised to take your family to the festival. The tickets are non-refundable.'), cost: 180, perChild: 60 },
   { ...tale('renovation', 'The kitchen is already in the van', 'The shop delivers new cupboards before the old ones come down. The installer offers to put the bill on store credit.'), cost: 1900, debt: 'store' },
   { ...tale('travel', 'An extra weekend', 'You changed your return date for a family wedding. The hotel adds two more nights and an extra bed for each child.'), cost: 320, perChild: 80 },
-  { ...tale('boat', 'A boat with your name on it', 'The dealer has painted your name on the hull. Pay the balance or finance it and add a monthly bill.'), cost: 4500, debt: 'consumer' },
+  { ...tale('motorbike', 'A motorbike with your name on it', 'The dealer has painted your initials on the tank. Pay the balance or finance it and add a monthly bill.'), cost: 4500, debt: 'consumer' },
   { ...tale('shopping', 'The home cinema', 'The screen fits perfectly between the windows. Your credit card has room for it, but will next month’s budget?'), cost: 1300, debt: 'card' },
   { ...tale('shopping', 'Growing out of everything', 'Summer starts and nothing fits. Swimming things, sandals and new shoes go in the basket.'), cost: 90, perChild: 120 },
   { ...tale('shopping', 'Two wheels for the commute', 'You test a folding bike and ride it straight home. The shop offers a payment plan.'), cost: 1100, debt: 'store' },
@@ -55,7 +55,7 @@ export const spending = [
   { ...tale('renovation', 'The boiler gives up', 'No heating and no hot water. The engineer says the boiler cannot be repaired and fits a new one.'), cost: 1350 },
   { ...tale('renovation', 'A fence blown down', 'A windy night flattens the garden fence. The neighbours agree it is yours to replace.'), cost: 480 },
   { ...tale('showroom', 'A newer car', 'The dealer offers a good price for your old car against a newer one. You can pay the difference today or finance it.'), cost: 3800, debt: 'consumer' },
-  { ...tale('travel', 'A long weekend away', 'Two nights by the sea turn into three. The hotel and the meals go on your card.'), cost: 740, debt: 'card' },
+  { ...tale('travel', 'A long weekend away', 'Two nights in the hills turn into three. The hotel and the meals go on your card.'), cost: 740, debt: 'card' },
   { ...tale('sport', 'Season tickets', 'Your team has been promoted. Two seats for every home game sell out within the hour, and you have them.'), cost: 880 },
 ] as const
 
@@ -130,17 +130,17 @@ export const community = [
   tale(
     'charity',
     'Empty shelves at the food bank',
-    'The food bank is running low before winter. Fill its shelves and a grateful volunteer lends you a fast ferry pass.',
+    'The food bank is running low before winter. Fill its shelves and the volunteers will remember it. Three favours are coming your way.',
   ),
   tale(
     'charity',
     'Skills for new arrivals',
-    'Mira teaches job skills to people new to town. Cover the room for a term in exchange for a fast ferry pass.',
+    'Mira teaches job skills to people new to town. Cover the room for a term and you will know people everywhere. That is worth three favours.',
   ),
   tale(
     'charity',
     'Lights in the library',
-    'The library has space for a weekend money workshop. Sponsors receive a fast ferry pass.',
+    'The library has space for a weekend money workshop. The regulars look after their own, and today that means you: three favours.',
   ),
 ]
 
@@ -167,19 +167,12 @@ export const family = [
   ),
 ]
 
-export const ports = [
-  tale('club', 'Beacon Point', 'At the foot of the lighthouse two crews wait for funding. One will put to sea, the other will bring the old light back.'),
-  tale('sunset', 'Reef Gardens', 'Through the open rehearsal room windows you can hear the reef breaking. The council is ready to back a dream tonight.'),
-  tale('village', 'School Hill', 'Students trace a winding path from the college to the ridge. A gift here can open a classroom or a quiet retreat.'),
-  tale('pier', 'River Steps', 'A projector hums beside a stack of saplings. A film festival and a new riverbank both need a sponsor.'),
-]
-
 export const disruption = {
   Property: [
     tale(
       'storm',
       'Water in the basements',
-      'A king tide floods the low streets. Hire a pumping crew tonight or risk losing rent if tenants have to move out.',
+      'A burst main floods the low streets. Hire a pumping crew tonight or risk losing rent if tenants have to move out.',
     ),
     tale(
       'inspection',
@@ -251,18 +244,6 @@ export const leads: Record<string, Story> = {
   'Bed and breakfast': tale('inn', 'Six rooms and a garden', 'A couple is retiring from their bed and breakfast. Bookings run to the end of summer and the loan can stay in place.'),
   'Apartment complex': tale('apartments', 'Twenty-four mailboxes', 'A developer needs cash for the next project and is selling a 24-unit complex. Few buyers can cover the down payment.'),
   'Self-storage units': tale('garages', 'Boxes behind every door', 'Sixty storage units sit behind one gate on the bypass. People pay each month to keep what does not fit at home.'),
-  'Offshore wind farm': tale('windfarm', 'A wind farm changes hands', 'The grid has signed a long supply agreement. The builder wants to sell the operating business to start the next farm.'),
-  'Reef ferry fleet': tale('pier', 'Five islands, one ticket', 'Rival ferry captains want to run a single timetable. They need an owner to bring the whole fleet under one roof.'),
-  'Cold storage network': tale('delivery', 'The frozen corridor', 'A seafood exporter wants your cold rooms at every port. Buy the regional network and take on its power bill.'),
-  'Island air service': tale('airport', 'The runway reopens', 'The island airport is taking flights again. A regional airline is selling its routes and aircraft as a single business.'),
-  'Drydock works': tale('shipyard', 'A yard big enough', 'The port has one drydock large enough for the new ferries. The owner is retiring with two years of repairs booked.'),
-  'Marine cable company': tale('club', 'A line across the strait', 'Three island councils have signed up for faster internet. The contractor needs an owner for the undersea network.'),
-  'Clifftop lodge': tale('hotel', 'Rooms above the clouds', 'A travel magazine put the lodge on its cover. The owners will sell before the first winter bills arrive.'),
-  'City tram trust': tale('rail', 'The midnight tram', 'The city wants a late service from the docks. The tram trust is opening a round of funding to Club members.'),
-  'Shipyard studios': tale('shipyard', 'From ship hulls to film sets', 'A director wants to turn the old sheds into soundstages. The project needs a landlord willing to finance the conversion.'),
-  'Marina hotel': tale('hotel', 'The hotel at Pier Nine', 'The lobby is full for the first time in years. An operator wants a long lease if you buy the waterfront hotel.'),
-  'Freight terminal': tale('shipyard', 'A bid for the east pier', 'The city is selling the terminal used by its biggest freight carriers. A tenant has signed, but you must pay for the whole site in cash.'),
-  'Estuary rail fund': tale('rail', 'A rail line after dark', 'The last gap in the estuary route is closing. A transport fund gives members a share of future freight income.'),
 }
 
 // The second and later cards of one kind. Each explains why its price, loan and income differ.
@@ -406,31 +387,11 @@ export const owners: Record<string, Buyer> = {
     motive: 'A bakery wants to link the shops with a shared kitchen. Your block is the last piece of the plan.',
     closing: 'The builders mark out the new kitchen. The bakery stays open next door.',
   },
-  'Clifftop lodge': {
-    name: 'Cloudline Retreats',
-    motive: 'A hiking company has sold out its next season. It wants the lodge for its guides and guests.',
-    closing: 'The guides hang trail maps where the old booking desk used to be.',
-  },
-  'Shipyard studios': {
-    name: 'Lantern Pictures',
-    motive: 'A film series just got a second season. The producers want to own the sets rather than move again.',
-    closing: 'The crew cancels the moving trucks and starts work on the next set.',
-  },
-  'Marina hotel': {
-    name: 'The Coral Group',
-    motive: 'A hotelier wants a flagship by the water and has made you a bid before the regatta.',
-    closing: 'The new sign is lit just as the first racing yacht comes in.',
-  },
-  'Freight terminal': {
-    name: 'Eastbound Cargo',
-    motive: 'Container traffic has doubled on the east pier. The carrier wants to control its own unloading times.',
-    closing: 'The carrier adds a night shift and clears the queue by dawn.',
-  },
 }
 export const buyers: Record<Holding['kind'], Buyer[]> = {
   Property: [
     {
-      name: 'The waterfront trust',
+      name: 'The tram line trust',
       motive:
         'A new tram stop is planned nearby. The trust is buying property along the line before construction starts.',
       closing: 'The survey crew arrives to mark out the tram stop the very next morning.',
@@ -442,10 +403,10 @@ export const buyers: Record<Holding['kind'], Buyer[]> = {
       closing: 'The youngest Avery rushes the deed to the bank with ten minutes to spare.',
     },
     {
-      name: 'Harbor Pension Fund',
+      name: 'The Nurses’ Pension Fund',
       motive:
-        'The fund is looking for rental income for retired dockworkers. Your building made the shortlist.',
-      closing: 'The trustees add the first rent cheque to the dockworkers’ pension fund.',
+        'The fund is looking for rental income for retired nurses. Your building made the shortlist.',
+      closing: 'The trustees add the first rent cheque to the nurses’ pension fund.',
     },
   ],
   Business: [
@@ -456,10 +417,10 @@ export const buyers: Record<Holding['kind'], Buyer[]> = {
       closing: 'Everyone takes a turn signing. Tomorrow they come to work as owners.',
     },
     {
-      name: 'West Quay Group',
+      name: 'Westgate Group',
       motive:
         'A competitor needs a local operation before the summer season. Buying yours would save a year of setup.',
-      closing: 'West Quay keeps the local team and starts taking summer bookings.',
+      closing: 'Westgate keeps the local team and starts taking summer bookings.',
     },
     {
       name: 'Mira, a local founder',
@@ -470,19 +431,19 @@ export const buyers: Record<Holding['kind'], Buyer[]> = {
   ],
   Shares: [
     {
-      name: 'Beacon Capital',
+      name: 'Northlight Capital',
       motive:
         'A fund needs to finish a large purchase before the market closes. It will pay extra for your shares today.',
-      closing: 'Your trade is the last one Beacon needed before the closing bell.',
+      closing: 'Your trade is the last one Northlight needed before the closing bell.',
     },
     {
-      name: 'Island Savings',
+      name: 'The Tuesday Savings Club',
       motive:
         'A savings club has cash to invest. It wants your entire position in one trade before its annual meeting.',
       closing: 'At the annual meeting, members vote to save their first dividend for a rainy day.',
     },
     {
-      name: 'Keel Partners',
+      name: 'Lowe and Partners',
       motive:
         'A portfolio manager is short of the stake promised to clients. Your shares could close the gap.',
       closing: 'The manager calls the last investor to confirm the purchase is complete.',

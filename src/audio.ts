@@ -131,7 +131,7 @@ const voices: Record<Cue, Voice> = {
   closed: (o, t) => tone(o, t, G4, 0.45, { type: 'triangle', to: C3, g: 0.1 }),
   shortfall: (o, t) => notes(o, t, [[0, 740, 0.09], [0.14, 740, 0.09], [0.28, 587, 0.16]], { type: 'triangle', g: 0.11 }),
 
-  // City spaces.
+  // Spaces in the Loop.
   deal: (o, t) => {
     noise(o, t, 0.09, { f: 1200, to: 4200, g: 0.09 })
     return tone(o, t + 0.04, E5, 0.1, { g: 0.07 })
@@ -183,12 +183,13 @@ const voices: Record<Cue, Voice> = {
     thud(o, t, 0.12)
     return 0.05 + bell(o, t + 0.05, B5, 0.3, 0.07)
   },
-  // Harbor Club spaces.
-  port: (o, t) => {
-    tone(o, t, D3, 0.55, { type: 'triangle', g: 0.14, a: 0.08, hold: 0.7 })
-    return tone(o, t, 185, 0.55, { type: 'triangle', g: 0.09, a: 0.08, hold: 0.7 })
+  // Outside the Loop.
+  yearEnd: (o, t) => {
+    bells(o, t, [[0, G4, 0.5], [0.13, C5, 0.5], [0.26, E5, 0.6]], 0.08)
+    coin(o, t + 0.34)
+    return 0.46 + coin(o, t + 0.46, 0.06)
   },
-  venture: (o, t) => {
+  forSale: (o, t) => {
     noise(o, t, 0.12, { f: 900, to: 3600, g: 0.05 })
     return notes(o, t + 0.03, [[0, C3, 0.4], [0.1, G3, 0.35], [0.2, C4, 0.4]], { type: 'triangle', g: 0.1, a: 0.02 })
   },
@@ -197,25 +198,13 @@ const voices: Record<Cue, Voice> = {
     return bell(o, t, C6, 0.3, 0.06)
   },
   taken: (o, t) => tone(o, t, G3, 0.16, { type: 'triangle', to: D3, g: 0.13 }),
-  audit: (o, t) => {
-    for (let i = 0; i < 4; i++) tick(o, t + i * 0.05, 0.06, 4000)
-    return 0.22 + notes(o, t + 0.22, [[0, E4, 0.14], [0.13, C4, 0.3]], { type: 'triangle', g: 0.11 })
+  headline: (o, t) => {
+    noise(o, t, 0.16, { f: 1400, to: 4200, g: 0.09 })
+    return 0.12 + thud(o, t + 0.14, 0.12, 200)
   },
-  lawsuit: (o, t) => {
-    for (const at of [0, 0.22]) {
-      thud(o, t + at, 0.26, 150)
-      noise(o, t + at, 0.02, { f: 1200, q: 2, g: 0.1 })
-    }
-    return 0.34
-  },
-  divorce: (o, t) => {
-    noise(o, t, 0.26, { f: 3200, to: 500, q: 2, g: 0.08 })
-    return 0.28 + notes(o, t + 0.28, [[0, E4, 0.2], [0.2, C4, 0.45]], { type: 'triangle', g: 0.1 })
-  },
-  marker: (o, t) => {
-    tick(o, t, 0.06, 1800)
-    return notes(o, t + 0.02, [[0, A5, 0.07], [0.07, 1174.66, 0.16]], { type: 'triangle', g: 0.07 })
-  },
+  slump: (o, t) => notes(o, t, [[0, E4, 0.16], [0.14, C4, 0.16], [0.28, A3, 0.34]], { type: 'triangle', g: 0.11 }),
+  life: (o, t) => bells(o, t, [[0, A4, 0.5], [0.2, E5, 0.7]], 0.09),
+  agreed: (o, t) => bells(o, t, [[0, F4, 0.4], [0.09, A4, 0.4], [0.18, C5, 0.7]], 0.09),
   // Turning over a deal card, then one sound for each kind of deal.
   drew: (o, t) => {
     noise(o, t, 0.06, { f: 1800, to: 3600, g: 0.1 })
@@ -256,7 +245,6 @@ const voices: Record<Cue, Voice> = {
     thud(o, t, 0.1)
     return 0.05 + bells(o, t + 0.05, [[0, B5, 0.09], [0.07, E6, 0.45], [0.07, G6, 0.4]], 0.08)
   },
-  failed: (o, t) => notes(o, t, [[0, 123.47, 0.16], [0.15, 98, 0.26]], { type: 'triangle', g: 0.16, a: 0.01 }),
   sold: (o, t) => {
     const fall = [2637, 2349, 2093, 2637]
     for (const [i, f] of fall.entries()) tone(o, t + i * 0.05, f, 0.07, { g: 0.08 })
@@ -300,12 +288,23 @@ const voices: Record<Cue, Voice> = {
   },
   countered: (o, t) => bells(o, t, [[0, E5, 0.15], [0.12, G5, 0.3]], 0.08),
   // Milestones and endings.
-  entered: (o, t) => {
-    tone(o, t, D3, 0.5, { type: 'triangle', g: 0.13, a: 0.08, hold: 0.7 })
-    notes(o, t + 0.42, [[0, C4, 0.14], [0.12, E4, 0.14], [0.24, G4, 0.14], [0.36, C5, 0.5]], { type: 'triangle', g: 0.11, a: 0.01 })
-    return 0.78 + bells(o, t + 0.78, [[0, E5, 0.6], [0, G5, 0.6], [0.05, C6, 0.8]], 0.06)
+  // A door opens, then the room gets bigger.
+  quit: (o, t) => {
+    tick(o, t, 0.08, 1500)
+    noise(o, t + 0.05, 0.5, { f: 300, to: 2400, q: 0.8, g: 0.09 })
+    notes(o, t + 0.42, [[0, C4, 0.16], [0.13, G4, 0.16], [0.26, C5, 0.16], [0.39, E5, 0.6]], { type: 'triangle', g: 0.11, a: 0.01 })
+    return 0.85 + bells(o, t + 0.85, [[0, G5, 0.7], [0.08, C6, 0.7], [0.16, E6, 0.9]], 0.06)
   },
-  funded: (o, t) => bells(o, t, [[0, C5, 0.2], [0.05, E5, 0.2], [0.1, G5, 0.2], [0.15, C6, 0.3], [0.2, E6, 0.4], [0.25, G6, 0.6]], 0.06),
+  // The alarm clock again.
+  returned: (o, t) => {
+    for (const at of [0, 0.13, 0.26, 0.52, 0.65, 0.78]) tone(o, t + at, 1980, 0.08, { type: 'square', g: 0.03 })
+    return 0.9
+  },
+  hired: (o, t) => {
+    thud(o, t, 0.12, 180)
+    return 0.1 + bell(o, t + 0.1, G5, 0.3, 0.07)
+  },
+  stage: (o, t) => bells(o, t, [[0, C5, 0.2], [0.05, E5, 0.2], [0.1, G5, 0.2], [0.15, C6, 0.3], [0.2, E6, 0.4], [0.25, G6, 0.6]], 0.06),
   bankrupt: (o, t) => {
     thud(o, t, 0.24, 150)
     return 0.12 + notes(o, t + 0.12, [[0, A4, 0.18], [0.16, F4, 0.18], [0.32, D4, 0.18], [0.48, 233.08, 0.5]], { type: 'triangle', g: 0.1 })

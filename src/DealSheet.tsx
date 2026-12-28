@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Building2, Calculator, ChevronRight, Store } from 'lucide-react'
+import { ArrowRight, Building2, Calculator, ChevronRight, Store } from 'lucide-react'
 import {
   availableCredit, creditRate, debtCost, debtKeys, debts, disruptionCost,
-  loanRate, loanStep, money, net, repayableCredit, roundLoan, service,
+  interest as loanInterest, loanRate, loanStep, money, net, quitting, repayableCredit, roundLoan,
 } from './game'
 import type { Game } from './game'
 import { dealPreview, incomeScenario, stories } from './investments'
@@ -17,6 +17,7 @@ import { EntryPreview } from './Worksheet'
 import './deals.css'
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${money(n)}`
+const percent = (share: number) => `${Math.floor(share * 100)}%`
 const digits = (text: string) => /^\d{1,9}$/.test(text)
 
 export function DealRisk({ deal, termsOnly }: { deal: DealPreview; termsOnly?: boolean }) {
@@ -140,7 +141,7 @@ function Feedback({ work, deal }: { work: DealWork; deal: DealPreview }) {
   const target = shortfall ? loan : cash
   const correct = Number(draft.first) === target
   const answers: Record<Detail, number> = {
-    due: asset.price + deal.fee, gross: asset.income, attached: service(asset.mortgage),
+    due: asset.price + deal.fee, gross: asset.income, attached: loanInterest(asset),
     interest, reserve: cash, loss: combined - asset.income + incomeScenario(asset, 50).received,
   }
   return (
@@ -174,12 +175,13 @@ export function Impact({ deal, feeTo, children }: { deal: DealPreview; feeTo?: s
         <Line label={fromStart ? other ? 'Since this offer' : bank ? 'Including bank credit' : 'Monthly change' : 'Change from now'}>{signed(combined)}/mo</Line>
         <Change label="Household cashflow" before={before.flow} after={after.flow} />
         <Line label="Cash left">{money(cash)}</Line>
+        <Line label="Your life, paid for by investments">{percent(quitting(player).share)} <ArrowRight aria-label="becomes" size={15} /> {percent(deal.progress.share)}</Line>
       </div>
       {cash < after.expenses && <small>{cash === 0 ? 'No cash reserve remains.' : 'Less than one month of bills remains in cash.'} What would cover a repair?</small>}
       {children}
       <h3>Each game month</h3>
       <Line label={a.kind === 'Property' ? 'Rent' : 'Payout'}>{signed(a.income)}</Line>
-      {!!a.mortgage && <Line label={`${a.kind === 'Property' ? 'Mortgage' : 'Business loan'} · ${loanRate}% of ${money(a.mortgage)}`}>{money(-service(a.mortgage))}</Line>}
+      {!!a.mortgage && <Line label={`${a.kind === 'Property' ? 'Mortgage' : 'Business loan'} · ${loanRate}% of ${money(a.mortgage)}`}>{money(-loanInterest(a))}</Line>}
       {(!!a.mortgage || !!interest) && <Line label="Investment alone">{signed(net(a))}/mo</Line>}
       {!!interest && <Line label={`Bank · ${creditRate}% ${bank < 0 ? 'saved' : 'on'} ${money(Math.abs(bank))}`}>{signed(-interest)}/mo</Line>}
       {bank > 0 && net(a) > 0 && <small>The bank interest stops when you repay the {money(bank)}. {a.name} alone then adds {money(net(a))} a month.</small>}
@@ -275,24 +277,23 @@ function Alternatives({ game, deal }: { game: Game; deal: DealPreview }) {
 
 function Analysis({ game, deal }: { game: Game; deal: DealPreview }) {
   const { after, before, asset: a, entries, progress, fee } = deal
-  const gap = after.expenses - after.income
   return (
     <>
+      <StressTest asset={a} impact={deal} />
+      <ExitScenario game={game} deal={deal} />
       <details>
-        <summary>Net worth &amp; financial freedom</summary>
+        <summary>Net worth and quitting</summary>
         <Change label="Net worth" before={before.worth} after={after.worth} />
         <p>Cash and debt fund an investment recorded at cost.{fee ? ` The ${money(fee)} fee reduces net worth once.` : ' Buying it does not by itself create wealth.'}</p>
-        <Change label="Non-salary income" before={before.income} after={after.income} />
+        <Change label="Passive income" before={before.income} after={after.income} />
         <Change label="Monthly expenses" before={before.expenses} after={after.expenses} />
-        <Change label="Uncovered bills" before={Math.max(0, before.expenses - before.income)} after={Math.max(0, gap)} />
-        <p>{progress.ready ? 'Eligible for the Club before the next roll.' : progress.covered ?
-          'Income covers the bills. A pending contract must settle before you can enter.' :
-          `You need ${money(gap + 1)} more per month to earn more than your expenses without a salary.`}</p>
+        <Change label="Monthly cashflow without the job" before={quitting(deal.player).flow} after={progress.flow} />
+        <p>{progress.ready ? 'You could quit before your next roll.' : progress.covered ?
+          'Your investments would pay for your life. Clear the bank loan or contract first, then you can quit.' :
+          `Quit then and you would be ${money(-progress.flow)} short every month.`}</p>
         {net(a) > 0 && <p>Investment alone: {money(net(a))} per month on {money(a.price)} down, or {(100 * net(a) / a.price).toFixed(1)}% per game month. That recovers the down payment in {Math.ceil(a.price / net(a))} paydays at a constant payout, before bank credit or fees. Rates are accelerated for play.</p>}
       </details>
       <EntryPreview entries={entries} />
-      <StressTest asset={a} impact={deal} />
-      <ExitScenario game={game} deal={deal} />
     </>
   )
 }

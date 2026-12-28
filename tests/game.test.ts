@@ -24,10 +24,11 @@ test('the first payday and one-off savings reconcile for every household', () =>
     assert.equal(f.worth, p.cash - total(rows.liabilities))
     assert.ok(f.flow > 0)
     const stressed = { ...p, children: 3, credit: availableCredit(p) }
+    assert.ok(stressed.credit <= career.salary * 3 && stressed.credit + 1000 > career.salary * 3)
     assert.ok(finances(stressed).flow < 0, career.name)
     assert.equal(availableCredit(stressed), 0)
   }
-  const g = createGame([{ ...me, name: 'Marina Bot', job: -1 }], 5, first)
+  const g = createGame([{ ...me, name: 'Mona Bot', job: -1 }], 5, first)
   assert.equal(new Set(g.players.map((p) => p.name)).size, 6)
   assert.equal(new Set(g.players.map((p) => p.job)).size, 6)
   assert.equal(g.players.filter((p) => p.bot).length, 5)
@@ -126,7 +127,7 @@ test('bankruptcy follows a sale at half the down payment, halves short-term debt
   assert.equal(fresh.home, p.home)
   assert.equal(fresh.education, p.education)
   assert.equal(fresh.out, false)
-  assert.equal(availableCredit(fresh), 14000)
+  assert.equal(availableCredit(fresh), 13000)
   assert.equal(finances(fresh).flow, finances(createGame([me]).players[0]).flow + 60 + 60 + 10 - 300)
 })
 
@@ -154,7 +155,7 @@ test('seeded automated matches finish with reconciled statements across all jobs
       g = play(g, action, rng)
       const f = finances(g.players[seat])
       assert.ok(Number.isSafeInteger(f.worth) && Number.isSafeInteger(f.flow))
-      assert.equal(f.income - f.expenses, f.passive - f.base)
+      assert.equal(f.worth, f.assets - f.liabilities)
       if (i % 40 === 0) g = JSON.parse(JSON.stringify(g))
     }
     assert.ok(g.winner !== null && g.winner >= 0, `job ${job}`)

@@ -138,7 +138,7 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
             ))}
           </div>
           <p className="note">{p.cash < contract.cost ? 'Not enough cash for this contract.' :
-            `You could lose ${money(contract.cost)}. You cannot join the Club until settlement.`}</p>
+            `You could lose ${money(contract.cost)}. You cannot quit your job until it settles.`}</p>
         </>
       ) : (
         <>
@@ -185,11 +185,8 @@ export function Trading({ game, move }: Choice) {
     <section className="trading" aria-label="Exchange">
       {game.settlements?.[game.active] && <p className="response">{game.settlements[game.active]}</p>}
       <b>{drawer ? 'Only you can buy at this price' : 'Sell at this price or keep your units'}</b>
-      <small>{drawer
-        ? 'Buy as many units as you can afford, or sell what you own. Other owners can sell after you.'
-        : `${game.players[game.roller].name} drew this card, so only they can buy. The price shows the change since the last quote.`}</small>
       <Ticket key={game.featured} game={game} move={move} security={game.featured} />
-      <small>{name} usually trades between {money(low)} and {money(high)}. {income ? `Each unit pays ${money(income)} a month.` : 'It pays no monthly income.'}</small>
+      <small>{!drawer && `${game.players[game.roller].name} drew this card, so only they can buy. `}{name} trades between {money(low)} and {money(high)}. {income ? `Each unit pays ${money(income)} a month.` : 'It pays no monthly income.'}</small>
     </section>
   )
 }

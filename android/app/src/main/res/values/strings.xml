@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Capital Bay</string>
-    <string name="title_activity_main">Capital Bay</string>
+    <string name="app_name">Red Pill</string>
+    <string name="title_activity_main">Red Pill</string>
     <string name="package_name">com.bittu355.capitalbay</string>
     <string name="custom_url_scheme">com.bittu355.capitalbay</string>
 </resources>

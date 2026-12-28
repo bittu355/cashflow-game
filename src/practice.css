@@ -1,13 +1,6 @@
 .landing:has(.practice) {
   padding-bottom: calc(32px + var(--bottom));
 }
-.landing:has(.practice)::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(#082f3614, #092f3699);
-}
 .sheet.practice {
   --gutter: clamp(16px, 4vw, 25px);
   width: min(100%, 508px);
@@ -19,20 +12,10 @@
 .practice .sheet-title {
   gap: 14px;
   padding: 12px var(--gutter);
-  background: var(--ink);
-  border-bottom: 3px solid var(--gold);
-  color: var(--paper);
 }
 .practice .sheet-title h2 {
   font-size: clamp(23px, 6.2vw, 30px);
   outline: none;
-}
-.practice .sheet-title .icon {
-  background: var(--paper);
-  color: var(--ink);
-}
-.practice .icon:focus-visible {
-  outline-color: var(--gold);
 }
 .practice > img {
   width: 100%;
@@ -46,7 +29,7 @@
   padding: 18px var(--gutter) 22px;
 }
 .practice-body p {
-  color: #274f4c;
+  color: #1c2d5a;
   line-height: 1.45;
 }
 .practice-body h3,
@@ -68,7 +51,7 @@
 }
 .practice-body .archive summary {
   min-height: 48px;
-  color: var(--green);
+  color: var(--accent);
 }
 .practice-body textarea {
   display: block;
@@ -77,11 +60,11 @@
   min-height: 56px;
   margin-top: 6px;
   resize: vertical;
-  border: 1.5px solid #9aab99;
+  border: 2px solid #7f92c5;
   border-radius: 12px;
   color: inherit;
-  font: 500 16px/1.4 'DM Sans Variable', sans-serif;
-  background: #fffef7;
+  font: 500 16px/1.4 var(--face);
+  background: #ffffff;
 }
 .practice-cash {
   display: flex;
@@ -98,7 +81,7 @@
 }
 .case-list {
   margin-top: 4px;
-  border-top: 2px dashed #9bb4a5;
+  border-top: 1px solid #8698c9;
 }
 .case-list button {
   width: 100%;
@@ -111,16 +94,16 @@
   border-top: 1px solid var(--edge);
 }
 .case-list span {
-  font: 750 20px/1.12 var(--display);
+  font: 700 19px/1.12 var(--face);
   letter-spacing: -.025em;
 }
 .case-list small {
   margin-top: 4px;
-  font: 550 14px/1.25 'DM Sans Variable', sans-serif;
+  font: 550 14px/1.25 var(--face);
   letter-spacing: 0;
 }
 .case-list svg {
-  color: var(--green);
+  color: var(--accent);
 }
 .case-list svg:last-child {
   width: 18px;
@@ -138,8 +121,8 @@
 }
 .case-terms {
   padding: 10px 14px;
-  background: #fffef7;
-  border-block: 1px dashed #9bb4a5;
+  background: #ffffff;
+  border-block: 1px solid #8698c9;
   scroll-margin-block: 16px;
 }
 .case-terms .calc + p,

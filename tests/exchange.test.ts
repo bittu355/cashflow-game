@@ -9,7 +9,7 @@ const first = () => 0
 const sam = { name: 'Sam', job: 0, dream: 0 }
 const pair = () => createGame([sam, { ...sam, name: 'Lou' }], 0, first)
 
-test('only the player who draws a share card may buy; any city holder may sell, even while missing turns', () => {
+test('only the player who draws a share card may buy; anyone who holds it may sell, even while missing turns or after quitting', () => {
   const g = createGame([sam, ...['B', 'C', 'D'].map((name) => ({ ...sam, name }))], 0, first)
   const lot = stockLot(1, g.quotes[1], 5)
   Object.assign(g.players[1], { skip: 2, assets: [lot] })
@@ -18,16 +18,19 @@ test('only the player who draws a share card may buy; any city holder may sell, 
   g.decks.shares = [1]
   const bell = play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
   assert.equal(bell.featured, 1)
-  assert.deepEqual(bell.queue, [1])
+  assert.deepEqual(bell.queue, [1, 2])
   assert.throws(() => play(bell, { type: 'trade', security: 0, quantity: 3 }))
   const next = play(bell, { type: 'trade', security: 1, quantity: 3 })
+  assert.equal(next.players[0].journey[0].title, 'First investment: Whole market fund')
   assert.deepEqual([next.turn, next.active, next.roller], [1, 1, 0])
   assert.equal(finances(next.players[0]).flow, finances(g.players[0]).flow + 6)
   assert.equal(next.players[0].cash, g.players[0].cash - 3 * bell.quotes[1].price)
   assert.throws(() => play(next, { type: 'draw', size: 'small' }))
   assert.throws(() => play(next, { type: 'trade', security: 1, quantity: 1 }), /drew this card/)
   assert.throws(() => play(next, { type: 'trade', security: 1, quantity: -6 }))
-  const end = play(next, { type: 'trade', security: 1, quantity: -5 })
+  const sold = play(next, { type: 'trade', security: 1, quantity: -5 })
+  assert.deepEqual([sold.turn, sold.active, sold.roller], [1, 2, 0])
+  const end = play(sold, { type: 'pass' })
   assert.deepEqual([end.turn, end.active, end.roller, end.players[1].skip], [3, 2, 2, 1])
   assert.equal(end.players[1].cash, g.players[1].cash + 5 * bell.quotes[1].price)
   assert.deepEqual(end.players[1].assets, [])
@@ -46,7 +49,7 @@ test('partial sales use the oldest units first and book the realised gain, not t
   assert.equal(ticket.profit, 72)
   assert.equal(finances(ticket.after).worth, finances(p).worth + 72)
   assert.equal(ticket.after.cash, two.cash + 550)
-  assert.equal(accounts(ticket.after).income['Harbor index fund dividend'], 8)
+  assert.equal(accounts(ticket.after).income['Whole market fund dividend'], 8)
   assert.throws(() => trade(two, 1, q, -16))
 })
 

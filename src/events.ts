@@ -4,12 +4,12 @@ export const gameEvents = [
   'deal', 'bill', 'baby', 'fullHouse', 'downsized', 'charity',
   'buyer', 'risk', 'repair', 'storm', 'buyout', 'boom', 'growth',
   'shares', 'gold', 'split', 'settled',
-  'port', 'venture', 'owned', 'taken', 'audit', 'lawsuit', 'divorce', 'marker',
+  'yearEnd', 'forSale', 'owned', 'taken', 'headline', 'slump', 'life', 'agreed',
   'drew', 'property', 'business', 'land', 'startup', 'deposit', 'fixer', 'partner',
-  'bought', 'failed', 'sold', 'tradeBuy', 'tradeSell', 'contract',
+  'bought', 'sold', 'tradeBuy', 'tradeSell', 'contract',
   'borrowed', 'repaid', 'financed', 'donated', 'protected',
   'raised', 'withdrawn', 'offered', 'countered',
-  'entered', 'funded', 'bankrupt', 'retired', 'won',
+  'quit', 'returned', 'hired', 'stage', 'bankrupt', 'retired', 'won',
   'passed', 'timeout', 'skipped', 'news',
 ] as const
 export type GameEvent = (typeof gameEvents)[number]

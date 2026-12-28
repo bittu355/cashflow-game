@@ -345,3 +345,9 @@ test('a crash report accepts a code location and nothing else', async ({ request
   expect((await send({ name: 'TypeError', at: 'Ana owes $500' })).status()).toBe(400)
   expect((await send({})).status()).toBe(400)
 })
+
+test('a game count accepts a known kind of game and nothing else', async ({ request }) => {
+  const send = (data: object) => request.post('/api/count', { data })
+  expect((await send({ name: 'solo-quick-start' })).status()).toBe(204)
+  for (const name of ['Ana', 'solo-quick', 'online-quick-start', 7]) expect((await send({ name })).status()).toBe(400)
+})

@@ -4,6 +4,8 @@ import { moveTiming } from './audio'
 import { botMove, play } from './game.ts'
 import type { Game, Move } from './game.ts'
 import type { OpenRoom, RequestBody, Snapshot, Ticket } from './room.ts'
+import { milestone } from './tally'
+import { upgrade } from './upgrade'
 import { useLiveRoom } from './useLiveRoom'
 import { useChatFallback, useTableChat } from './useTableChat'
 
@@ -35,6 +37,15 @@ const host = import.meta.env.VITE_ROOM_ORIGIN || ''
 export const onlineReady = !Capacitor.isNativePlatform() || /^https:\/\//.test(host)
 export const webOrigin = Capacitor.isNativePlatform() ? host : location.origin
 
+// Adds one to a daily total. It carries no name, device or room.
+function countGame(before: Game | null | undefined, after: Game) {
+  const name = milestone(before, after)
+  if (!name || !import.meta.env.PROD || !navigator.onLine) return
+  void fetch(`${host}/api/count`, {
+    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }),
+  }).catch(() => {})
+}
+
 export async function openRooms(): Promise<OpenRoom[]> {
   const response = await fetch(`${host}/api/open`, { cache: 'no-store' })
   if (!response.ok) throw Error('Could not load rooms.')
@@ -42,7 +53,7 @@ export async function openRooms(): Promise<OpenRoom[]> {
 }
 
 export function useSession(left: () => void) {
-  const [local, setLocal] = useState(() => load<Game>(localKey))
+  const [local, setLocal] = useState(() => upgrade(load<Game>(localKey)))
   const [ticket, setTicket] = useState(() => load<Ticket>(roomKey))
   const [room, setRoom] = useState<(Snapshot & { since?: number }) | null>(null)
   const [mode, setMode] = useState<'home' | 'local' | 'online' | 'practice'>('home')
@@ -92,6 +103,7 @@ export function useSession(left: () => void) {
     save(guideKey, enabled ? 'active' : 'done')
   }
   function start(next: Game, deal = false) {
+    countGame(deal ? null : local, next)
     if (deal) {
       const first = next.players.length === 1 && load<string>(guideKey) !== 'done'
       if (first) guideTurn(true)
@@ -243,6 +255,7 @@ export function useSession(left: () => void) {
     const pause = landed || game.last?.events.includes('drew') ? 1450 : 850
     const timer = setTimeout(() => {
       const next = play(game, botMove(game))
+      countGame(game, next)
       setUnsaved(!save(localKey, next))
       setLocal(next)
     }, travel + pause * (paces[pace] ?? 1))

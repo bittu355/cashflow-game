@@ -48,7 +48,7 @@ const pages = [
     left: 'income',
     right: 'expenses',
     result: 'Monthly cashflow',
-    meaning: 'Left each payday',
+    meaning: 'Left each month',
   },
   {
     title: 'Balance sheet',
@@ -136,16 +136,21 @@ export function ChangeLink({ change, show }: { change: StatementChange; show: ()
 }
 
 function explainChange(change: StatementChange) {
-  if (change.transition === 'entered')
-    return `The trust took over your city accounts. Your first payout added ${money(change.cash)} to cash. Salary and household bills no longer appear on your Club statement.`
-  const income = Math.abs(total(change.entries.income))
+  if (change.transition === 'quit')
+    return `Your salary and payroll tax are gone. Everything you own and everything you owe is still here. Tax on profits is new. Monthly cashflow changed by ${signed(change.flow)}.`
+  if (change.transition === 'returned')
+    return `Your salary and payroll tax are back. Monthly cashflow changed by ${signed(change.flow)}.`
+  const income = total(change.entries.income)
+  const tax = change.entries.expenses.Taxes ?? 0
+  const interest = total(change.entries.expenses) - tax
+  const monthly = `Monthly income ${signed(income)}.${interest ? ` Interest ${signed(interest)}.` : ''}${tax ? ` Tax ${signed(tax)}.` : ''} Monthly cashflow changes by ${signed(change.flow)}.`
   const costs = Math.abs(total(change.entries.expenses))
   switch (change.action) {
     case 'buy':
       if (!income && !costs) return 'This transaction adds no regular income today.'
-      return `You collect ${money(income)}${costs ? ` and pay ${money(costs)} in interest` : ''} per month. Monthly cashflow changes by ${signed(change.flow)}.`
+      return monthly
     case 'sell':
-      return `You give up ${money(income)} in income${costs ? ` but save ${money(costs)} in interest` : ''}. Monthly cashflow changes by ${signed(change.flow)}. ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
+      return `${monthly} ${change.worth < 0 ? 'Loss' : 'Gain'} on sale: ${money(Math.abs(change.worth))}.`
     case 'borrow':
       return `Cash and debt both rose by ${money(change.cash)}. Interest takes ${money(costs)} from each payday.`
     case 'repay':
@@ -153,7 +158,7 @@ function explainChange(change: StatementChange) {
     case 'finance':
       return `The cash payment was reversed. You now owe ${money(change.cash)} more and pay an extra ${money(costs)} each month.`
     case 'trade':
-      return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(change.flow)}.`
+      return `Trading changes cash by ${signed(change.cash)}. Your monthly dividends change by ${signed(income)}.${tax ? ` Tax changes by ${signed(tax)}. Monthly cashflow changes by ${signed(change.flow)}.` : ''}`
     case 'contract':
       return 'The contract now counts as an asset. It settles at the next share card, not on payday.'
     case 'swap':
@@ -172,7 +177,12 @@ function explainChange(change: StatementChange) {
     case 'restructure':
       return 'The bank wrote off the unpaid balance and half of your bank, vehicle, card, store and consumer debts. The home mortgage and student loan remain.'
     case 'dream':
-      return 'You used cash to fund a dream. Your recurring income stayed the same.'
+      return `You paid ${money(-change.cash)} towards your dream.${change.flow ? ` Keeping it going costs ${money(-change.flow)} a month.` : ' Your monthly income and bills stayed the same.'}`
+    case 'agree':
+      return change.cash ? 'You paid once. Your monthly income and bills stayed the same.' : `Your bills rose by ${money(-change.flow)} a month.`
+    case 'run':
+    case 'hire':
+      return `The manager’s pay changed the profit of that business. Monthly cashflow changed by ${signed(change.flow)} after tax.`
   }
 }
 
@@ -281,7 +291,7 @@ function StatementPair({
           <strong>{money(amount)}</strong>
         </div>
         <small>
-          {amount < 0 ? (left === 'assets' ? 'Debts exceed assets' : 'Short each payday') : meaning}
+          {amount < 0 ? (left === 'assets' ? 'Debts exceed assets' : 'Short each month') : meaning}
           {diff !== undefined && <em>{diff ? `${signed(diff)} change` : 'No change'}</em>}
         </small>
       </div>
@@ -310,7 +320,7 @@ export function Worksheet({ player, guide = false, decision }: {
   const delta = highlight ? together ? decision.entries : last?.entries : undefined
   return (
     <div className="worksheet">
-      {player.freeAt !== null && <strong className="trust-heading">Harbor Club statement</strong>}
+      {player.freeAt !== null && <small className="outside-note">No salary out here. These are monthly figures, and the money arrives twelve months at a time.</small>}
       {multiple && <div className="tabs posting-period" role="group" aria-label="Compare changes">
         <button aria-pressed={together} onClick={() => setLastOnly(false)}>Whole decision</button>
         <button aria-pressed={lastOnly} onClick={() => setLastOnly(true)}>Last move only</button>
@@ -346,17 +356,6 @@ export function Worksheet({ player, guide = false, decision }: {
         <small className="key-note">Gold marks {together ? 'the combined changes' : 'the last change'}. Totals already include it.</small>
       )}
       {delta && <BookPractice key={`${last?.turn}-${last?.action}-${together}`} entries={delta} />}
-      {player.trust && (
-        <details className="archive">
-          <summary>City accounts at transfer</summary>
-          <p>The trust manages these assets and debts. You kept the cash. These numbers are a snapshot, not extra income or debt.</p>
-          <div className="books">
-            {pages.map((page) => (
-              <StatementPair key={page.title} page={page} rows={player.trust!} />
-            ))}
-          </div>
-        </details>
-      )}
       {guide && (
         <dl className="account-help">
           {Object.values(sides).map((side) => (

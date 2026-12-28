@@ -1,4 +1,4 @@
-name: Capital Bay checks
+name: Checks
 on:
   push:
     branches: [web-production]

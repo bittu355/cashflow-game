@@ -3,7 +3,8 @@ import test from 'node:test'
 import { createGame, finances, play } from '../src/game.ts'
 import { incomeScenario, purchasePreview, salePreview, stories } from '../src/investments.ts'
 import { marketDeck, smallDeck } from '../src/landing.ts'
-import { developments, groups, large, small, ventures } from '../src/listings.ts'
+import { groups, large, small } from '../src/listings.ts'
+import { businesses, headlines, homesFor, lifeCards } from '../src/world.ts'
 import { existsSync } from 'node:fs'
 import { issuers } from '../src/exchange.ts'
 import * as tales from '../src/tales.ts'
@@ -81,6 +82,7 @@ test('receipt keeps the original payday and one-off bill after borrowing and res
   assert.deepEqual(borrowed.receipt, {
     opening: 3730,
     flow: 1630,
+    months: 1,
     paydays: 1,
     extra: 0,
     updates: [],
@@ -145,23 +147,22 @@ test('a deposit is redeemable at face value and a partnership buyout settles for
 })
 
 test('both boards have a story and downside for every listing, and local buyers for every property', () => {
-  for (const asset of [...small, ...large, ...ventures, ...developments]) {
+  for (const asset of [...small, ...large, ...businesses]) {
     assert.ok(stories[asset.name]?.every(Boolean), asset.name)
-    assert.ok(leads[asset.name]?.text, asset.name)
+    assert.ok(asset.sector ? homesFor[asset.name].every((s) => s.text) : leads[asset.name]?.text, asset.name)
     if (asset.kind === 'Property') assert.ok(owners[asset.name]?.motive, asset.name)
   }
 })
 
 test('every card shows a picture of its own subject, and the picture exists', () => {
-  const harbour = ['pier', 'village', 'market', 'sunset', 'club', 'shipyard']
   const decks = {
     payday: ['payday'], choices: ['deals'], exchangeStories: ['shares'], layoffs: ['downsized'], community: ['charity'],
     family: ['baby'],
-    spending: ['shopping', 'boat', 'travel', 'dining', 'renovation', 'clinic', 'carrepair', 'school', 'moving',
+    spending: ['shopping', 'motorbike', 'travel', 'dining', 'renovation', 'clinic', 'carrepair', 'school', 'moving',
       'pet', 'sport', 'party', 'showroom'],
   } as const
   assert.equal(tales.coinShop.scene, 'gold')
-  const used = new Set<string>(['gold', 'audit', 'lawsuit', 'divorce', 'partnership', ...tales.ports.map((p) => p.scene)])
+  const used = new Set<string>(['gold', 'partnership', 'market', ...[...headlines, ...lifeCards].map((c) => c.story.scene), ...Object.values(homesFor).flat().map((s) => s.scene)])
   for (const [deck, scenes] of Object.entries(decks)) {
     for (const story of tales[deck as keyof typeof decks]) {
       assert.ok((scenes as readonly string[]).includes(story.scene), `${deck}: ${story.title}`)
@@ -172,13 +173,11 @@ test('every card shows a picture of its own subject, and the picture exists', ()
   for (const a of [...small, ...large]) {
     const { scene } = leads[a.name]
     used.add(scene)
-    assert.ok(!harbour.includes(scene), a.name)
     const expected = a.special === 'land' ? ['land'] : a.special === 'deposit' ? ['bank'] : a.special === 'startup' ? ['startup']
       : a.special === 'restoration' ? ['renovation'] : a.kind === 'Property' ? ['house', 'townhomes', 'apartments', 'garages', 'shops']
       : ['vending', 'foodcart', 'shops', 'laundromat', 'carwash', 'inn', 'clinic', 'delivery']
     assert.ok(expected.includes(scene), `${a.name}: ${scene}`)
   }
-  for (const a of [...ventures, ...developments]) used.add(leads[a.name].scene)
   for (const scene of used) assert.ok(existsSync(new URL(`../public/${scene}.webp`, import.meta.url)), scene)
   for (const [security, issuer] of issuers.entries()) {
     const g = game()
@@ -215,7 +214,7 @@ test('a buyer pays the card’s premium for the kind they want and less for anyt
   assert.equal(land([small[5]], 4).bid?.premium, 12)
   // Every kind of buyer has something in the decks to buy, and every non-share card suits a buyer.
   for (const [group, wanted] of Object.entries(groups))
-    assert.ok([...small, ...large].some(wanted), group)
+    assert.ok([...small, ...large, ...businesses].some(wanted), group)
   for (const a of [...small, ...large].filter((a) => a.kind !== 'Shares' && !a.special))
     assert.ok(Object.entries(groups).some(([group, wanted]) => group !== 'any' && wanted(a)), a.name)
   // Two cards of one kind with different terms can both be sold to the same buyer.

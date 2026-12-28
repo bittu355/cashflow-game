@@ -21,8 +21,8 @@ export function rooms(path: string, clock = Date.now, rng?: Random) {
       return Number(db.prepare(sql).run(...values).changes)
     },
     async list(sql, cutoff) {
-      return db.prepare(sql).all(cutoff).map(({ code, players, lab }) => ({
-        code: String(code), players: Number(players), lab: !!lab,
+      return db.prepare(sql).all(cutoff).map(({ code, players, lab, quick }) => ({
+        code: String(code), players: Number(players), lab: !!lab, quick: !!quick,
       }))
     },
   }, inviteOrigin, clock, rng)
@@ -45,6 +45,8 @@ export function rooms(path: string, clock = Date.now, rng?: Random) {
   api.get('/open', async (_req, res) => {
     res.json(await service.list())
   })
+  // The hosted site counts games and crashes. A server at home keeps neither.
+  api.post(['/count', '/crash'], (_req, res) => { res.sendStatus(204) })
   api.post(
     '/room',
     rateLimit({

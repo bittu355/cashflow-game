@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { finances, milestones, play } from '../src/game.ts'
+import { finances, play, quitting } from '../src/game.ts'
 import { dealPreview } from '../src/investments.ts'
-import { dreamPort } from '../src/landing.ts'
-import { clubCase, firstTrain, partnership, practiceDeal } from '../src/practice.ts'
+import { badYear, businessMonth, exitCase, firstTrain, partnership, practiceDeal, rivals } from '../src/practice.ts'
 
 test('each practice deal starts on the actual card with a matching opening statement', () => {
   for (const [start, expected] of [[3000, -15], [4000, 85], [15000, 485]]) {
@@ -52,17 +51,14 @@ test('partners split a fixed payout and sale without creating money in rounding'
   assert.equal(a.result + b.result, 450)
 })
 
-test('the Club exercise reaches the same port with two different cash and income outcomes', () => {
-  const { city, offer } = clubCase()
-  assert.ok(milestones(city.players[0]).ready)
-  const sail = (buy: boolean) => play(play(offer, buy ? { type: 'buy', index: 0 } : { type: 'pass' }),
-    { type: 'roll' }, () => 2)
-  const keep = sail(false)
-  const expand = sail(true)
-  const dream = keep.players[0].dream
-  assert.equal(keep.players[0].position, dreamPort(dream))
-  assert.equal(expand.receipt?.paydays, 2)
-  assert.equal(play(keep, { type: 'dream', index: dream }).winner, 0)
-  assert.throws(() => play(expand, { type: 'dream', index: dream }), /Not enough cash/)
-  assert.equal(finances(expand.players[0]).flow - finances(keep.players[0]).flow, 12000)
+test('leaving the job has room for half a car wash but not for none', () => {
+  const { player, month } = exitCase()
+  assert.ok(quitting(player).ready)
+  assert.deepEqual([0, 50, 100].map(month), [892, 305, -282])
+  assert.equal(month(0), quitting(player).flow)
+})
+
+test('two businesses with the same earnings part ways when sales fall', () => {
+  assert.deepEqual(rivals.map((a) => businessMonth(a).left), [1500, 1300])
+  assert.deepEqual(rivals.map((a) => businessMonth(a, badYear).left), [-200, 562])
 })

@@ -1,4 +1,4 @@
-# Capital Bay: what the numbers teach and where they stop
+# Red Pill: what the numbers teach and where they stop
 
 The game teaches the difference between cash, recurring income and net
 worth. It is not a pricing model, credit assessment or retirement plan.
@@ -37,9 +37,9 @@ In **Finances**, compare **Last move only** ($1,615 minus $1,130) with
 - **Liabilities:** add the $12,500 mortgage and $5,000 bank credit.
 
 Assets and liabilities both rise by $17,500. Net worth does not change.
-The progress bar rises from $0 / $3,770 to $735 / $4,520, but uncovered
-bills **grow** from $3,770 to $3,785. To earn **more** than expenses
-without a salary now takes another $3,786 per month, not $3,785.
+The progress bar rises from $0 of $2,820 to $735 of $3,619, but without the
+job each month gets **worse**: from $2,820 short to $2,884 short. The bank
+loan costs more than the house brings in, and the profit is now taxed.
 
 ### Debt is a bridge, not a verdict
 
@@ -126,11 +126,46 @@ $6,800 to clear the mortgage. The game will not let you close without it.
 
 ### Selling only part of a position
 
-Buy ten BAY units at $42 and five at $58. Sell eleven at $50. The sale
+Buy ten MKT units at $42 and five at $58. Sell eleven at $50. The sale
 brings in $550, but the oldest eleven units cost $478, so the gain is
 **$72**. The four remaining units cost $232 and pay $8 per month in total.
 The statement uses that cost, not the $200 they would fetch at the last
 quote. A split alone changes neither total cost nor total dividends.
+
+## After the job: what the rules reward
+
+Ana earns $4,125 a month from investments after interest. Quitting ends her
+$5,400 salary and $950 of payroll tax, and starts $413 of tax on profits.
+Her household still costs $2,820. That leaves **$892 a month**, paid as
+$10,704 at each year end. If her car wash paid half, she would keep $305. If
+it paid nothing she would lose $282 a month.
+
+Two businesses look alike until sales fall by a tenth:
+
+| Each month | Courier depot | Climbing gym |
+| --- | ---: | ---: |
+| Down payment | $24,000 | $20,000 |
+| Sales | $32,000 | $13,000 |
+| Costs, with a manager | $30,000 | $11,250 |
+| Loan interest | $500 | $450 |
+| **Left before tax** | **$1,500** | **$1,300** |
+| **After a 10% fall in sales** | **-$200** | **$562** |
+
+In 1,000 simulated two-player games per strategy, against the standard bot:
+
+| Change to the standard bot | Games won |
+| --- | ---: |
+| None | 48% |
+| Never buys a business outside | 8% |
+| Quits at the first chance, however thin | 43% |
+| Waits for $1,200 a month | 44% |
+| Waits for $2,500 a month | 35% |
+| Always runs a business in person | 48% |
+| Never runs one in person | 46% |
+
+So the rules reward leaving with some room but not waiting for certainty,
+and living off a portfolio alone is rarely enough for a dream. These are
+bots. They do not show what people will do or learn.
 
 ## First train: a temporary opportunity
 
@@ -143,28 +178,28 @@ trade. The kiosk's regular $105 monthly payout is a separate amount.
 Replay and check site access before assuming the same plan works. What
 could the player do with the machines they already own? In a match,
 the timetable does not change payouts. The shift, spending and partnership
-exercises also have their own assumptions. The Club crossing uses match
-payouts with fixed rolls so both choices reach the same port.
+exercises also have their own assumptions. **Leaving the job** uses match
+rules for the tax, the bills and both businesses.
 
 ## Main differences, in order of impact on strategy
 
 | Area | Current rule | Missing risk or decision |
 | --- | --- | --- |
-| Returns | The 74 city deal cards include zero-income land, a renovation that initially loses money and startups that can fail. The 12 Club sites pay roughly 1.6% to 2.9% per port on cash invested if approved, so they count towards the goal long before they repay their price. | Returns are accelerated for play. They are not market benchmarks. |
+| Returns | The 74 city deal cards include zero-income land, a renovation that initially loses money and startups that can fail. The 12 businesses outside pay back their down payment in one to three years of ordinary trade. | Returns are accelerated for play. They are not market benchmarks. |
 | Borrowing | The bank limit is three salaries rounded up to $1,000, or $8,000 to $28,000. Monthly interest is 10% on bank credit, 6% on cards, 4% on store credit, 3% on consumer loans, 2% on vehicle, student and investment debt and 1% on the home mortgage. | Interest does not reduce principal. Only bank credit allows partial payments. No underwriting, refinancing or variable rates. |
 | Liquidity | A matching bid is needed to sell property or a business. Securities sell only when their share card comes up, and only its drawer can buy. Deposits can be redeemed at face value. | Buyers close immediately. No inspection delays, financing failures, spread or order book. |
-| Markets | The four-round property and business index draws 78, 89, 100, 111 or 122. It can stay flat. Each share card draws its own quote, influenced by that index. | No sustained recession model, sector cycles, price impact from player orders or changing cost of credit. |
+| Markets | The four-round index draws 78, 89, 100, 111 or 122 and moves the price of property and the sales of every business outside the Loop. News moves one sector at a time by 10% to 25%, up to 30% in total. Each share card draws its own quote, influenced by the index. | Sector changes stay until other news reverses them. No price impact from player orders or changing cost of credit. |
 | Property | Restoration takes two paydays with interest due. A repair bill or storm can cost cash or destroy a small property. Falling prices can put a loan underwater. | No sustained vacancy, management costs, property taxes, reserve accounts or foreclosure process. |
-| Businesses | A startup normally faces a one-in-four chance of failure after two paydays. A market event can open it early. A forced partnership buyout pays 65% or 180% of the stake. A Club site is sold once and cannot be expanded. | Successful businesses pay passively. No staffing, inventory, competitive pricing or working capital. |
+| Businesses | Startups fail one time in four. Outside, each business has sales, costs, a manager and a loan. Costs move half as far as sales. Owners can do the manager's job for the pay, at the price of time and the risk of illness. | No inventory, staffing decisions, pricing or working capital. Deals inside the Loop still pay without any of this. |
 | Securities | Stocks, a fund and gold trade in units. Buys and partial sales affect dividends and realised gains. Splits preserve value; consolidation pays fractional units in cash per lot. | No changing dividend policy, automatic reinvestment, fund fees, pensions or retirement accounts. |
 | Market Lab | Calls, puts, straddles and shorts settle once at the next share card. Losses are limited to the initial outlay. The short has a $75 fee and collateral based on the highest possible quote. | Real short losses can exceed the deposit. No margin calls, volatility pricing, early exercise or tax treatment for property swaps. |
-| Household | Childcare varies by job, up to three children. Spending can create lasting debt. Downsizing costs one month of total expenses and two turns. | No career progression, dual incomes, prolonged unemployment, housing choices or long-term healthcare. |
-| Tax and time | A fixed tax stops with salary. Passing a payday or port advances that player's finances, not everyone's calendar. | No progressive taxes, capital gains tax, deductions, depreciation, inflation, wage growth or automatic compounding. |
+| Household | Childcare varies by job, up to three children. Spending can create lasting debt. Being laid off costs one month of total expenses and two turns. Household bills and debts follow you when you quit. | No career progression, dual incomes, prolonged unemployment, housing choices or long-term healthcare. |
+| Tax and time | A fixed payroll tax stops with the salary. Outside, 10% is due on what investments make after interest, and money arrives twelve months at a time. Passing a payday or year end advances that player's finances, not everyone's calendar. | No progressive taxes, capital gains tax, deductions, depreciation, inflation or wage growth. |
 | Protection | A risk card selects an earning investment, exposing its category to a 50% chance of losing half one payday's income. Protection costs half that potential loss rounded up. Deposits are excluded. | No ongoing premiums, deductibles, exclusions, prolonged disruptions or claims process. |
 | Distress | While cash is negative, the bank takes back an investment for 50% of its cash cost unless a buyer pays more. With nothing left to sell, bankruptcy writes off the unpaid balance and half of the bank, vehicle, card, store and consumer debts and costs three turns. A player whose cashflow is still not positive leaves the game. | The sale floor and the write-off are game rules, not legal rights. No credit files, penalties or court proceedings. |
 | Accounting | The balance sheet uses purchase prices. Assets are cash and investments; the home and car are left out, but their loans are liabilities. Sale gains and losses affect net worth at closing. History shows the last 100 activity entries and up to 40 balance samples per player. | No full fair-value statement, permanent journal, historical statements or cashflow statement by activity. |
-| Financial freedom | Passive income must exceed all expenses. The trust locks in 100 times investment income after investment loan and bank credit interest. Fund a dream at its port or add $50,000 in monthly project income. | Permanent transfer, stopped household bills and the hundredfold payout are fictional. A single profitable month is not a retirement plan. |
-| Competition | Players sell into each other's share cards and buyer offers, negotiate referral fees, claim exclusive Club sites and raise the price of rival dreams by landing at their port. | No competing auction bids, co-owned businesses or joint financing. Bot results do not establish human fairness. |
+| Financial freedom | Quit when investments would cover the household, their own loans and the tax on their profits, with the bank repaid. Income can fall afterwards, a year end can cost money and going back to work is possible. A dream needs its price and its monthly cost. | One good month is enough to quit, with no reserve required. No healthcare, pension or insurance to replace what the job provided. |
+| Competition | Players sell into each other's share cards and buyer offers, negotiate referral fees and race to the one business of each kind. | No competing auction bids, co-owned businesses or joint financing. Bot results do not establish human fairness. |
 
 ## How to test whether players learned
 

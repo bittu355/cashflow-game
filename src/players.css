@@ -5,8 +5,9 @@
   width: 100%;
   grid-column: 1 / -1;
   background: var(--ink);
-  color: var(--paper);
+  color: #fff;
   flex-shrink: 0;
+  --focus: var(--sun);
 }
 .show-players,
 .turn-link {
@@ -19,16 +20,16 @@
   flex-shrink: 0;
 }
 .player-strip > [role='status'] {
-  color: var(--gold);
+  color: #fff;
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
   text-align: right;
   padding-right: 13px;
 }
 .player-strip > [role='status']:has(button) {
   padding-right: 0;
-  background: var(--gold);
-  color: var(--deep);
+  background: var(--red);
+  color: #fff;
 }
 .show-players:focus-visible,
 .turn-link:focus-visible {
@@ -45,15 +46,15 @@
   display: block;
   width: 100%;
   border: 1px solid var(--edge);
-  background: #fffef7;
+  background: #ffffff;
   border-radius: 14px;
   text-align: left;
   padding: 12px 14px;
   overflow-wrap: anywhere;
 }
 .player-row.featured {
-  border-color: var(--green);
-  background: #e5f0df;
+  border-color: var(--accent);
+  background: #d8e0f7;
 }
 .player-name,
 .player-totals {
@@ -62,14 +63,14 @@
   gap: 7px;
 }
 .player-name b {
-  font: 750 20px/1.1 var(--display);
+  font: 800 19px/1.1 var(--face);
 }
 .player-name div {
   margin-right: auto;
 }
 .player-name strong {
   font-size: 13px;
-  color: var(--green);
+  color: var(--accent);
   text-align: right;
   max-width: 32%;
 }
@@ -114,7 +115,7 @@
   font-size: 14px;
   margin-bottom: 12px;
 }
-.story-end .ledger-trend {
+.ending .ledger-trend {
   margin-top: 16px;
 }
 nav button.turn-due {
@@ -128,8 +129,8 @@ nav button.turn-due::after {
   right: 8%;
   top: 6px;
   border-radius: 50%;
-  background: var(--gold);
-  border: 2px solid var(--deep);
+  background: var(--red);
+  border: 2px solid #fff;
 }
 @media (min-width: 901px) {
   .table[data-tab='Finances'] nav {
@@ -160,8 +161,8 @@ nav button.turn-due::after {
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  background: #ffebbc;
-  color: #714011;
+  background: #ffefb8;
+  color: #4d3a00;
   font-weight: 700;
 }
 .seat-away p {

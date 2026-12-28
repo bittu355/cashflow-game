@@ -110,7 +110,7 @@ test('listed six-seat rooms let every holder answer a share card before advancin
   }
   const profile = (i: number) => ({ name: `Player ${i}`, job: 2, dream: 0 })
   const created = await send(0, 'create', { profile: profile(0), listed: true, lab: true })
-  assert.deepEqual(await open(), [{ code: created!.code, players: 1, lab: true }])
+  assert.deepEqual(await open(), [{ code: created!.code, players: 1, lab: true, quick: false }])
   for (let i = 1; i < 6; i++) await send(i, 'join', { profile: profile(i) })
   await send(6, 'join', { profile: profile(6) }, 409)
   assert.deepEqual(await open(), [])
