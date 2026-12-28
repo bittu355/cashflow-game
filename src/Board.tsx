@@ -29,7 +29,7 @@ import {
   rates,
 } from './game'
 import type { Game, Move, Player } from './game'
-import { DreamArt, Piece } from './Art'
+import { City, DreamArt, Piece } from './Art'
 import { moveTiming, sound } from './audio'
 import { regularOffer } from './deals'
 import { issuers } from './exchange'
@@ -80,7 +80,7 @@ type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
 
-// The Loop closes on itself. Outside, the road climbs one row per payout and ends at the dream.
+// The Matrix closes on itself. Outside, the road climbs one row per payout and ends at the dream.
 function loopPlace(i: number, count: number) {
   const side = count / 4
   const col = i <= side ? i + 1 : i <= 2 * side ? side + 1 : i <= 3 * side ? 3 * side + 1 - i : 1
@@ -199,7 +199,7 @@ function Circuit({
             <DreamArt dream={p.dream} paid={p.funded} />
             {middle}
           </div>
-        ) : <div className="center wakes" style={{ '--awake': share } as CSSProperties}>{middle}</div>}
+        ) : <City share={share}>{middle}</City>}
         {free && <Way />}
         {route.map((type, i) => {
           const place = free ? businessAt(i) : undefined
@@ -512,7 +512,7 @@ function Businesses({ game, seat, move }: { game: Game; seat: number; move?: Act
         return <div className={`place-row ${a.sector}`} key={a.name}>
           <Icon size={22} />
           <span><b>{a.name}</b><small>{money(trading(game, a).profit - interest(a))} a month</small></span>
-          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong style={{ color: colors[owner] }}>{game.players[owner].name}</strong>}
+          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong className="held"><i style={{ background: colors[owner] }} />{game.players[owner].name}</strong>}
         </div>
       })}
       <p>The bank does not lend to people without a salary. You can still pay off what you owe.</p>
@@ -532,7 +532,7 @@ function Ending({ game, seat, session, home }: Props & { seat: number }) {
   const quit = winner.journey.find((step) => step.title === 'Quit the job')?.turn
   const count = (n: number, one: string, after: string) => <span><b>{n}</b>{n === 1 ? one : `${one}s`} {after}</span>
   return (
-    <section className="sheet ending" data-funded={funded}>
+    <section className="sheet ending" data-funded={funded} data-free={winner.freeAt !== null}>
       <DreamArt dream={winner.dream} paid={winner.funded} />
       <div className="ending-body">
         <h2>{retired ? 'Bankrupt' : `${winner.name} wins!`}</h2>
@@ -542,7 +542,7 @@ function Ending({ game, seat, session, home }: Props & { seat: number }) {
           : funded ? dream.ending : 'Everyone else has run out of money. The road is yours.'}</p>
         <div className="ending-numbers">
           {winner.turns === undefined ? <>
-            {count(winner.months, 'payday', 'in the Loop')}
+            {count(winner.months, 'payday', 'in the Matrix')}
             {count(winner.years, 'payout', 'outside')}
           </> : <>
             {quit !== undefined && count(quit, 'turn', 'to quit the job')}
@@ -670,7 +670,7 @@ export default function Board({ game, session, home }: Props) {
   if (session.intro) return <Opening game={game} seat={seat} session={session} />
   if (handoff) {
     return (
-      <section className="sheet handoff">
+      <section className="sheet handoff" data-free={active.freeAt !== null}>
         <Piece seat={seat} size={92} color={colors[seat]} />
         <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
@@ -691,7 +691,7 @@ export default function Board({ game, session, home }: Props) {
     )
   }
   return (
-    <div className="table" data-tab={tab}>
+    <div className="table" data-tab={tab} data-free={game.players[seat].freeAt !== null}>
       <div className="map">
         <Circuit
           key={`${game.turn}-${game.roll}-${track(game.players[game.roller]).name}`}

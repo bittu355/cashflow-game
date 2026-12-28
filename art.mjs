@@ -1,16 +1,15 @@
 // The logo and every app icon made from it.
 import sharp from 'sharp'
 import { readFile, writeFile } from 'node:fs/promises'
-import { blue, red, rr } from './poster-kit.mjs'
 
-// Three capsules, each taller than the last. The third one is the way out.
-const capsule = (x, top, colours) => rr(x, top, 84, 392 - top, 42, colours[1]) +
-  `<path d="M${x} ${(392 + top) / 2}V${top + 42}a42 42 0 0 1 84 0V${(392 + top) / 2}Z" fill="${colours[0]}"/>`
-await writeFile('public/mark.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${
-  rr(0, 0, 512, 512, 116, blue)}${capsule(104, 236, ['#f3f6fe', '#9fb9ee'])}${capsule(214, 176, ['#f3f6fe', '#9fb9ee'])}${
-  capsule(324, 112, [red, '#fff'])}</svg>\n`)
+// One red capsule in the dark, drawn as shapes so it stays sharp at any size.
+await writeFile('public/mark.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5e"/><stop offset=".22" stop-color="#e3172a"/><stop offset=".66" stop-color="#a90515"/><stop offset="1" stop-color="#ff4d49"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+<radialGradient id="b" cy=".62"><stop offset="0" stop-color="#12331f"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#b)"/><g transform="rotate(-30 256 256)"><rect x="76" y="170" width="360" height="172" rx="86" fill="url(#g)"/><path d="M252 162h98a94 94 0 0 1 0 188h-98z" fill="url(#g)"/><path d="M252 162v188" stroke="#5e000a" stroke-width="5" opacity=".7"/><rect x="118" y="186" width="122" height="17" rx="8.5" fill="url(#s)"/><rect x="266" y="179" width="112" height="18" rx="9" fill="url(#s)"/></g></svg>\n`)
 const mark = await readFile('public/mark.svg')
-const base = blue
+const base = '#000'
 const icon = async (file, size, ratio = 1, background = base) => {
   const input = await sharp(mark, { density: 1200 })
     .resize(Math.round(size * ratio))

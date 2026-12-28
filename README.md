@@ -1,7 +1,7 @@
 # Red Pill
 
 A turn-based money game for web, Android and iOS, for one to six players.
-You start in the Loop: a job, a stack of bills and payday after payday.
+You start in the Matrix: a job, a stack of bills and payday after payday.
 Build enough investment income to live without the salary and you can
 quit. Outside is the Real World: whole businesses, good times and
 slumps, and a dream that you pay for in three stages. All prices and rates
@@ -32,7 +32,7 @@ under **Last local result** until you start another local game. Clearing
 site data loses the local game and online seat. The web build precaches
 the app after the first successful visit; the native build bundles the
 assets instead. A game saved as Capital Bay opens under the new rules:
-`src/upgrade.ts` keeps the Loop as it was and moves anyone who had reached
+`src/upgrade.ts` keeps the Matrix as it was and moves anyone who had reached
 the Harbor Club onto the road at the same distance from their dream.
 Online tables are upgraded the same way when somebody next opens them.
 
@@ -155,7 +155,7 @@ Standard play goes straight to the review. To try the numbers first,
 switch on **Work it out** in **Game settings** or on the guided solo
 profession card. It applies to ordinary property and business deals
 that start paying next payday. Shares, special projects and the
-businesses outside the Loop keep their own reviews. The setting is local, per seat in pass-and-play.
+businesses outside the Matrix keep their own reviews. The setting is local, per seat in pass-and-play.
 
 1. Read the price, cash due, any fee, rent or payout and loan terms. If
    cash falls short, estimate the smallest bank loan. Otherwise estimate
@@ -198,11 +198,11 @@ and regular Work it out setting stay intact.
 See [the worked examples](REALISM.md#example-the-three-bed-house) after
 trying the cases.
 
-### The Loop
+### The Matrix
 
-The city in the middle of the board is one flat blue. It gains its colour
-from the ground up as your investments cover more of what your life would
-cost without the job.
+The city in the middle of the board looks real until you start to see
+through it: the more of your bills your investments cover, the more of it
+turns to code, from the ground up.
 
 - **Board:** roll one die around 24 spaces, or two in a quick game. Every second space is a Deal.
   The others are three Paydays, three Spending and three Market spaces,
@@ -231,7 +231,7 @@ cost without the job.
   missing turns or after quitting. Sales use the oldest purchases first. Two cards
   split a stock or fund: units double while the price and dividend halve.
   The next time it reverses and pays odd half units in cash.
-- **Offer to another player:** pass an eligible deal to one player in the Loop
+- **Offer to another player:** pass an eligible deal to one player in the Matrix
   for a fee of $0 to $5,000. They can buy, decline or propose a lower fee
   they can afford. They must have the cash to cover the purchase and fee
   before sending a binding counteroffer. Acceptance completes both
@@ -330,11 +330,11 @@ There is no salary and the bank gives no new credit.
   last stage also needs enough cashflow to carry the dream's monthly cost.
   Paying for it wins.
 - **Going back to work:** possible when cash or cashflow is negative. The
-  salary and the Loop start again. Investments, debts and paid stages stay.
+  salary and the Matrix start again. Investments, debts and paid stages stay.
 
 ### House rules
 
-The shape of the Loop, paydays, deal sizes, share cards, giving, layoffs,
+The shape of the Matrix, paydays, deal sizes, share cards, giving, layoffs,
 bank loans and bankruptcy follow the rules that players of classic
 rat-race board games expect. These parts are Red Pill's own:
 
@@ -379,7 +379,7 @@ React and TypeScript render the board. `src/game.ts` is the shared rules
 engine. `src/economy.ts` calculates the statements and credit limits.
 `src/exchange.ts` handles trades and settlements. `src/landing.ts` selects
 the route and draws from `src/tales.ts` and `src/listings.ts`. `src/world.ts`
-holds the businesses, news and life cards outside the Loop and `src/dreams.ts`
+holds the businesses, news and life cards outside the Matrix and `src/dreams.ts`
 the dreams. Deal decks
 are shared and drawn without replacement until exhausted.
 The chosen story, receipt and any negotiation travel with the turn so
@@ -507,7 +507,7 @@ wrong, but still check `npm run reports` weekly. It lists open reports using
 your own Cloudflare login. Close one with `npm run reports -- close <id>`.
 
 **Are people playing?** `npm run games` shows how many games started, how
-many had someone leave the Loop and how many finished, per day and kind of
+many had someone leave the Matrix and how many finished, per day and kind of
 game. `src/tally.ts` decides what counts. The table holds a day, a kind of
 game and a number, and nothing about a player, device or room. Add
 `TARGET=staging` in front to read the test site.
@@ -621,10 +621,16 @@ one matches and exists.
 
 Run `npm run art` to redraw everything, or one picture by name, such as
 `node scenes.mjs carwash`. `art.mjs` makes the logo and app icons,
-`scenes.mjs` the everyday cards, `businesses.mjs` the places outside the Loop
-and `dreams.mjs` the eight dreams, the city and the landscape. People are
-drawn once, in `poster-kit.mjs`. Nothing is stored in blue: `.wakes` in
-`src/art.css` takes the colour away on screen and gives it back.
+`scenes.mjs` the everyday cards, `businesses.mjs` the places outside the Matrix
+and `renders.mjs` the capsules, the city and the eight dreams from shaders in `art/`. People are
+drawn once, in `poster-kit.mjs`. `renders.mjs` needs a graphics card.
+
+There are two worlds and one accent. Inside is black and screen green,
+outside is plain white, and both are token sets at the top of
+`src/styles.css`. Red is kept for the way out: the next move, progress to
+freedom, and the first player. `.wakes` in `src/art.css` lays code over a
+picture on screen, and `src/hall.ts` draws the corridor on the menu. The
+marks in `src/glyphs.ts` are original.
 Before distribution, verify the application ID (`com.bittu355.capitalbay`),
 store branding, release version and signing identities, configure the
 live room origin, publish privacy disclosures and test on physical devices.

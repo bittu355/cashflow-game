@@ -71,7 +71,7 @@ export const repayableCredit = ({ cash, credit }: Pick<Player, 'cash' | 'credit'
 export const net = (a: Holding) => a.income - interest(a)
 export const total = (rows: Record<string, number>) => Object.values(rows).reduce((sum, n) => sum + n, 0)
 export const rescueRate = 50
-// Outside the Loop there is no payroll tax. Profits are taxed instead, and money arrives twelve months at a time.
+// Outside the Matrix there is no payroll tax. Profits are taxed instead, and money arrives twelve months at a time.
 export const taxRate = 10
 export const yearMonths = 12
 export const payMonths = (p: Player) => p.freeAt === null ? 1 : yearMonths

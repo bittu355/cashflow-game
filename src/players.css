@@ -4,10 +4,10 @@
   justify-content: space-between;
   width: 100%;
   grid-column: 1 / -1;
-  background: var(--ink);
-  color: #fff;
+  background: var(--block);
+  color: var(--on-block);
   flex-shrink: 0;
-  --focus: var(--sun);
+  --focus: var(--lit);
 }
 .show-players,
 .turn-link {
@@ -20,7 +20,7 @@
   flex-shrink: 0;
 }
 .player-strip > [role='status'] {
-  color: #fff;
+  color: var(--on-block);
   font-size: 14px;
   font-weight: 700;
   text-align: right;
@@ -29,7 +29,7 @@
 .player-strip > [role='status']:has(button) {
   padding-right: 0;
   background: var(--red);
-  color: #fff;
+  color: var(--on-red);
 }
 .show-players:focus-visible,
 .turn-link:focus-visible {
@@ -46,7 +46,7 @@
   display: block;
   width: 100%;
   border: 1px solid var(--edge);
-  background: #ffffff;
+  background: var(--raise);
   border-radius: 14px;
   text-align: left;
   padding: 12px 14px;
@@ -54,7 +54,7 @@
 }
 .player-row.featured {
   border-color: var(--accent);
-  background: #d8e0f7;
+  background: var(--wash);
 }
 .player-name,
 .player-totals {
@@ -63,7 +63,7 @@
   gap: 7px;
 }
 .player-name b {
-  font: 800 19px/1.1 var(--face);
+  font: 600 18px/1.1 var(--face);
 }
 .player-name div {
   margin-right: auto;
@@ -94,7 +94,7 @@
 .player-totals b,
 .player-row .row b {
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 650;
 }
 .player-row progress {
   display: block;
@@ -130,7 +130,7 @@ nav button.turn-due::after {
   top: 6px;
   border-radius: 50%;
   background: var(--red);
-  border: 2px solid #fff;
+  border: 2px solid var(--paper);
 }
 @media (min-width: 901px) {
   .table[data-tab='Finances'] nav {
@@ -161,8 +161,8 @@ nav button.turn-due::after {
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  background: #ffefb8;
-  color: #4d3a00;
+  background: var(--note);
+  color: var(--on-note);
   font-weight: 700;
 }
 .seat-away p {

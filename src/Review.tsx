@@ -1,3 +1,4 @@
+import { Wakes } from './Art'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -706,7 +707,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
   return (
     <article className="postcard" aria-label="Landing story">
       <div className="scene">
-        <img src={`/${game.story?.scene ?? 'market'}.webp`} alt="" />
+        <Wakes src={`/${game.story?.scene ?? 'market'}.webp`} share={player.freeAt === null ? 0 : 1} />
         <div className={`roll-heading ${direction}`}>
           <b>
             {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {spaceName(space)}

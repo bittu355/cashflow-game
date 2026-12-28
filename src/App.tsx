@@ -7,7 +7,7 @@ import {
   createGame, creditRate, dreams, headStart, jobs, loanStep, money, profileSchema, rescueRate, taxRate,
 } from './game'
 import type { Profile } from './game'
-import { DreamArt, Logo, Ring } from './Art'
+import { DreamArt, Logo, Hall } from './Art'
 import { propertyFee } from './listings'
 import { roomCode, tableNames, type OpenRoom } from './room'
 import { onlineReady, openRooms, paces, useSession } from './session'
@@ -391,10 +391,10 @@ function Guide({ close }: { close: () => void }) {
           <X />
         </button>
       </div>
-      <h3>1. Get out of the Loop</h3>
+      <h3>1. Escape the Matrix</h3>
       <p>You start with a job. Roll to move. Each Payday you pass pays what is left of your salary after bills. Tap a space to see what happens there.</p>
       <p>Every second space is a Deal. Pick a local deal ({money(5000)} or less) or a major deal ({money(6000)} or more down) before you see it. Then buy it, offer it to someone else for a fee, or pass.</p>
-      <p>Rent, interest, dividends and business payouts keep coming when you stop working. When they pay for your whole life, <b>you can quit</b>. The city gains its colour as you get closer.</p>
+      <p>Rent, interest, dividends and business payouts keep coming when you stop working. When they pay for your whole life, <b>you can quit</b>. The closer you get, the more you see through the city to the code behind it.</p>
       <h3>2. Live in the Real World</h3>
       <p>Your salary stops, but you keep everything else: your investments, your bills and your debts. Roll two dice along the road. Each <b>Payout</b> you pass pays twelve months of whatever is left after bills. In a slump it can be a loss.</p>
       <p>Buy real businesses. Each has sales, costs, a loan and a manager. News moves their sales, and costs move only half as far, so a thin margin can vanish. Life happens too.</p>
@@ -543,6 +543,7 @@ export function App() {
         if (cue) sound.cue(cue)
       }}
     >
+      {!playing && !practising && <Hall />}
       <header>
         {playing && (
           <button className="icon" aria-label={practising ? 'Back to practice' : 'Save and return to menu'}
@@ -573,9 +574,8 @@ export function App() {
         <div className="menu">
           <div className="title">
             <h1><span className="unseen">Red Pill</span><Logo /></h1>
-            <p>Get out of the loop.</p>
+            <p>Escape the Matrix</p>
           </div>
-          <Ring />
           <div className="modes">
             {(s.hasSave || s.hasResult) && (
               <button className="resume" onClick={() => s.setMode('local')}>

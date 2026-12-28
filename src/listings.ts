@@ -11,7 +11,7 @@ export type Holding = {
   units?: number
   security?: number
   remaining?: number
-  // Businesses outside the Loop: usual monthly sales and costs, and the manager's pay within those costs.
+  // Businesses outside the Matrix: usual monthly sales and costs, and the manager's pay within those costs.
   sector?: Sector
   sales?: number
   costs?: number

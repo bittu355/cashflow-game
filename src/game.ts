@@ -696,7 +696,7 @@ export function play(state: Game, move: Move | { type: 'timeout' }, rng: Random 
       note(g, 'returned')
       title = 'Went back to work'
       mark(p, 'Went back to work')
-      log(`${title}. The salary starts again and so does the Loop.`)
+      log(`${title}. The salary starts again and so does the Matrix.`)
       // A bill can force this halfway through a turn. The new job starts on the next one.
       end = !!g.roll && p.cash >= 0
       break

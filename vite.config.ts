@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === 'native',
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'land.svg', 'mark.svg'],
+      includeAssets: ['apple-touch-icon.png', 'mark.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
         navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
@@ -41,9 +41,9 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: 'Red Pill',
         short_name: 'Red Pill',
-        description: 'Get out of the loop, run real businesses and pay for your dream.',
-        theme_color: '#2f55b4',
-        background_color: '#2f55b4',
+        description: 'Escape the Matrix, run real businesses and pay for your dream.',
+        theme_color: '#000000',
+        background_color: '#000000',
         icons: [
           {
             src: 'pwa-192x192.png',

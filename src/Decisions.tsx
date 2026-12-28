@@ -194,7 +194,7 @@ function Ready({ game, move }: Choice) {
         <p className="response"><TriangleAlert size={18} /> You lose {money(-flow)} a month. Sell something, wait for better news, or go back to work.</p>
         <Review className="quiet" title="Go back to work" trigger="Go back to work"
           decision={{ label: 'Go back to work', run: () => move({ type: 'return' }) }}>
-          <p>Your salary and the Loop start again. You keep your investments, your debts and any dream stages you have paid for. You can quit again when your income allows it.</p>
+          <p>Your salary starts again and you are back in the Matrix. You keep your investments, your debts and any dream stages you have paid for. You can quit again when your income allows it.</p>
         </Review>
       </>}
       {free && <>

@@ -1,7 +1,7 @@
 import type { Game, Move, Profile } from './game.ts'
 
 export const roomCode = /^[A-Z0-9]{8}$/
-export const seatColors = ['#cc3323', '#2a5bc7', '#7a45b0', '#9a5a00', '#15734a', '#b5317a']
+export const seatColors = ['#e5333f', '#4f7df3', '#a070e0', '#c08a1e', '#1a9a94', '#d9539a']
 export const tableNames = ['Ana', 'Ben', 'Lee', 'Eva', 'Inez', 'Kai', 'Mae', 'Arun', 'Ada', 'Sam',
   'Rae', 'Noor', 'Ali', 'Uma', 'Jay', 'Lily', 'Finn', 'Luna', 'Fox', 'Badger', 'Heron', 'Lynx', 'Robin', 'Hare']
 export type Ticket = { code: string; token: string }

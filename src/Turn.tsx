@@ -75,10 +75,11 @@ export function Crossing({ player: p }: { player: Player }) {
   const { flow } = finances(p)
   return (
     <div className="crossing" role="status">
+      {out && <i className="leaving" />}
       <h3>{out ? 'You’re out.' : 'Back to work.'}</h3>
       <p>{out
         ? `No boss, no payslip. Your investments leave you ${money(flow)} a month, and it arrives twelve months at a time. Now go and build something that can pay for your dream.`
-        : `The salary starts again and so does the Loop. You keep what you own${p.funded ? ' and every stage of the dream you have paid for' : ''}.`}</p>
+        : `The salary starts again and so does the Matrix. You keep what you own${p.funded ? ' and every stage of the dream you have paid for' : ''}.`}</p>
     </div>
   )
 }
@@ -182,7 +183,7 @@ export function DreamStep({ game, move }: Choice) {
   const { flow } = finances(p)
   if (game.staged) return <small>You can pay for the next stage of the dream on another turn.</small>
   return (
-    <Review className="dream-step" title={stage}
+    <Review className={`dream-step${ready ? ' ready' : ''}`} title={stage}
       trigger={<span style={{ '--share': Math.max(0, Math.min(1, p.cash / price)) } as CSSProperties}>
         <b>{stage}<small>{ready ? `Pay ${money(price)} now` : `${money(Math.max(0, p.cash))} of ${money(price)}`}</small></b><ChevronRight size={18} /></span>}
       decision={ready ? { label: `Pay ${money(price)}`, run: () => move({ type: 'dream' }) } : undefined}>

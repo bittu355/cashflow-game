@@ -23,7 +23,7 @@
   margin-top: 5px;
 }
 .working {
-  border-top: 1px solid #8698c9;
+  border-top: 1px solid var(--line);
   margin-top: 14px;
   padding-top: 12px;
 }
@@ -50,8 +50,8 @@
   font-size: 14px;
 }
 .working .tabs button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--block);
+  color: var(--on-block);
 }
 .scratch svg {
   vertical-align: middle;
@@ -62,7 +62,7 @@
   margin-block: 8px;
 }
 .checked-work {
-  background: #f8ebbb;
+  background: var(--note);
   border-radius: 16px;
   padding: 12px 14px 0;
   margin-block: 12px 16px;
@@ -73,15 +73,15 @@
 .deal-result {
   margin: 8px 0;
   padding: 11px 16px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--block);
+  color: var(--on-block);
   border-radius: 18px;
 }
 .deal-result .calc:first-child {
   font-weight: 700;
 }
 .deal-result .calc:first-child b {
-  color: var(--sun);
+  color: var(--lit);
   font-size: 19px;
 }
 .scratch-row,
@@ -121,7 +121,7 @@
   text-align: left;
   font-size: 15px;
   color: var(--ink);
-  border-block: 1px solid #7f92c6;
+  border-block: 1px solid var(--line);
 }
 .decision-slip > svg:last-child {
   margin-left: auto;
@@ -158,7 +158,7 @@
   text-align: left;
   max-width: 495px;
   margin-block: 12px;
-  border-top: 1px solid #8698c9;
+  border-top: 1px solid var(--line);
 }
 .book-choices {
   display: grid;
@@ -167,8 +167,8 @@
   margin-block: 8px;
 }
 .book-choices button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--block);
+  color: var(--on-block);
 }
 .practice-entry,
 .book-feedback {
@@ -177,11 +177,11 @@
   border-radius: 10px;
 }
 .practice-entry {
-  background: #ffffff;
+  background: var(--raise);
   border: 1px solid var(--edge);
 }
 .book-feedback {
-  background: #ffefb8;
+  background: var(--note);
   font-size: 15px;
 }
 .review-body .tabs button {

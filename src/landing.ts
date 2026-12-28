@@ -26,7 +26,7 @@ import type { Story } from './tales.ts'
 import { branches, businesses, headlines, homesFor, income, lifeCards, reprice, sectors, shift, trading } from './world.ts'
 
 export const loop = {
-  name: 'The Loop',
+  name: 'The Matrix',
   // Every second space is a deal, with a payday every eight spaces.
   spaces: [
     'Payday', 'Deal', 'Spending', 'Deal', 'Charity', 'Deal', 'Market', 'Deal',

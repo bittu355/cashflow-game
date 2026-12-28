@@ -21,22 +21,25 @@ export const sun = '#ffcf3d'
 export const cream = '#fff6e3'
 export const leaf = '#23875c'
 
-// Everyone in this world is a capsule: a face in the top half and clothes in the bottom half.
-// The origin is the ground between the feet and a grown-up is 76 units tall.
-export const person = (x, y, s, clothes, { face = '#f7d9c4', awake = true, look = 1, hat = '', hold = '' } = {}) =>
+// Figures in long coats, seen from far enough away that nobody has a face.
+// The origin is the ground between the feet and a grown-up is 76 units tall. Hands start at 12, -40.
+export const person = (x, y, s, clothes, { face = '#e9c3a6', awake = true, look = 1, hat = '', hold = '' } = {}) =>
   `<g transform="translate(${x} ${y}) scale(${s * look} ${s})">` +
-  line('M-6 -12V-1M6 -12V-1', ink, 5) +
-  rr(-17, -76, 34, 66, 17, clothes) +
-  path('M-17 -59a17 17 0 0 1 34 0v15h-34z', face) +
-  (awake
-    ? circle(1, -58, 2.6, ink) + circle(11, -58, 2.6, ink) + line('M2 -50q4 4 8 0', ink, 2.4)
-    : line('M-1 -58h5M8 -58h5', ink, 2.4)) +
+  line('M-5 -20V-1.5M5.4 -20V-1.5', ink, 5) +
+  rect(-2.6, -58, 5.6, 8, face) +
+  path('M-4 -54Q-13 -52.5 -13.4 -45L-14.6 -13.5Q-7 -10.5 -1 -12.5L.6 -30L3.4 -12.5Q9 -10.5 14.6 -13.5L13.4 -45Q13 -52.5 4.4 -54L.4 -49Z', clothes) +
+  path('M.4 -49L4.4 -54Q13 -52.5 13.4 -45L14.6 -13.5Q9 -10.5 3.4 -12.5L.6 -30Z', '#00000024') +
+  `<ellipse cx=".4" cy="-65" rx="7.4" ry="9" fill="${face}"/>` +
+  (awake ? path('M-1 -67.4H8.4V-64.6Q6 -63.4 3.6 -64.6Q1.4 -63.2 -1 -64.8Z', '#0a0f0d') : '') +
   hat + hold +
   '</g>'
-export const hair = (c) => path('M-18 -58a18 19 0 0 1 36 -1q-7 -9 -17 -9t-19 10z', c)
-export const bun = (c) => circle(-9, -77, 7, c) + hair(c)
-export const cap = (c) => path('M-18 -61a18 17 0 0 1 36 0z', c) + rr(10, -65, 18, 5, 2.5, c)
-export const beanie = (c) => path('M-18 -60a18 19 0 0 1 36 0z', c) + rr(-19, -63, 38, 7, 3.5, '#ffffff55') + circle(0, -80, 5, c)
+export const hair = (c) => path('M-7.6 -62Q-9.6 -75.4 1 -75.6Q9.6 -75.4 8.4 -67.6Q3 -71.4 -3.4 -69.4Q-4 -65.4 -5 -61Z', c)
+export const bun = (c) => circle(-8.4, -71, 4, c) + hair(c)
+export const cap = (c) => path('M-7.8 -66.6Q-7.6 -75.6 .8 -75.8Q8.4 -75.6 8.4 -67.6Z', c) + rr(4, -69.4, 10, 2.6, 1.3, c)
+export const beanie = (c) => path('M-8 -65.4Q-8.4 -77 .4 -77Q9 -77 8.6 -65.4Z', c) + rr(-8.4, -68, 17.4, 3.6, 1.8, '#ffffff44')
+
+// One film stock for every picture: cooler shadows, calmer colour, a little falloff at the edges.
+export const graded = (image) => image.modulate({ saturation: 0.74, brightness: 0.95 }).linear([1.1, 1.12, 1.08], [-20, -14, -14])
 
 export const tree = (x, y, s = 1, c = leaf) =>
   group(x, y, s, rect(-4, -34, 8, 34, '#7a4b33') + circle(0, -56, 28, c) + circle(-20, -44, 18, c) + circle(20, -45, 19, c) + circle(8, -68, 12, '#ffffff22'))

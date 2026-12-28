@@ -1,7 +1,7 @@
 // Businesses in the Real World, plus the street scenes that show people. Same 480 by 128 frame as scenes.mjs.
 import sharp from 'sharp'
 import {
-  beanie, blue, bun, cap, circle, cloud, cream, grad, group, hair, ink, leaf, line, path, person, pine, rect, red,
+  beanie, blue, bun, cap, circle, cloud, cream, grad, graded, group, hair, ink, leaf, line, path, person, pine, rect, red,
   repeat, rr, sun, text, tree, turn,
 } from './poster-kit.mjs'
 
@@ -9,7 +9,7 @@ const only = process.argv.slice(2)
 async function paint(name, art) {
   if (only.length && !only.includes(name)) return
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 128" width="1440" height="384">${art}</svg>`
-  await sharp(Buffer.from(svg)).webp({ quality: 88 }).toFile(`public/${name}.webp`)
+  await graded(sharp(Buffer.from(svg)).flatten()).webp({ quality: 88 }).toFile(`public/${name}.webp`)
 }
 const sky = (colors = ['#8fcdf5', '#e4f3fb'], ground = '#6fbf86', y = 104) =>
   `<defs>${grad('sky', colors)}</defs>` + rect(0, 0, 480, 128, 'url(#sky)') +

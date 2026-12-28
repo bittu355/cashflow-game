@@ -18,6 +18,7 @@
   outline: none;
 }
 .practice > img {
+  filter: var(--still);
   width: 100%;
   display: block;
   aspect-ratio: 3.75;
@@ -29,7 +30,7 @@
   padding: 18px var(--gutter) 22px;
 }
 .practice-body p {
-  color: #1c2d5a;
+  color: var(--ink);
   line-height: 1.45;
 }
 .practice-body h3,
@@ -60,11 +61,11 @@
   min-height: 56px;
   margin-top: 6px;
   resize: vertical;
-  border: 2px solid #7f92c5;
+  border: 2px solid var(--line);
   border-radius: 12px;
   color: inherit;
   font: 500 16px/1.4 var(--face);
-  background: #ffffff;
+  background: var(--raise);
 }
 .practice-cash {
   display: flex;
@@ -81,7 +82,7 @@
 }
 .case-list {
   margin-top: 4px;
-  border-top: 1px solid #8698c9;
+  border-top: 1px solid var(--line);
 }
 .case-list button {
   width: 100%;
@@ -110,6 +111,7 @@
   margin-left: auto;
 }
 .case-list img {
+  filter: var(--still);
   width: 58px;
   height: 48px;
   object-fit: cover;
@@ -121,8 +123,8 @@
 }
 .case-terms {
   padding: 10px 14px;
-  background: #ffffff;
-  border-block: 1px solid #8698c9;
+  background: var(--raise);
+  border-block: 1px solid var(--line);
   scroll-margin-block: 16px;
 }
 .case-terms .calc + p,

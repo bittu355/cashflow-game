@@ -9,26 +9,28 @@
 .logo {
   display: inline-flex;
   align-items: flex-end;
-  font-weight: 900;
+  font-weight: 650;
   font-stretch: 125%;
   letter-spacing: -0.055em;
   line-height: 0.74;
   white-space: pre;
 }
 .logo i {
-  width: 0.2em;
+  width: 0.17em;
   height: 0.5em;
-  margin-left: 0.075em;
+  margin-left: 0.085em;
   border-radius: 1em;
-  background: linear-gradient(#f4f7ff 50%, #9fb9ee 50%);
+  background: currentColor;
 }
 .logo i:nth-of-type(2) {
   height: 0.66em;
 }
 .logo i:nth-of-type(3) {
   height: 0.82em;
-  background: linear-gradient(#ee4130 50%, #fff 50%);
+  background: linear-gradient(90deg, #a90515, #ff5a50 32%, #d3101f 60%, #97020f);
 }
+
+/* A picture and the code it is made of. The code clears from the ground up as --awake rises to 1. */
 .wakes {
   position: relative;
   display: block;
@@ -42,125 +44,97 @@
   height: 100%;
   object-fit: cover;
 }
-/* Colour is taken away by one flat blue. The mask lifts it from the ground up. */
-.wakes::after {
-  content: '';
+.rain {
+  --cell: 150px;
   position: absolute;
   inset: 0;
-  background: var(--blue);
-  mix-blend-mode: color;
+  background: #000;
   pointer-events: none;
   mask-image: linear-gradient(to top, transparent calc(var(--awake) * 112% - 12%), #000 calc(var(--awake) * 112%));
 }
-.ring {
-  --round: 54s;
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: 760 / 560;
-  width: 100%;
-}
-.ring-track {
-  position: absolute;
-  inset: 20cqw 1.5cqw auto;
-  height: 46cqw;
-  border: 7.6cqw solid #22408f;
-  border-radius: 50%;
-}
-.ring-track::after {
+.rain::before,
+.rain::after {
   content: '';
   position: absolute;
-  inset: -4cqw;
-  border: max(1.5px, 0.34cqw) dashed #7f9fe4;
-  border-radius: 50%;
+  inset: 0;
+  background: linear-gradient(var(--tint), var(--tint)), var(--src) center / cover;
+  background-blend-mode: multiply;
 }
-.walker {
+/* A faint green picture underneath keeps every subject easy to make out. */
+.rain::before {
+  --tint: #135a30;
+}
+.rain::after {
+  --tint: #9dffb9;
+  filter: var(--read);
+  mask: url('/code-1.webp') 0 0 / var(--cell), url('/code-2.webp') 0 0 / var(--cell);
+}
+.wakes {
+  --read: contrast(2.3) brightness(0.66);
+}
+/* The code moves a whole row at a time, as it would on a screen, which also keeps it cheap to draw. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.center, .scene, .passport, .dreams > .wakes, .dream-card) .rain::after,
+  .dreams > .wakes > .rain::after {
+    animation: fall 4.6s steps(20) infinite;
+  }
+}
+@keyframes fall {
+  to { mask-position: 0 calc(var(--cell) * 7 / 6), 0 calc(var(--cell) * 7 / 3); }
+}
+/* The city works the other way round: it looks real until you start to see through it. */
+.center {
+  background: url('/city.webp') center / cover;
+}
+.center > .rain {
+  --cell: max(120px, 34cqw);
+  --read: brightness(1.7) contrast(1.3);
+  z-index: -2;
+  mask-image: linear-gradient(to top, #000 calc(var(--awake) * 112% - 12%), transparent calc(var(--awake) * 112%));
+}
+.dream-rail .rain {
+  --cell: 72px;
+}
+.scene .rain {
+  --read: grayscale(0.4) contrast(1.35);
+  --cell: 120px;
+}
+.scene .rain::before {
+  --tint: #2b9a56;
+  filter: grayscale(0.5);
+}
+.horizon .rain {
+  --cell: 96px;
+}
+.center::before {
+  content: '';
   position: absolute;
-  left: 50%;
-  top: 43cqw;
-  translate: calc(var(--x) * 44.5cqw) 0;
-  animation:
-    ring-x calc(var(--round) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate,
-    ring-z calc(var(--round) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-  animation-delay: calc(var(--round) * var(--at) * -1), calc(var(--round) * (var(--at) + 0.25) * -1);
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(90% 34% at 50% 0, #000d, #0000), linear-gradient(#0000 70%, #000a);
 }
-.walker > span {
-  display: block;
-  transform: translateY(calc(var(--y) * 19cqw)) scale(calc(0.86 + var(--y) * 0.2));
-  animation: ring-y calc(var(--round) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-  animation-delay: calc(var(--round) * (var(--at) + 0.25) * -1);
+
+/* Walking out: the last of the code thins and there is only light. */
+.leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: #000 url('/code-1.webp') center / 260px;
+  opacity: 0;
 }
-.walker svg {
-  display: block;
-  width: 11cqw;
-  margin: -14.8cqw 0 0 -5.5cqw;
-  scale: var(--look, 1) 1;
-  animation: ring-look var(--round) step-end infinite;
-  animation-delay: calc(var(--round) * var(--at) * -1);
+@media (prefers-reduced-motion: no-preference) {
+  .leaving {
+    animation: leaving 1.5s cubic-bezier(0.5, 0, 0.2, 1);
+    mask-image: radial-gradient(circle at 50% 42%, transparent var(--door), #000 calc(var(--door) + 9%));
+  }
 }
-.suit {
-  fill: #5e84d8;
+@property --door {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
 }
-.walker:nth-child(3n) .suit {
-  fill: #7c9ce4;
-}
-.step {
-  fill: none;
-  stroke: #14204a;
-  stroke-width: 5;
-  stroke-linecap: round;
-  transform-origin: 0 -12px;
-  animation: ring-step 0.42s ease-in-out infinite alternate;
-}
-.step + .step {
-  animation-direction: alternate-reverse;
-}
-.walker.out {
-  left: 72%;
-  top: 73cqw;
-  translate: none;
-  z-index: 30;
-  animation: step-out 1.3s cubic-bezier(0.3, 0, 0.2, 1) 0.5s backwards;
-}
-.walker.out svg {
-  width: 18cqw;
-  margin: -24.6cqw 0 0 -9cqw;
-  scale: 1;
-  animation: none;
-}
-.walker.out .step {
-  animation-iteration-count: 4;
-  animation-delay: 0.5s;
-}
-.walker.out .suit {
-  fill: #ee4130;
-  animation: wake 0.5s ease-out 1.5s backwards;
-}
-@keyframes ring-x {
-  from { translate: 44.5cqw 0; }
-  to { translate: -44.5cqw 0; }
-}
-@keyframes ring-y {
-  from { transform: translateY(-19cqw) scale(0.66); }
-  to { transform: translateY(19cqw) scale(1.06); }
-}
-@keyframes ring-z {
-  from { z-index: 1; }
-  to { z-index: 19; }
-}
-@keyframes ring-look {
-  0% { scale: -1 1; }
-  50% { scale: 1 1; }
-}
-@keyframes ring-step {
-  from { transform: rotate(-17deg); }
-  to { transform: rotate(17deg); }
-}
-@keyframes step-out {
-  from { translate: -9cqw -12cqw; scale: 0.62; }
-}
-@keyframes wake {
-  from { fill: #5e84d8; }
-}
-.playing:has(.road) .logo i:not(:nth-of-type(3)) {
-  background: linear-gradient(#fff 50%, var(--blue) 50%);
+@keyframes leaving {
+  from { --door: -10%; opacity: 1; background-size: 260px; }
+  to { --door: 105%; opacity: 1; background-size: 620px; }
 }

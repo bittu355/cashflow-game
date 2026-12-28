@@ -873,7 +873,7 @@ test('the last stage of a dream ends the game with its own picture and the way y
   await press(page, 'Play again')
   await expect(page.getByRole('region', { name: 'Profession card' })).toContainText('Ana')
   await press(page, 'Go to board')
-  await expect(page.getByRole('group', { name: 'The Loop board' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'The Matrix board' })).toBeVisible()
 })
 
 test('a life offer can be refused, bad news reaches your business and a losing payout can end in a job', async ({ page }) => {
@@ -893,7 +893,7 @@ test('a life offer can be refused, bad news reaches your business and a losing p
   await expect(page.locator('.actions .response')).toContainText('You lose')
   await press(page, 'Go back to work')
   await activate(page.getByRole('dialog').getByRole('button', { name: 'Go back to work' }))
-  await expect(page.getByRole('group', { name: 'The Loop board' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'The Matrix board' })).toBeVisible()
   await expect(page.locator('.crossing')).toContainText('Back to work.')
 })
 
@@ -928,7 +928,7 @@ test('compare both worlds, then reopen the other player’s full statement after
   const roster = page.getByRole('dialog')
   await expect(roster).toContainText('The Real World')
   await expect(roster).toContainText('Paid towards the dream$126,000 of $190,000')
-  await expect(roster).toContainText('The Loop · Architect')
+  await expect(roster).toContainText('The Matrix · Architect')
   await expect(roster).toContainText('Investments cover$295 of $2,940')
   await checkWidth(page)
   await activate(roster.getByRole('button', { name: /Lee/ }))
@@ -956,7 +956,7 @@ test('a game saved as Capital Bay opens under the new rules', async ({ page }) =
   await activate(page.locator('.finish'))
   await expect(page.getByRole('heading', { name: 'Pass to Ben' })).toBeVisible()
   await press(page, 'I’m ready')
-  await expect(page.getByRole('group', { name: 'The Loop board' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'The Matrix board' })).toBeVisible()
   await expect(button(page, 'Roll dice')).toBeEnabled()
 })
 

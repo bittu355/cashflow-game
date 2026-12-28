@@ -1,6 +1,6 @@
 // Landing scenes: one picture for each thing a card can be about.
 import sharp from 'sharp'
-import { beanie, bun, cap, circle, grad, group, hair, path, person, pine, rect, repeat } from './poster-kit.mjs'
+import { beanie, bun, cap, circle, grad, graded, group, hair, path, person, pine, rect, repeat } from './poster-kit.mjs'
 
 const ink = '#14204a',
   foam = '#fff6e3',
@@ -21,7 +21,7 @@ const only = process.argv.slice(2)
 async function paint(name, art) {
   if (only.length && !only.includes(name)) return
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 128" width="1440" height="384">${art}</svg>`
-  await sharp(Buffer.from(svg)).webp({ quality: 90 }).toFile(`public/${name}.webp`)
+  await graded(sharp(Buffer.from(svg)).flatten()).webp({ quality: 90 }).toFile(`public/${name}.webp`)
 }
 const rr = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
 const line = (points, c, w = 2) =>

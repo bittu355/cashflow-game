@@ -284,7 +284,7 @@ function Shifts({ back, partner }: Back & { partner: () => void }) {
           'The kiosk closes without you. This is active income: it depends on working the shift. What is your time worth?'}</p>
         <button className="primary" onClick={partner}>Consider a partner</button>
       </>}
-      <small>Illustration only. In a match, the {money(kiosk.income)} kiosk payout already counts as investment income. Whole businesses outside the Loop do have a manager you can replace.</small>
+      <small>Illustration only. In a match, the {money(kiosk.income)} kiosk payout already counts as investment income. Whole businesses outside the Matrix do have a manager you can replace.</small>
     </Page>
   )
 }

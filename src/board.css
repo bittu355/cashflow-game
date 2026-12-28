@@ -1,19 +1,6 @@
-.playing {
-  --focus: var(--sun);
-}
-.playing :is(.panel, .sheet, dialog) {
-  --focus: #0b6bff;
-}
-/* Outside, the whole page is daylight. */
-.playing:has(.road) {
-  background: #86c8f3;
-}
 .playing > header {
   max-width: 1260px;
   margin: auto;
-  color: #fff;
-}
-.playing:has(.road) > header {
   color: var(--ink);
 }
 .brand {
@@ -39,12 +26,9 @@
   width: fit-content;
   margin: 12px auto 0;
   text-align: center;
-  color: #fff;
-  font-weight: 700;
+  color: var(--muted);
+  font-weight: 600;
   overflow-wrap: anywhere;
-}
-.road ~ .other-board {
-  color: var(--ink);
 }
 
 /* Both boards */
@@ -56,72 +40,73 @@
 }
 .loop {
   grid-template: repeat(7, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr));
-  gap: clamp(3px, 0.8cqw, 5px);
-  padding: clamp(5px, 1.4cqw, 9px);
-  border-radius: clamp(20px, 4.6cqw, 30px);
-  background: var(--ink);
+  gap: clamp(2px, 0.6cqw, 4px);
 }
 .tile {
   position: relative;
   flex-direction: column;
-  gap: 0.6cqw;
+  gap: 0.7cqw;
   min-width: 0;
   min-height: 0;
   padding: 0;
   color: var(--ink);
-  background: #fff;
-  border-radius: clamp(8px, 2.3cqw, 15px);
+  background: var(--raise);
+  border-radius: clamp(5px, 1.3cqw, 9px);
+  box-shadow: inset 0 0 0 1px var(--edge);
   font-size: clamp(10px, 1.95cqw, 13px);
-  font-weight: 700;
+  font-weight: 600;
   font-stretch: 84%;
   line-height: 1.05;
 }
 .tile > svg {
-  width: 5.6cqw;
-  height: 5.6cqw;
+  width: 5.4cqw;
+  height: 5.4cqw;
+  stroke-width: 1.6;
 }
-.tile.Payday,
-.tile.Year {
-  background: var(--sun);
+/* On a screen there is one colour. How bright a space is tells you what it is worth. */
+.loop .tile {
+  background: linear-gradient(160deg, #11231a, #08120c);
 }
-.tile.Spending {
-  background: #ffb999;
+.loop .tile > svg {
+  color: #7fdd9b;
 }
-.tile.Market,
-.tile.News {
-  background: #aecbff;
+.loop .tile.Payday {
+  color: #03110a;
+  background: linear-gradient(160deg, #cbffd8, #7be39a);
+  box-shadow: 0 0 3cqw -0.8cqw #86efa6;
 }
-.tile.Charity {
-  background: #a5dfba;
+.loop .tile.Payday > svg {
+  color: inherit;
 }
-.tile.Baby,
-.tile.Life {
-  background: #fbbdd2;
+.loop .tile:is(.Market, .Charity, .Baby) {
+  background: linear-gradient(160deg, #1f4a30, #122c1d);
 }
-.tile.Downsized {
-  background: #a9b4d3;
+.loop .tile:is(.Spending, .Downsized) {
+  color: var(--muted);
+  background: #000;
 }
-.tile.Deal > svg {
-  color: var(--red);
+.loop .tile:is(.Spending, .Downsized) > svg {
+  color: #5f8f70;
 }
-.food { --sector: #ffd3a3; }
-.space { --sector: #cfdcfb; }
-.leisure { --sector: #c2ecc8; }
-.care { --sector: #ffd0dd; }
-.goods { --sector: #ffe69a; }
-.energy { --sector: #d9f29b; }
-.tile.Business {
-  background: var(--sector);
+.road .tile {
+  box-shadow: inset 0 0 0 1px #0b0f0d14, 0 1px 1px #0b0f0d14, 0 6px 12px -5px #0b0f0d40;
+}
+.road .tile.Year {
+  color: #fff;
+  background: #0b0f0d;
+}
+.road .tile:is(.Life, .News) {
+  background: #e3e7e4;
 }
 .tile[aria-current='step'] {
-  box-shadow: 0 0 0 max(2px, 0.5cqw) var(--ink), 0 0 0 max(5px, 1.1cqw) var(--sun);
+  box-shadow: 0 0 0 2px var(--red);
   z-index: 1;
 }
 .loop .tile[aria-current='step'] {
-  box-shadow: 0 0 0 max(3px, 0.7cqw) var(--sun);
+  box-shadow: 0 0 0 2px var(--red), 0 0 4cqw #ff2b3a80;
 }
 .tile[aria-pressed='true'] {
-  outline: 3px solid var(--red);
+  outline: 2px solid var(--ink);
   outline-offset: 1px;
   z-index: 2;
 }
@@ -144,8 +129,8 @@
   margin: 0 0 4% -14%;
   padding: 0 0.45em;
   border-radius: 1em;
-  background: var(--ink);
-  color: #fff;
+  background: var(--block);
+  color: var(--on-block);
   font-style: normal;
   font-size: max(11px, 2.2cqw);
   line-height: 1.45;
@@ -166,15 +151,16 @@
   min-width: 1.65em;
   padding: 0 0.3em;
   border-radius: 1em;
-  color: #fff;
+  color: #000;
+  font-weight: 700;
   font-size: max(11px, 2.1cqw);
   font-style: normal;
   line-height: 1.6;
   text-align: center;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px var(--raise);
 }
 
-/* The Loop: the city in the middle is blue until your investments pay for your life. */
+/* The city in the middle. The more of your life your investments pay for, the more of the code you see. */
 .center {
   grid-area: 2 / 2 / 7 / 7;
   display: flex;
@@ -182,25 +168,15 @@
   align-items: center;
   justify-content: space-between;
   padding: 4.4cqw 3cqw 3.6cqw;
-  border-radius: clamp(12px, 3cqw, 22px);
+  border-radius: clamp(5px, 1.3cqw, 9px);
   color: var(--ink);
   text-align: center;
 }
-.center::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: url('/town.webp') center / cover;
-}
-.center::after {
-  z-index: -1;
-}
 .place strong {
   display: block;
-  font-weight: 850;
+  font-weight: 600;
   font-stretch: 122%;
-  font-size: 6.2cqw;
+  font-size: 6cqw;
   line-height: 1;
   letter-spacing: -0.045em;
 }
@@ -218,18 +194,20 @@
   min-width: 48px;
   min-height: 48px;
   color: var(--ink);
-  background: #fff;
+  background: var(--raise);
   border-radius: 3.6cqw;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 30px #0006;
 }
 div.die {
   flex-direction: row;
 }
 button.die {
-  color: var(--red);
+  color: var(--ink);
   padding: 1.6cqw 3.4cqw;
-  font-weight: 800;
+  font-weight: 650;
 }
 .die svg {
+  stroke-width: 1.5;
   width: 11cqw;
   height: 11cqw;
 }
@@ -260,11 +238,11 @@ button.die {
   gap: 0;
   min-width: max(48px, 11cqw);
   padding: 4px;
-  color: #fff;
+  color: var(--on-red);
   background: var(--red);
   border-radius: 14px;
   font-size: max(20px, 4cqw);
-  font-weight: 800;
+  font-weight: 650;
   line-height: 1;
 }
 .dice-choice small {
@@ -274,15 +252,16 @@ button.die {
 .meter {
   padding: 0.35em 0.95em;
   border-radius: 2em;
-  color: #fff;
-  background: var(--ink);
+  color: var(--on-block);
+  background: var(--block);
   font-size: clamp(12px, 2.6cqw, 17px);
   font-weight: 700;
   line-height: 1.3;
 }
 .meter {
   min-width: 42cqw;
-  background: linear-gradient(90deg, var(--red) calc(var(--share) * 100%), var(--ink) 0);
+  background: linear-gradient(90deg, var(--red) calc(var(--share) * 100%), #0a1710 0);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .tile-info {
   flex-direction: column;
@@ -291,7 +270,7 @@ button.die {
   margin: auto;
   padding: 10px;
   color: var(--ink);
-  background: #fff;
+  background: var(--raise);
   border-radius: 16px;
   font-size: clamp(12.5px, 2.7cqw, 17px);
   font-weight: 550;
@@ -309,8 +288,9 @@ button.die {
 .road {
   grid-template: 26.5% repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
   overflow: hidden;
-  border-radius: clamp(20px, 4.6cqw, 30px);
-  background: #6fbd7d url('/world.webp') bottom / 100% 78% no-repeat;
+  border-radius: clamp(14px, 3cqw, 22px);
+  background: radial-gradient(120% 70% at 50% 40%, #fff, #f1f3f1 70%, #e4e8e5);
+  box-shadow: var(--lift);
 }
 .way {
   position: absolute;
@@ -324,16 +304,16 @@ button.die {
   stroke-linecap: butt;
 }
 .way-edge {
-  stroke: #3f8f5e;
-  stroke-width: 7.6;
+  stroke: #d5dbd7;
+  stroke-width: 7;
 }
 .way-road {
-  stroke: #ffe7b0;
+  stroke: #f8faf8;
   stroke-width: 6.4;
 }
 .way-line {
-  stroke: #fff;
-  stroke-width: 0.7;
+  stroke: #aeb8b2;
+  stroke-width: 0.35;
   stroke-dasharray: 2.4 2.2;
 }
 .horizon {
@@ -344,7 +324,6 @@ button.die {
   align-items: center;
   gap: 1cqw 2.6cqw;
   padding: 2cqw;
-  background: #cfeafb;
   z-index: 1;
 }
 .horizon .wakes {
@@ -421,7 +400,8 @@ button.die {
   height: clamp(540px, calc(100dvh - 96px), 880px);
   overflow: hidden;
   background: var(--paper);
-  border-radius: 28px;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--edge);
 }
 .identity {
   display: flex;
@@ -450,7 +430,7 @@ button.die {
 }
 .cash b {
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 650;
   line-height: 1.15;
 }
 nav {
@@ -473,7 +453,7 @@ nav svg {
 }
 nav button[aria-pressed='true'] {
   color: var(--ink);
-  box-shadow: inset 0 -4px var(--red);
+  box-shadow: inset 0 -2px var(--red);
   border-radius: 0;
 }
 .panel-body {
@@ -529,9 +509,9 @@ nav button[aria-pressed='true'] {
   font-size: clamp(15px, 4.6vw, 20px);
 }
 .opening-cash span:last-child {
-  background: var(--sun);
+  background: var(--wash);
   padding: 6px 12px;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 .opening-rolls {
   display: grid;
@@ -550,7 +530,7 @@ nav button[aria-pressed='true'] {
   gap: 6px;
 }
 .opening-rolls button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .tutorial-switch {
   width: 100%;
@@ -580,13 +560,20 @@ nav button[aria-pressed='true'] {
   height: 42px;
   padding: 10px;
   border-radius: 14px;
-  background: var(--sector);
+  background: var(--wash);
 }
 .place-row small {
   color: var(--muted);
 }
 .place-row strong {
   text-align: right;
+}
+.held i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
 }
 .register > p {
   margin: 10px 0;
@@ -646,7 +633,7 @@ nav button[aria-pressed='true'] {
 .ending-numbers b {
   display: block;
   font-size: clamp(19px, 5.6vw, 27px);
-  font-weight: 800;
+  font-weight: 650;
 }
 .ending-body .archive {
   margin: 0;
@@ -678,13 +665,13 @@ nav button[aria-pressed='true'] {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--block);
+  color: var(--on-block);
   padding-right: 4px;
-  --focus: var(--sun);
+  --focus: var(--lit);
 }
 .coach > svg {
-  color: var(--sun);
+  color: var(--lit);
 }
 .coach > button {
   min-width: 42px;
@@ -722,14 +709,15 @@ nav button[aria-pressed='true'] {
   width: 54px;
   height: 44px;
   object-fit: cover;
-  border-radius: 12px;
+  filter: var(--still);
+  border-radius: 8px;
 }
 .turn-dot {
   justify-self: center;
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 3px solid var(--blue);
+  border: 3px solid var(--field);
 }
 .timeline small {
   color: var(--muted);
@@ -758,10 +746,7 @@ nav button[aria-pressed='true'] {
     inset: 0 0 auto;
     height: var(--top);
     z-index: 6;
-    background: var(--blue);
-  }
-  .playing:has(.road)::before {
-    background: #86c8f3;
+    background: var(--field);
   }
   .playing > header {
     position: sticky;
@@ -811,10 +796,6 @@ nav button[aria-pressed='true'] {
     height: 56px;
     margin: -56px 92px 0 48px;
     padding: 0;
-    color: #fff;
-  }
-  .playing:has(.road) .identity {
-    color: var(--ink);
   }
   .table .identity small {
     color: inherit;
@@ -878,7 +859,7 @@ nav button[aria-pressed='true'] {
     inset: auto 0 0;
     z-index: 5;
     padding: 0 max(8px, env(safe-area-inset-right)) var(--bottom) max(8px, env(safe-area-inset-left));
-    background: #fff;
+    background: var(--raise);
     border: 0;
     border-top: 1px solid var(--edge);
   }
@@ -890,7 +871,7 @@ nav button[aria-pressed='true'] {
     font-size: 12.5px;
   }
   nav button[aria-pressed='true'] {
-    box-shadow: inset 0 4px var(--red);
+    box-shadow: inset 0 2px var(--red);
   }
   .playing aside {
     bottom: calc(72px + var(--bottom));

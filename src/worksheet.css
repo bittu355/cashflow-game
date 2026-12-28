@@ -32,10 +32,10 @@
 }
 .worksheet {
   container-type: inline-size;
-  --incoming: #1a2953;
-  --outgoing: #913c22;
-  --left-page: #d5f0de;
-  --right-page: #ffdcd3;
+  --incoming: var(--gain);
+  --outgoing: var(--on-cost);
+  --left-page: var(--income);
+  --right-page: var(--cost);
   color: var(--ink);
   text-align: left;
   width: 100%;
@@ -45,8 +45,8 @@
   gap: 18px;
 }
 .book {
-  background: #ffffff;
-  border: 1px solid #abb7d9;
+  background: var(--raise);
+  border: 1px solid var(--line);
   border-radius: 18px;
   display: flex;
   flex-direction: column;
@@ -103,18 +103,18 @@
 .account + .account {
   color: var(--outgoing);
   --tint: var(--right-page);
-  border-left: 1px solid #b1bcdc;
+  border-left: 1px solid var(--line);
 }
 .account-title {
   background: var(--tint);
   padding: 14px 15px;
-  border-top: 3px solid currentColor;
+  border-top: 1px solid currentColor;
 }
 .account-title h4 {
   display: flex;
   gap: 7px;
   align-items: center;
-  font: 800 24px/1.15 var(--face);
+  font: 600 22px/1.15 var(--face);
   letter-spacing: -0.04em;
   margin: 0;
 }
@@ -136,9 +136,9 @@
 .account-total small {
   font-size: 13px;
   font-weight: 700;
-  color: #4d3a00;
+  color: var(--on-note);
   border-radius: 5px;
-  background: #ffefbc;
+  background: var(--note);
   padding: 3px 5px;
 }
 .account dl {
@@ -153,7 +153,7 @@
   gap: 3px 9px;
   flex-wrap: wrap;
   padding: 9px 12px;
-  border-bottom: 1px solid #e9e7d9;
+  border-bottom: 1px solid var(--line);
 }
 .account dt {
   overflow-wrap: anywhere;
@@ -167,37 +167,37 @@
 }
 .account dd small {
   font-size: 12px;
-  color: #4d3a00;
+  color: var(--on-note);
   font-weight: 700;
 }
 .account dl .posted {
-  background: #ffefb8;
-  box-shadow: inset 4px 0 #e0a100;
+  background: var(--note);
+  box-shadow: inset 4px 0 var(--on-note);
   padding-left: 9px;
   animation: mark-entry 0.6s ease-out;
 }
 @keyframes mark-entry {
   from {
-    background: #ffd368;
+    background: var(--wash);
   }
 }
 .book-result {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--block);
+  color: var(--on-block);
   padding: 13px 16px;
 }
 .book-result strong {
-  font: 750 23px var(--face);
-  color: var(--sun);
+  font: 600 22px var(--face);
+  color: var(--lit);
 }
 .book-result small {
   font-size: 14px;
-  color: #ccd7f5;
+  color: inherit;
   margin-top: 2px;
 }
 .book-result em {
   font-style: normal;
-  color: var(--sun);
+  color: var(--lit);
   font-weight: 700;
 }
 .book-math {
@@ -218,7 +218,7 @@
   margin: 10px 0;
 }
 .account-help dt {
-  font-weight: 800;
+  font-weight: 650;
 }
 .account-help dd {
   margin: 0;
@@ -251,7 +251,7 @@
   padding: 4px;
   width: 40px;
   border-radius: 20px;
-  background: #3b5dbb;
+  background: var(--line);
 }
 .posting i:before {
   content: '';
@@ -259,14 +259,14 @@
   border-radius: 50%;
   width: 16px;
   height: 16px;
-  background: white;
+  background: var(--raise);
 }
 .posting [aria-checked='true'] i {
-  background: var(--ink);
+  background: var(--block);
 }
 .posting [aria-checked='true'] i:before {
   margin-left: auto;
-  background: var(--sun);
+  background: var(--lit);
 }
 .key-note {
   margin: 4px 0;
@@ -277,8 +277,8 @@
   width: 11px;
   height: 11px;
   margin-right: 7px;
-  background: #ffefb8;
-  border: 1px solid #e0a100;
+  background: var(--note);
+  border: 1px solid var(--on-note);
   vertical-align: middle;
 }
 @container (min-width:820px) {
@@ -389,7 +389,7 @@
 }
 .change-link {
   width: 100%;
-  background: #ffefb8;
+  background: var(--note);
   text-align: left;
   padding: 11px;
   border-radius: 16px;
@@ -401,7 +401,7 @@
 .change-link strong {
   display: block;
   font-size: 13px;
-  color: #1c2c59;
+  color: var(--ink);
   margin-top: 3px;
 }
 .change-link > svg:last-child {
@@ -413,7 +413,7 @@
   gap: 12px;
 }
 .holdings .holding {
-  background: #ffffff;
+  background: var(--raise);
   padding: 14px;
   border-radius: 14px;
   border: 1px solid var(--edge);
@@ -427,7 +427,7 @@
 .final-sheets > summary {
   padding: 14px 0;
   cursor: pointer;
-  font-weight: 800;
+  font-weight: 650;
   color: var(--accent);
 }
 .entry-preview > div {
@@ -436,12 +436,12 @@
 .entry-preview > div > div {
   padding: 9px 11px;
   margin-top: 3px;
-  background: #dce4f8;
+  background: var(--wash);
   border-radius: 8px;
   font-size: 14px;
 }
 .entry-preview > div > div:last-child {
-  background: #f9e8d8;
+  background: var(--cost);
 }
 .entry-line {
   margin-top: 3px;
