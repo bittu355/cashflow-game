@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs'
 import { issuers } from '../src/exchange.ts'
 import * as tales from '../src/tales.ts'
 import { leads, owners } from '../src/tales.ts'
+import { pictureName } from '../src/pictures.ts'
 
 const game = () => createGame([{ name: 'Ana', job: 0, dream: 0 }])
 const first = () => 0
@@ -256,4 +257,20 @@ test('repairs bill the landlord who draws them and a good season lifts every run
   none.players[1].assets = []
   none.decks.market = [41]
   assert.equal(play(none, { type: 'roll' }, first).bid?.premium, 12)
+})
+
+test('every story in the game has its own picture', () => {
+  const titles = new Set<string>()
+  const walk = (value: unknown) => {
+    if (!value || typeof value !== 'object') return
+    if ('title' in value && typeof value.title === 'string') titles.add(value.title)
+    else Object.values(value).forEach(walk)
+  }
+  Object.values(tales).forEach(walk)
+  ;[headlines, homesFor, lifeCards].forEach(walk)
+  assert.ok(titles.size > 200)
+  const missing = [...titles].map(pictureName).concat('buyer-home', 'buyer-flats', 'buyer-business', 'buyer-land', 'split',
+    'the-storm-takes-a-corner', 'the-partners-buy-you-out', 'a-big-order-lands')
+    .filter((name) => !existsSync(new URL(`../public/stories/${name}.webp`, import.meta.url)))
+  assert.deepEqual(missing, [])
 })

@@ -11,6 +11,8 @@ import type { StationPlan } from './practice'
 import { leads, spending, variants } from './tales'
 import type { Scene } from './tales'
 import { Line } from './Review'
+import { StoryPicture } from './Art'
+import { pictureName } from './pictures'
 import './deals.css'
 import './practice.css'
 
@@ -190,7 +192,7 @@ function FirstTrain({ back, transfer }: Back & { transfer: () => void }) {
         {(Object.keys(listings) as Listing[]).map(key => {
           const { asset, place, story } = listings[key]
           return <button key={key} onClick={() => setStep(key)}>
-            <img src={`/${story.scene}.webp`} alt="" />
+            <StoryPicture className="" picture={pictureName(story.title)} scene={story.scene} />
             <span>{asset.name}<small>{place} · {key === 'platform' ? 'Owned' : money(asset.price)}</small></span>
             <ChevronRight size={18} />
           </button>

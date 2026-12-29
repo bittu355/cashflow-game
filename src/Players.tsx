@@ -7,7 +7,6 @@ import { LeaveTable } from './LeaveTable'
 import { DecisionReport } from './DecisionReceipt'
 import { Review } from './Review'
 import { Piece } from './Art'
-import { coinOf } from './room'
 import type { Session } from './session'
 import { StatementTrend } from './Trading'
 import { IncomeTarget } from './Turn'
@@ -36,7 +35,7 @@ function PlayerList({ game, seat, inspect }: Table & { seat?: number; inspect?: 
         const row = (
           <>
             <div className="player-name">
-              <Piece seat={i} coin={coinOf(game.players, i)} size={52} />
+              <Piece seat={i} job={game.players[i].job} size={52} />
               <div>
                 <b>{p.name}{seat === i && ' (you)'}</b>
                 <small>{track(p).name}{p.freeAt === null && ` · ${jobs[p.job].name}`}</small>

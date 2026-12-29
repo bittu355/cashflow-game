@@ -1,4 +1,5 @@
-import { Wakes } from './Art'
+import { StoryPicture } from './Art'
+import { pictureKey } from './pictures'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -396,6 +397,7 @@ export function Offer({
         </>
       }
     >
+      <StoryPicture picture={pictureKey(game)} scene={game.story?.scene} />
       <Essentials cost={a.price + fee} costNote={fee ? 'including the fee' : a.mortgage ? 'down payment' : undefined}
         monthly={net(a)} monthlyNote={a.remaining ? 'until it opens' : a.mortgage ? 'after its loan' : undefined}
         risk={stories[a.name]?.[1]} />
@@ -608,8 +610,8 @@ export function MoneyGuide({ player }: { player: Player }) {
   )
 }
 
-// A story must never slide under the buttons. When space runs out the picture goes first,
-// then some of the board, and last of all the buttons stop floating.
+// A story must never slide under the buttons. When space runs out some of the board goes first,
+// and then the buttons stop floating.
 function useRoomForStory() {
   const card = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -617,7 +619,7 @@ function useRoomForStory() {
     const dock = el?.parentElement?.querySelector('.dock')
     const text = el?.querySelector('.story-copy')
     if (!el || !dock || !text || !matchMedia('(max-width: 900px) and (orientation: portrait)').matches) return
-    for (const step of ['1', '2', '3']) {
+    for (const step of ['1', '2']) {
       if (text.getBoundingClientRect().bottom <= dock.getBoundingClientRect().top + 12) break
       el.dataset.tight = step
     }
@@ -750,8 +752,8 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
   )
   return (
     <article ref={card} className="postcard" data-mood={other ? undefined : mood} aria-label="Landing story">
+      <StoryPicture picture={pictureKey(game)} scene={game.story?.scene} />
       <div className="scene">
-        <Wakes src={`/${game.story?.scene ?? 'market'}.webp`} />
         <div className={`roll-heading ${direction}`}>
           <b>
             {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {spaceName(space)}
@@ -761,7 +763,6 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         {!itemised && details}
       </div>
       <div className="story-copy">
-        {currentStory(game)?.text.startsWith('Nell, the agent') && <img className="nell" src="/nell.webp" alt="" />}
         <h3>{game.story?.title ?? spaceName(space)}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
         <p>{currentStory(game)?.text ?? game.news}</p>

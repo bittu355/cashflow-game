@@ -24,7 +24,7 @@
     "reports": "node reports.mjs",
     "games": "node reports.mjs games",
     "native": "npm run build -- --mode native && cap sync",
-    "art": "node art.mjs && node scenes.mjs && node businesses.mjs"
+    "art": "node art.mjs && node scenes.mjs && node businesses.mjs && node stories.mjs && node tokens.mjs"
   },
   "keywords": [
     "cashflow",

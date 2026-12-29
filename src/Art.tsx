@@ -1,16 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { dreams, stages } from './dreams'
-import { coins } from './room'
+import { jobs } from './economy'
+import { pictureName } from './pictures'
+import { seatColors } from './room'
 import './art.css'
 
 const vars = (values: Record<string, string | number>) => values as CSSProperties
 
-// The character is the player's choice. The number on the rim is the seat, so two games can share a fox.
-export function Piece({ seat, coin = seat, name, size = 30 }: { seat: number; coin?: number; name?: string; size?: number }) {
+// The character is the profession, so you can tell the chef from the pilot at a glance.
+// The rim and its number belong to the seat. Before the jobs are dealt the coin is blank.
+export function Piece({ seat, job, name, size = 30 }: { seat?: number; job?: number; name?: string; size?: number }) {
   return (
-    <span className="piece" style={{ width: size, height: size, fontSize: size }}
+    <span className="piece" style={vars({ width: size, height: size, fontSize: size, '--seat': seat === undefined ? '#f7e3bd' : seatColors[seat] })}
       role={name ? 'img' : undefined} aria-label={name} aria-hidden={name ? undefined : true}>
-      <img src={`/icons/${coins[coin]}.webp`} alt="" /><b>{seat + 1}</b>
+      {job === undefined || job < 0 ? <i>?</i> : <img src={`/icons/job-${pictureName(jobs[job].name)}.webp`} alt="" />}
+      {seat !== undefined && <b>{seat + 1}</b>}
     </span>
   )
 }
@@ -43,6 +47,13 @@ export function DreamArt({ dream, paid = stages, className }: { dream: number; p
   return <Wakes className={className} src={`/dream-${dreams[dream].id}.webp`} share={paid / stages} />
 }
 // Night over the city. The sun comes up as investments cover more of the bills.
-export function City({ share, children }: { share: number; children: ReactNode }) {
-  return <div className="center" style={vars({ '--dawn': share })}>{children}</div>
+export function City({ share, told, children }: { share: number; told: boolean; children: ReactNode }) {
+  return <div className={told ? 'center told' : 'center'} style={vars({ '--dawn': share })}>{children}</div>
+}
+
+// What just happened, drawn. If a picture cannot be fetched, the plainer one that ships with the app stands in.
+export function StoryPicture({ picture, scene = 'market', className = 'story-picture' }: { picture?: string; scene?: string; className?: string }) {
+  const plain = `/${scene}.webp`
+  return <img className={className} alt="" src={picture ? `/stories/${picture}.webp` : plain}
+    onError={(e) => { if (!e.currentTarget.src.endsWith(plain)) e.currentTarget.src = plain }} />
 }

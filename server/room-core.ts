@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod'
-import { botMove, claimTokens, createGame, moveSchema, play, profileSchema, seatControl } from '../src/game.ts'
+import { botMove, createGame, moveSchema, play, profileSchema, seatControl } from '../src/game.ts'
 import type { Random } from '../src/game.ts'
 import { roomCode, type Snapshot } from '../src/room.ts'
 import { milestone } from '../src/tally.ts'
@@ -72,7 +72,6 @@ export function transition(cmd: Command, code: string, room: Room | null, auth: 
     token = randomBytes(32).toString('hex')
     seat = room.seats.push(hash(token)) - 1
     room.profiles.push(cmd.profile)
-    claimTokens(room.profiles).forEach((coin, i) => { room.profiles[i].token = coin })
   } else {
     seat = seatOf(room, auth)
     if (seat < 0) return fail(403, 'This device has no seat in the room.')

@@ -36,6 +36,10 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['apple-touch-icon.png', 'mark.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
+        // The 200-odd story pictures are fetched when they are needed and then kept.
+        globIgnores: ['stories/**'],
+        runtimeCaching: [{ urlPattern: /\/stories\/.*\.webp$/, handler: 'CacheFirst',
+          options: { cacheName: 'stories', expiration: { maxEntries: 260 }, cacheableResponse: { statuses: [200] } } }],
         navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
       },
       manifest: {

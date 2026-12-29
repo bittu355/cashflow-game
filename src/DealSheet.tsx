@@ -10,6 +10,8 @@ import { dealPreview, incomeScenario, stories } from './investments'
 import type { DealPreview } from './investments'
 import { topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
+import { StoryPicture } from './Art'
+import { pictureKey } from './pictures'
 import { Change, Essentials, Line, Review, StressTest } from './Review'
 import type { DealWork, Detail } from './useDealWork'
 import type { TableFeed } from './useTableChat'
@@ -347,6 +349,7 @@ export function DealSheet({ game, work, buy, bank, chat }: {
         <span className="outlay">{money(a.price + (work?.hidden ? 0 : fee))}<small>{fee ? work?.hidden ? 'plus fee' : 'incl. fee' : a.mortgage ? 'down' : 'cash'}</small></span>
         <ChevronRight size={17} />
       </>}>
+      <StoryPicture picture={pictureKey(game)} scene={game.story?.scene} />
       <Essentials cost={a.price + (solving ? 0 : fee)} costNote={fee ? solving ? 'plus the fee' : 'including the fee' : a.mortgage ? 'down payment' : undefined}
         monthly={work && !solving ? net(a) : a.income} monthlyNote={!a.mortgage ? undefined : work && !solving ? 'after its loan' : 'before its loan'}
         risk={stories[a.name]?.[1]} />

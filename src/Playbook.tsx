@@ -4,8 +4,7 @@ import { finances, headStart, jobs, money } from './game'
 import type { Game, Moment } from './game'
 import { currentSpace, currentStory } from './landing'
 import { DecisionReceipt, DecisionReport } from './DecisionReceipt'
-import { Piece } from './Art'
-import { coinOf } from './room'
+import { Piece, StoryPicture } from './Art'
 import { StatementTrend } from './Trading'
 import type { Estimate } from './useDealWork'
 
@@ -86,8 +85,8 @@ export function Recap({ items, game, show }: { items: Moment[]; game: Game; show
 function MomentRow({ item, game, seat, estimate }: { item: Moment; game: Game; seat: number; estimate?: Estimate }) {
   return (
     <li>
-      <Piece seat={item.seat} coin={coinOf(game.players, item.seat)} size={44} />
-      {item.scene ? <img alt="" loading="lazy" src={`/${item.scene}.webp`} /> : <span className="turn-dot" />}
+      <Piece seat={item.seat} job={game.players[item.seat].job} size={44} />
+      {item.scene ? <StoryPicture className="" picture={item.picture} scene={item.scene} /> : <span className="turn-dot" />}
       <div>
         <small>Turn {item.turn} · {game.players[item.seat].name}</small>
         <b>{item.title}</b>

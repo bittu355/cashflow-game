@@ -908,14 +908,14 @@ nav button[aria-pressed='true'] {
   .playing aside {
     bottom: calc(88px + var(--bottom));
   }
-  .loop .tile span,
-  .road .tile span {
+  .loop .tile > span,
+  .road .tile > span {
 
   }
-  .loop .tile span {
+  .loop .tile > span {
     font-size: 0;
   }
-  .loop .tile span::after {
+  .loop .tile > span::after {
     content: attr(data-short);
     font-size: clamp(10px, 2.95cqw, 13px);
   }
@@ -994,8 +994,8 @@ nav button[aria-pressed='true'] {
     grid-area: 2 / 2;
   }
   .table .other-board,
-  .table .tile span,
-  .table .loop .tile span::after {
+  .table .tile > span,
+  .table .loop .tile > span::after {
     display: none;
   }
 }
@@ -1017,4 +1017,57 @@ nav button[aria-pressed='true'] {
 }
 .debt b {
   margin-left: auto;
+}
+
+/* With a story on show, the dice shrink into a corner and the picture gets the room. */
+.told .place {
+  display: none;
+}
+.center.told {
+  align-items: flex-start;
+  padding: 1.6cqw;
+}
+.center.told .die {
+  align-self: flex-end;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.told div.die svg {
+  width: 9cqw !important;
+  height: 9cqw !important;
+}
+.center.told .landing-label {
+  position: absolute;
+  top: 1.6cqw;
+  left: 1.6cqw;
+}
+.told .landing-label {
+  box-shadow: 0 0 0 2px #fbeccb;
+}
+.told .goal {
+  margin-top: auto;
+}
+.road:has(.told) {
+  grid-template-rows: 42% repeat(4, minmax(0, 1fr));
+}
+.road:has(.told) .way {
+  inset: 42% 0 0;
+  height: 58%;
+}
+.horizon.told {
+  align-items: end;
+  overflow: hidden;
+}
+.horizon.told .die {
+  flex-wrap: nowrap;
+  max-width: none;
+  align-self: start;
+}
+.horizon.told .landing-label {
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: end;
+}
+.road:has(.told) .tile > .pic {
+  height: 44%;
 }

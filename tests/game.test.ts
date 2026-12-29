@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import test from 'node:test'
 import {
   accounts, availableCredit, botMove, createGame, finances, jobs, moveSchema, play, seatControl, total,
 } from '../src/game.ts'
 import type { Game, Move } from '../src/game.ts'
 import { small } from '../src/listings.ts'
-import { coinOf } from '../src/room.ts'
+import { pictureName } from '../src/pictures.ts'
 
 const me = { name: 'Kit', job: 0, dream: 1 }
 const first = () => 0
@@ -223,9 +224,6 @@ test('a bot can take over any seat at any point and still finish the match', () 
   }
 })
 
-test('two people never share a token, bots take what is left and older games fall back to the seat', () => {
-  const g = createGame([{ ...me, token: 2 }, { ...me, name: 'Lee', token: 2 }, { ...me, name: 'Eva' }], 3, first)
-  assert.deepEqual(g.players.map((p) => p.token), [2, 1, 0, 3, 4, 5])
-  assert.deepEqual(createGame([me, { ...me, name: 'Lee' }]).players.map((p) => p.token), [0, 1])
-  assert.equal(coinOf([{}, {}], 1), 1)
+test('every profession has its own token picture', () => {
+  for (const { name } of jobs) assert.ok(existsSync(new URL(`../public/icons/job-${pictureName(name)}.webp`, import.meta.url)), name)
 })

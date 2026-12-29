@@ -613,7 +613,7 @@ Keep the npm and Swift package versions in sync. Try the house with the
 keyboard open and check both the active field and **Check my numbers**
 remain visible. Repeat on physical phones before distribution.
 
-Every card shows a picture of its own subject: a pay slip on payday, the
+Every card shows its own picture over the middle of the board: a pay slip on payday, the
 car wash on the car wash deal, a nursery on New arrival. `src/tales.ts` and
 `src/world.ts` name the picture for each story and a test checks that each
 one matches and exists.
@@ -622,15 +622,17 @@ Run `npm run art` to redraw everything, or one picture by name, such as
 `node scenes.mjs carwash`. `art.mjs` makes the logo and app icons,
 `scenes.mjs` the everyday cards, `businesses.mjs` the places outside the Matrix
 People are
-drawn once, in `poster-kit.mjs`. The city, the menu
-picture, the six tokens, the board icons and the dreams come from the retro
-arcade concept images. They were enlarged and cut out once, and only the
-finished files in `public` and `public/icons` are kept.
+drawn once, in `poster-kit.mjs`. `stories.mjs` draws one picture per card, named after
+its title, from the figures in `ink-kit.mjs` and the props in
+`ink-props.mjs`. A new card needs a drawing there, and a test checks it.
+`tokens.mjs` draws one coin per profession. The city, the board icons and
+the dreams were cut from the retro arcade concept images, and only the
+finished files are kept.
 
 The look is a toy box: cream card, thick ink and chunky keys. The colours
 and the `--key` edge are at the top of `src/styles.css`. It is night until
-you quit and daylight after. Each player picks a token, and the number on
-its rim is the seat.
+you quit and daylight after. The token is the player's profession, and the
+colour and number on its rim are the seat.
 Before distribution, verify the application ID (`com.bittu355.capitalbay`),
 store branding, release version and signing identities, configure the
 live room origin, publish privacy disclosures and test on physical devices.

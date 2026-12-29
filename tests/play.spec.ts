@@ -130,8 +130,8 @@ test('the installed shell restores the same story and decisions without a connec
   await page.reload()
   await press(page, 'Resume local game')
   await expect(page.locator('.postcard h3')).toHaveText(title)
-  await expect(page.locator('.postcard .scene img')).toHaveAttribute('src', '/vending.webp')
-  await expect.poll(() => page.locator('.postcard .scene img').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(page.locator('.told .story-picture')).toHaveAttribute('src', '/stories/snacks-on-both-platforms.webp')
+  await expect.poll(() => page.locator('.told .story-picture').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await expect(page.locator('.offer')).toContainText('Vending machines')
   await activate(page.locator('.offer'))
   await press(page, 'Buy · $1,200')
@@ -173,7 +173,7 @@ test('a tall phone shows the board, the story and every choice at once', async (
   await activate(page.getByRole('button', { name: /Local deal/ }))
   for (const part of ['.circuit', '.offer', '.finish']) await expect(page.locator(part)).toBeInViewport({ ratio: 1 })
   // Labels on the board stay at 10 pixels or more.
-  expect(await page.locator('.tile span').first().evaluate(el => parseFloat(getComputedStyle(el, '::after').fontSize))).toBeGreaterThanOrEqual(10)
+  expect(await page.locator('.tile > span').first().evaluate(el => parseFloat(getComputedStyle(el, '::after').fontSize))).toBeGreaterThanOrEqual(10)
 })
 
 test('a story is never hidden behind the buttons, even with a share price or a buyer to answer', async ({ page }) => {
@@ -191,6 +191,18 @@ test('a story is never hidden behind the buttons, even with a share price or a b
     expect(await page.evaluate(() => document.querySelector('.story-copy p')!.getBoundingClientRect().bottom
       - document.querySelector('.dock')!.getBoundingClientRect().top)).toBeLessThan(13)
   }
+})
+
+test('the picture and the token stay in view on a short phone and on a phone held sideways', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const g = play(createGame([{ name: 'Ana', job: 0, dream: 0 }]), { type: 'roll' }, first)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await resume(page, g)
+  await expect(page.locator('.postcard > .story-picture')).toBeInViewport({ ratio: 0.95 })
+  await page.setViewportSize({ width: 740, height: 360 })
+  await resume(page, g)
+  await expect(page.locator('.told > .story-picture')).toBeInViewport({ ratio: 0.95 })
+  await expect(page.locator('.pawns .piece img')).toBeVisible()
 })
 
 test('a long landing scrolls the player and cash below the phone cutout', async ({ page }) => {
@@ -324,36 +336,36 @@ test('sounds follow the game, stop when muted and stay muted after a reload', as
 
 test('each landing shows a picture of what the card is about', async ({ page }) => {
   const landings: [string, string, (g: Game) => Game][] = [
-    ['deals', 'Before the office opens', (g) => play(g, { type: 'roll' }, first)],
-    ['carwash', 'A queue on a sunny Saturday', (g) => {
+    ['before-the-office-opens', 'Before the office opens', (g) => play(g, { type: 'roll' }, first)],
+    ['a-queue-on-a-sunny-saturday', 'A queue on a sunny Saturday', (g) => {
       g.decks.large = [7]
       return play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'large' }, first)
     }],
-    ['gold', 'A price in the coin shop window', (g) => {
+    ['a-price-in-the-coin-shop-window', 'A price in the coin shop window', (g) => {
       g.decks.small = [small.length]
       g.decks.shares = [3]
       return play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first)
     }],
-    ['motorbike', 'A motorbike with your name on it', (g) => {
+    ['a-motorbike-with-your-name-on-it', 'A motorbike with your name on it', (g) => {
       g.players[0].position = 9
       g.decks.spending = [3]
       return play(g, { type: 'roll' }, first)
     }],
-    ['downsized', 'The last shift', (g) => {
+    ['the-last-shift', 'The last shift', (g) => {
       g.players[0].position = 11
       return play(g, { type: 'roll' }, first)
     }],
-    ['showroom', 'A newer car', (g) => {
+    ['a-newer-car', 'A newer car', (g) => {
       g.players[0].position = 9
       g.decks.spending = [39]
       return play(g, { type: 'roll' }, first)
     }],
-    ['pet', 'An evening at the vet', (g) => {
+    ['an-evening-at-the-vet', 'An evening at the vet', (g) => {
       g.players[0].position = 9
       g.decks.spending = [19]
       return play(g, { type: 'roll' }, first)
     }],
-    ['baby', 'A room for one more', (g) => {
+    ['a-room-for-one-more', 'A room for one more', (g) => {
       g.players[0].position = 19
       return play(g, { type: 'roll' }, first)
     }],
@@ -362,8 +374,10 @@ test('each landing shows a picture of what the card is about', async ({ page }) 
     await resume(page, land(createGame([{ name: 'Ana', job: 0, dream: 0 }])))
     const card = page.getByRole('article', { name: 'Landing story' })
     await expect(card.getByRole('heading')).toHaveText(title)
-    await expect(card.locator('.scene img')).toHaveAttribute('src', `/${scene}.webp`)
-    await expect.poll(() => card.locator('.scene img').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(1440)
+    const picture = page.locator('.told .story-picture')
+    await expect(picture).toHaveAttribute('src', `/stories/${scene}.webp`)
+    await expect(picture).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(700)
   }
 })
 
@@ -742,7 +756,7 @@ test('an illustrated buyer story survives a refresh and a counteroffer does not 
   await expect(card).toContainText('tomatoes')
   await expect(page.locator('.bid-sheet .sale-gain')).toHaveText('$299')
   await expect
-    .poll(() => card.locator('.scene img').evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .poll(() => page.locator('.told .story-picture').evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
   await press(page, 'Negotiate')
   await expect(page.getByRole('dialog')).toContainText('50% · They leave')
@@ -918,7 +932,7 @@ test('the dream picker shows all eight, works from the keyboard and halves the p
   await page.goto('/')
   await activate(page.getByText('Play solo'))
   await expect(button(page, 'Quick game')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.dreams').getByRole('radio')).toHaveCount(8)
+  await expect(page.getByRole('radio')).toHaveCount(8)
   await page.getByRole('radio', { name: 'Your parents, retired' }).focus()
   await page.keyboard.press('Space')
   await expect(page.locator('.dreams')).toContainText('$85,000 to make it happen')
@@ -936,19 +950,17 @@ test('the dream picker shows all eight, works from the keyboard and halves the p
   await expect(page.locator('.circuit .die svg')).toHaveCount(2)
 })
 
-test('each person picks a token nobody else has, and it follows them onto the board', async ({ page }) => {
+test('the token is the profession: blank until the jobs are dealt, then different for everyone', async ({ page }) => {
   await page.goto('/')
-  await activate(page.getByText('Pass & play'))
-  await page.getByRole('radio', { name: 'Rocket' }).focus()
-  await page.keyboard.press('Space')
-  await press(page, 'Next player')
-  await expect(page.getByRole('radio', { name: 'Rocket, taken' })).toBeDisabled()
-  await expect(page.getByRole('radio', { name: 'Fox' })).toBeChecked()
+  await activate(page.getByText('Play solo'))
+  await activate(page.getByText('Game options'))
+  await page.getByRole('combobox', { name: 'Profession' }).selectOption('8')
+  await expect(page.locator('.job-note img')).toHaveAttribute('src', '/icons/job-pilot.webp')
+  await page.getByLabel('Bot opponents').selectOption('5')
   await press(page, 'Start game')
-  await activate(page.getByRole('button', { name: /^View Player 1/ }))
-  await expect(page.locator('.passport .identity .piece img')).toHaveAttribute('src', '/icons/rocket.webp')
-  await activate(page.getByRole('button', { name: /^View Player 2/ }))
-  await expect(page.locator('.passport .identity .piece img')).toHaveAttribute('src', '/icons/fox.webp')
+  await expect(page.locator('.passport .identity .piece img')).toHaveAttribute('src', '/icons/job-pilot.webp')
+  await expect(page.locator('.opening-rolls .piece img')).toHaveCount(6)
+  expect(new Set(await page.locator('.opening-rolls .piece img').evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src))).size).toBe(6)
   await checkWidth(page)
 })
 

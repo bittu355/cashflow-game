@@ -24,7 +24,8 @@ import {
   rates,
 } from './game'
 import type { Game, Move, Player } from './game'
-import { City, DieFace, DreamArt, Icon, Piece } from './Art'
+import { City, DieFace, DreamArt, Icon, Piece, StoryPicture } from './Art'
+import { pictureKey } from './pictures'
 import { moveTiming, sound } from './audio'
 import { regularOffer } from './deals'
 import { issuers } from './exchange'
@@ -32,7 +33,7 @@ import { dealPreview } from './investments'
 import { businessAt, ownerOf, spaceName, track } from './landing'
 import { priceMood } from './listings'
 import type { Session } from './session'
-import { coinOf, colorsOf } from './room'
+import { seatColors } from './room'
 import { ChatButton } from './TableChat'
 import { Actions } from './Decisions'
 import { DecisionReceipt } from './DecisionReceipt'
@@ -116,6 +117,10 @@ function Circuit({
   }, [step, game.roll, game.turn, onArrive])
   const position = (p.position - game.roll + step + route.length) % route.length
   const arrived = game.roll > 0 && step === game.roll
+  const picture = game.roll ? pictureKey(game) : undefined
+  // Fetch it while the token is still moving, so it is there on landing.
+  useEffect(() => { if (picture) new Image().src = `/stories/${picture}.webp` }, [picture])
+  const told = arrived && tile === null && !!picture
   const { share } = quitting(p)
   const here = (i: number) => game.players.flatMap((player, j) =>
     !player.out && track(player) === track(p) && (j === game.roller ? position : player.position) === i ? [j] : [])
@@ -184,11 +189,11 @@ function Circuit({
     <>
       <div className={free ? 'circuit road' : 'circuit loop'} role="group" aria-label={`${name} board`}>
         {free ? (
-          <div className="horizon">
-            <DreamArt dream={p.dream} paid={p.funded} />
+          <div className={told ? 'horizon told' : 'horizon'}>
+            {told ? <StoryPicture key={picture} picture={picture} scene={game.story?.scene} /> : <DreamArt dream={p.dream} paid={p.funded} />}
             {middle}
           </div>
-        ) : <City share={share}>{middle}</City>}
+        ) : <City share={share} told={told}>{told && <StoryPicture key={picture} picture={picture} scene={game.story?.scene} />}{middle}</City>}
         {free && <Way />}
         {route.map((type, i) => {
           const place = free ? businessAt(i) : undefined
@@ -212,9 +217,9 @@ function Circuit({
             >
               <Icon name={icon} />
               <span data-short={short}>{place ? short : spaceName(type)}</span>
-              {holder >= 0 && <i className="owner-flag" style={{ background: colorsOf(game.players)[holder] }}>{holder + 1}</i>}
+              {holder >= 0 && <i className="owner-flag" style={{ background: seatColors[holder] }}>{holder + 1}</i>}
               {!!seats.length && <div className="pawns">
-                <Piece key={front} seat={front} coin={coinOf(game.players, front)} />
+                <Piece key={front} seat={front} job={game.players[front].job} />
                 {seats.length > 1 && <i>+{seats.length - 1}</i>}
               </div>}
             </button>
@@ -434,7 +439,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
     <section className="sheet passport" aria-label="Profession card">
       <DreamArt dream={p.dream} paid={0} />
       <div className="identity">
-        <Piece seat={view} coin={coinOf(game.players, view)} size={64} />
+        <Piece seat={view} job={game.players[view].job} size={64} />
         <div>
           <small>{p.name}, you are {/^[AEIOU]/.test(j.name) ? 'an' : 'a'}</small>
           <h2>{j.name}</h2>
@@ -458,7 +463,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
             {game.players.map((player, i) => {
               return (
                 <button key={i} aria-label={`View ${player.name}, rolled ${game.opening[i]}`} aria-pressed={i === view} onClick={() => setView(i)}>
-                  <Piece seat={i} coin={coinOf(game.players, i)} size={30} /><DieFace value={game.opening[i]} />
+                  <Piece seat={i} job={game.players[i].job} size={30} /><DieFace value={game.opening[i]} />
                   <span>{player.name}</span>
                   {highest === game.opening[i] && <Star size={15} fill="currentColor" />}
                 </button>
@@ -501,7 +506,7 @@ function Businesses({ game, seat, move }: { game: Game; seat: number; move?: Act
         return <div className={`place-row ${a.sector}`} key={a.name}>
           <Icon name={icon} />
           <span><b>{a.name}</b><small>{money(trading(game, a).profit - interest(a))} a month</small></span>
-          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong className="held"><i style={{ background: colorsOf(game.players)[owner] }} />{game.players[owner].name}</strong>}
+          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong className="held"><i style={{ background: seatColors[owner] }} />{game.players[owner].name}</strong>}
         </div>
       })}
       <p>The bank does not lend to people without a salary. You can still pay off what you owe.</p>
@@ -665,7 +670,7 @@ export default function Board({ game, session, home }: Props) {
   if (handoff) {
     return (
       <section className="sheet handoff" data-free={active.freeAt !== null}>
-        <Piece seat={seat} coin={coinOf(game.players, seat)} size={150} />
+        <Piece seat={seat} job={game.players[seat].job} size={150} />
         <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
           <details className="final-sheets">
@@ -706,7 +711,7 @@ export default function Board({ game, session, home }: Props) {
       </div>
       <section className="panel">
         <div className="identity">
-          <Piece seat={selected} coin={coinOf(game.players, selected)} size={48} />
+          <Piece seat={selected} job={game.players[selected].job} size={48} />
           <div>
             <h2>{player.name}</h2>
             <small>

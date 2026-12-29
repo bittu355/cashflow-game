@@ -9,7 +9,7 @@ import {
 import type { Profile } from './game'
 import { DreamArt, Logo, Piece } from './Art'
 import { propertyFee } from './listings'
-import { coinOf, coins, roomCode, tableNames, type OpenRoom } from './room'
+import { roomCode, tableNames, type OpenRoom } from './room'
 import { onlineReady, openRooms, paces, useSession } from './session'
 import type { Session } from './session'
 import { sound } from './audio'
@@ -121,21 +121,6 @@ function DreamPicker({ dream, set, quick }: { dream: number; set: (index: number
   )
 }
 
-function CoinPicker({ coin, set, taken }: { coin: number; set: (coin: number) => void; taken: number[] }) {
-  return (
-    <fieldset className="coins">
-      <legend>Choose a token</legend>
-      {coins.map((name, i) => (
-        <label key={name}>
-          <input type="radio" name="coin" value={i} checked={i === coin} disabled={taken.includes(i)} onChange={() => set(i)}
-            aria-label={`${name[0].toUpperCase()}${name.slice(1)}${taken.includes(i) ? ', taken' : ''}`} />
-          <img src={`/icons/${name}.webp`} alt="" />
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
 function Setup({ mode, session, back, initialCode = '' }: {
   mode: Mode; session: Session; back: () => void; initialCode?: string
 }) {
@@ -151,13 +136,10 @@ function Setup({ mode, session, back, initialCode = '' }: {
   const [name, setName] = useState('')
   const [job, setJob] = useState(-1)
   const [dream, setDream] = useState(() => Math.floor(Math.random() * dreams.length))
-  const [wanted, setWanted] = useState(() => mode === 'online' ? Math.floor(Math.random() * coins.length) : 0)
   const [confirm, setConfirm] = useState(false)
-  const taken = profiles.map((p) => p.token!)
-  const coin = taken.includes(wanted) ? coins.findIndex((_, i) => !taken.includes(i)) : wanted
   const rejoin = join && session.ticket?.code === code
   const fallback = join ? 'Guest' : `Player ${profiles.length + 1}`
-  const current = { name: name.trim() || fallback, job, dream, token: coin }
+  const current = { name: name.trim() || fallback, job, dream }
   const more = mode === 'local' && profiles.length + 1 < count
   const maxBots = mode === 'solo' ? 5 : 6 - count
   function chooseRoom(next: string, quickGame?: boolean) {
@@ -264,8 +246,6 @@ function Setup({ mode, session, back, initialCode = '' }: {
         {mode === 'online' && <datalist id="table-names">{tableNames.map(alias => <option key={alias} value={alias} />)}</datalist>}
       </label>
       {mode === 'online' && <small>Choose a nickname, not your real name. Live tables use the suggested names or give you an animal.</small>}
-      <CoinPicker coin={coin} set={setWanted} taken={taken} />
-      {mode === 'online' && join && <small>If someone at the table has this token, you get the next free one.</small>}
       {!join && !profiles.length && (
         <div className="pace" role="group" aria-label="Game length">
           {(['quick', 'full'] as const).map((kind) => (
@@ -280,8 +260,9 @@ function Setup({ mode, session, back, initialCode = '' }: {
         </div>
       )}
       <DreamPicker dream={dream} set={setDream} quick={join ? roomQuick : quick} />
-      <small>
-        {job < 0 ? `Your job is dealt at the start. Each of the ${jobs.length} has its own salary and bills.` : `You start as a ${jobs[job].name.toLowerCase()} on ${money(jobs[job].salary)} a month.`}
+      <small className="job-note">
+        {job >= 0 && <Piece job={job} size={44} />}
+        {job < 0 ? `Your job is dealt at the start. Each of the ${jobs.length} has its own token, salary and bills.` : `You start as a ${jobs[job].name.toLowerCase()} on ${money(jobs[job].salary)} a month.`}
       </small>
       {mode !== 'online' && !profiles.length && (
         <BotCount max={maxBots} bots={Math.min(bots, maxBots)} set={setBots} />
@@ -367,7 +348,7 @@ function Waiting({ session }: { session: Session }) {
             </div>
             {room.profiles.map((p, i) => (
               <div className="lobby-player" key={p.name}>
-                <Piece seat={i} coin={coinOf(room.profiles, i)} size={44} />
+                <Piece seat={i} size={44} />
                 <b>{p.name} {room.seat === i && '(you)'}</b>
                 <small>{i === 0 && 'Host · '}{dreams[p.dream].name}</small>
               </div>
@@ -593,10 +574,10 @@ export function App() {
       ) : (
         <div className="menu">
           <div className="title">
-            <h1><span className="unseen">Red Pill</span><Logo /></h1>
-            <img src="/hero.webp" alt="Escape the Matrix" />
+            <h1><img src="/title.webp" alt="Red Pill" /></h1>
+            <p>Escape the Matrix</p>
           </div>
-          <div className="cast">{[0, 1, 2, 3, 4, 5].map((i) => <Piece key={i} seat={i} size={64} />)}</div>
+          <div className="cast">{[1, 8, 2, 14, 5, 6].map((job) => <Piece key={job} job={job} size={64} />)}</div>
           <div className="modes">
             {(s.hasSave || s.hasResult) && (
               <button className="resume" onClick={() => s.setMode('local')}>
