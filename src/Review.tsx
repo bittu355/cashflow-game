@@ -1,5 +1,5 @@
 import { Wakes } from './Art'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowRight,
@@ -333,6 +333,19 @@ function Investment({ asset: a }: { asset: Holding }) {
   )
 }
 
+// The three things to know before anything else: what it costs, what it pays and what could go wrong.
+export function Essentials({ label = 'Cost', cost, costNote, monthly, monthlyNote, risk }: {
+  label?: string; cost: number; costNote?: string; monthly: number; monthlyNote?: string; risk?: string
+}) {
+  return (
+    <section className="essentials" aria-label="At a glance">
+      <div><small>{label}</small><b>{money(cost)}</b>{costNote && <small>{costNote}</small>}</div>
+      <div><small>Each month</small><b className={monthly < 0 ? 'sale-loss' : monthly ? 'sale-gain' : ''}>{monthly > 0 ? '+' : ''}{money(monthly)}</b>{monthlyNote && <small>{monthlyNote}</small>}</div>
+      {risk && <p><b>The risk</b> {risk}</p>}
+    </section>
+  )
+}
+
 export function Offer({
   game,
   index,
@@ -383,6 +396,9 @@ export function Offer({
         </>
       }
     >
+      <Essentials cost={a.price + fee} costNote={fee ? 'including the fee' : a.mortgage ? 'down payment' : undefined}
+        monthly={net(a)} monthlyNote={a.remaining ? 'until it opens' : a.mortgage ? 'after its loan' : undefined}
+        risk={stories[a.name]?.[1]} />
       {game.referral && <Line label={`Fee to ${game.players[game.roller].name}`}>{money(fee)}</Line>}
       {shortfall > 0 && (
         <p className="note">
@@ -395,7 +411,11 @@ export function Offer({
         </p>
       )}
       {a.sector && <Business asset={a} game={game} />}
-      {cash >= 0 && <>{a.sector && <h3>What buying it changes</h3>}<InvestmentImpact player={p} cash={cash} after={after} /></>}
+      {!a.sector && <Investment asset={a} />}
+      {cash >= 0 && <details>
+        <summary>What buying it changes</summary>
+        <InvestmentImpact player={p} cash={cash} after={after} />
+      </details>}
       {fee > 0 && <small>The fee reduces net worth once. It does not buy any extra income.</small>}
       {canFinance && increase <= 0 && (
         <p className="note">
@@ -404,7 +424,6 @@ export function Offer({
             : 'Bank interest would use all the extra income from this deal.'}
         </p>
       )}
-      {!a.sector && <Investment asset={a} />}
       {!a.sector && a.special !== 'deposit' && <details>
         <summary>What could I get if I sell later?</summary>
         <p>
@@ -589,7 +608,25 @@ export function MoneyGuide({ player }: { player: Player }) {
   )
 }
 
+// A story must never slide under the buttons. When space runs out the picture goes first,
+// then some of the board, and last of all the buttons stop floating.
+function useRoomForStory() {
+  const card = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = card.current
+    const dock = el?.parentElement?.querySelector('.dock')
+    const text = el?.querySelector('.story-copy')
+    if (!el || !dock || !text || !matchMedia('(max-width: 900px) and (orientation: portrait)').matches) return
+    for (const step of ['1', '2', '3']) {
+      if (text.getBoundingClientRect().bottom <= dock.getBoundingClientRect().top + 12) break
+      el.dataset.tight = step
+    }
+  }, [])
+  return card
+}
+
 export function Receipt({ game, seat, showChange }: { game: Game; seat: number; showChange?: () => void }) {
+  const card = useRoomForStory()
   const r = game.receipt
   const player = game.players[game.roller]
   const space = currentSpace(player)
@@ -600,7 +637,11 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
   const yearly = months > 1
   const pay = r.paydays * r.flow * months + (r.extra ?? 0)
   const itemised = !other && (!!r.paydays || r.loss !== undefined || !!r.event)
-  const direction = other || !delta ? 'level' : delta > 0 ? 'up' : 'down'
+  const direction = other || !delta ? 'level' : (r.event?.delta ?? delta) > 0 ? 'up' : 'down'
+  // A bill is shown as the bill, even when the same roll also passed a payday.
+  const shown = r.event?.delta ?? delta
+  const mood = space === 'Payday' || space === 'Year' || shown > 0 && r.event ? 'pay'
+    : r.event || space === 'Downsized' ? 'bill' : space === 'Market' || space === 'News' ? 'news' : undefined
   const settlement = delta - pay + (r.loss ?? 0) - (r.event?.delta ?? 0)
   const details = (
       <Review
@@ -629,6 +670,9 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
                   {money(r.event.delta)}
                 </b>
               </span>
+            )}
+            {itemised && !!r.paydays && !!r.event && (
+              <span className="receipt-line total">Cash after both<b>{money(r.closing)}</b></span>
             )}
             {itemised ? <small><ReceiptText size={16} /> See what changed <ChevronRight size={16} /></small>
               : <small><span className="unseen">{other ? `${player.name}’s roll. ` : 'Your roll. '}</span>{other ? 'Details' : 'Cash unchanged'} <ReceiptText size={16} /></small>}
@@ -705,14 +749,14 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
       </Review>
   )
   return (
-    <article className="postcard" aria-label="Landing story">
+    <article ref={card} className="postcard" data-mood={other ? undefined : mood} aria-label="Landing story">
       <div className="scene">
         <Wakes src={`/${game.story?.scene ?? 'market'}.webp`} share={player.freeAt === null ? 0 : 1} />
         <div className={`roll-heading ${direction}`}>
           <b>
             {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {spaceName(space)}
           </b>
-          {itemised && <strong>{delta ? `${delta > 0 ? '+' : ''}${money(delta)} cash` : 'Cash unchanged'}</strong>}
+          {itemised && <strong>{!r.event && !!r.paydays && <small>{yearly ? 'Payout' : 'Payday'}</small>}{shown ? `${shown > 0 ? '+' : ''}${money(shown)}` : 'Cash unchanged'}</strong>}
         </div>
         {!itemised && details}
       </div>

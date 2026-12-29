@@ -258,10 +258,31 @@ button.die {
   font-weight: 700;
   line-height: 1.3;
 }
-.meter {
-  min-width: 42cqw;
+.goal {
+  position: relative;
+  width: 100%;
+}
+.gained {
+  position: absolute;
+  inset: auto 0 calc(100% + 1.4cqw);
+  font-size: max(13px, 3.1cqw);
+  font-weight: 650;
+  color: var(--lit);
+  text-shadow: 0 0 8px #000, 0 0 3px #000;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gained {
+    animation: closer 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  @keyframes closer {
+    from { transform: translateY(26px) scale(0.7); opacity: 0; }
+  }
+}
+.goal .meter {
+  padding-block: 0.42em;
+  font-size: clamp(15px, 4.2cqw, 25px);
   background: linear-gradient(90deg, var(--red) calc(var(--share) * 100%), #0a1710 0);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 1px #6ba883;
 }
 .tile-info {
   flex-direction: column;

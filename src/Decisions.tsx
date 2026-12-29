@@ -313,7 +313,7 @@ export function Actions({ game, seat, session, move, open, work }: {
             <div className="dock-row">
               <Bill {...props} />
               {game.offers.length > 0 && <DealHandoff {...props} work={work} bank={bank} chat={session.chat} />}
-              <button className={quietEnd ? 'quiet finish' : 'primary finish'} onClick={() => move({ type: 'pass' })}>
+              <button className={quietEnd ? 'quiet finish' : 'primary next finish'} onClick={() => move({ type: 'pass' })}>
                 {endLabel}
               </button>
             </div>

@@ -131,6 +131,7 @@ export const groups = {
 export type Group = keyof typeof groups
 
 export const marketLevels = [78, 89, 100, 111, 122]
+export const priceMood = (market: number) => market < 100 ? 'low' : market > 100 ? 'high' : 'normal'
 export const propertyFee = 2
 export const counterPoints = 8
 

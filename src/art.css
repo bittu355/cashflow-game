@@ -62,10 +62,11 @@
 }
 /* A faint green picture underneath keeps every subject easy to make out. */
 .rain::before {
-  --tint: #135a30;
+  --tint: #2f9c5b;
 }
 .rain::after {
-  --tint: #9dffb9;
+  --tint: #b6ffcb;
+  opacity: 0.62;
   filter: var(--read);
   mask: url('/code-1.webp') 0 0 / var(--cell), url('/code-2.webp') 0 0 / var(--cell);
 }
@@ -92,19 +93,34 @@
   z-index: -2;
   mask-image: linear-gradient(to top, #000 calc(var(--awake) * 112% - 12%), transparent calc(var(--awake) * 112%));
 }
+/* Too small for code: a choice you cannot make out is not a choice. */
 .dream-rail .rain {
-  --cell: 72px;
+  display: none;
 }
+.dream-rail .wakes img {
+  filter: brightness(0.62);
+  transition: filter 0.3s;
+}
+.dream-rail label:is(:has(:checked), :hover) img {
+  filter: none;
+}
+/* A story picture stays clear. The code only runs down its two edges. */
 .scene .rain {
-  --read: grayscale(0.4) contrast(1.35);
   --cell: 120px;
+  background: none;
+  mask-image: linear-gradient(90deg, #000, transparent 17% 83%, #000);
 }
 .scene .rain::before {
-  --tint: #2b9a56;
-  filter: grayscale(0.5);
+  content: none;
 }
 .horizon .rain {
   --cell: 96px;
+}
+.center > .rain::before {
+  --tint: #135a30;
+}
+.center > .rain::after {
+  opacity: 1;
 }
 .center::before {
   content: '';

@@ -84,6 +84,17 @@
   color: inherit;
   font-size: 13px;
 }
+.decks button {
+  color: var(--on-pick);
+  background: var(--pick);
+  box-shadow: none;
+}
+/* Red moves you closer to the way out. Ending a turn only moves the clock. */
+.primary.next {
+  color: var(--on-pick);
+  background: var(--pick);
+  box-shadow: none;
+}
 .in-transit {
   text-align: center;
 }
@@ -347,7 +358,7 @@ fieldset + .progress-report {
   position: relative;
 }
 .scene img {
-  filter: grayscale(1) contrast(1.06);
+  filter: var(--film);
   display: block;
   width: 100%;
   aspect-ratio: 3.75;
@@ -363,6 +374,65 @@ fieldset + .progress-report {
   gap: 4px;
   font-size: 14px;
   line-height: 1.3;
+}
+.roll-heading strong {
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.roll-heading strong small {
+  display: inline;
+  margin-right: 6px;
+  color: inherit;
+  font-size: 13px;
+}
+.postcard {
+  --film: grayscale(1) sepia(0.7) hue-rotate(86deg) saturate(1.25) brightness(0.92);
+}
+[data-free='true'] .postcard {
+  --film: grayscale(1) contrast(1.06);
+}
+/* A payday glows, a bill burns. You should know which it was before you read a word. */
+.postcard[data-mood='pay'] {
+  --film: grayscale(1) sepia(1) hue-rotate(78deg) saturate(2.1) brightness(1.12);
+  box-shadow: 0 0 0 1px var(--gain), 0 0 34px -10px var(--gain);
+}
+.postcard[data-mood='bill'] {
+  --film: grayscale(1) sepia(1) hue-rotate(-34deg) saturate(2.6) brightness(0.8);
+  box-shadow: 0 0 0 1px var(--loss);
+}
+.postcard[data-mood='bill'] .rain {
+  display: none;
+}
+.postcard[data-mood='news'] {
+  --film: grayscale(1) contrast(1.1);
+}
+.postcard[data-mood='pay'] .roll-heading strong {
+  color: #04100a;
+  background: #a9f7bf;
+}
+.postcard[data-mood='bill'] .roll-heading strong {
+  color: #fff;
+  background: #b3202c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .postcard[data-mood='pay'] .roll-heading strong {
+    animation: earn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+  .postcard[data-mood='bill'] {
+    animation: jolt 0.34s linear;
+  }
+  @keyframes earn {
+    from { transform: translateY(18px) scale(0.6); }
+  }
+  @keyframes jolt {
+    20% { transform: translateX(-5px); }
+    45% { transform: translateX(4px); }
+    70% { transform: translateX(-2px); }
+  }
+}
+.receipt-line.total {
+  font-weight: 700;
 }
 .roll-heading > * {
   white-space: nowrap;
@@ -639,5 +709,33 @@ fieldset + .progress-report {
   }
   .progress-report .row {
     font-size: 14px;
+  }
+}
+
+/* The first turn has a guide on screen too, so the picture makes room for the words. */
+@media (max-width: 900px) {
+  :is(.panel-body:has(.coach) .postcard, .postcard[data-tight]) .scene .wakes {
+    display: none;
+  }
+  .table:has([data-tight='3']) .dock {
+    position: static;
+  }
+  .table:has(:is([data-tight='2'], [data-tight='3'])) .map {
+    width: max(296px, 37dvh);
+    min-width: 0;
+  }
+  :is(.panel-body:has(.coach) .postcard, .postcard[data-tight]) .scene {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 0;
+  }
+  :is(.panel-body:has(.coach) .postcard, .postcard[data-tight]) .roll-heading {
+    position: static;
+    flex: 1;
+  }
+  :is(.panel-body:has(.coach) .postcard, .postcard[data-tight]) .receipt.plain {
+    position: static;
+    flex-shrink: 0;
   }
 }

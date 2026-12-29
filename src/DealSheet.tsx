@@ -10,7 +10,7 @@ import { dealPreview, incomeScenario, stories } from './investments'
 import type { DealPreview } from './investments'
 import { topPremium } from './landing'
 import { marketLevels, propertyFee, quote } from './listings'
-import { Change, Line, Review, StressTest } from './Review'
+import { Change, Essentials, Line, Review, StressTest } from './Review'
 import type { DealWork, Detail } from './useDealWork'
 import type { TableFeed } from './useTableChat'
 import { EntryPreview } from './Worksheet'
@@ -347,6 +347,9 @@ export function DealSheet({ game, work, buy, bank, chat }: {
         <span className="outlay">{money(a.price + (work?.hidden ? 0 : fee))}<small>{fee ? work?.hidden ? 'plus fee' : 'incl. fee' : a.mortgage ? 'down' : 'cash'}</small></span>
         <ChevronRight size={17} />
       </>}>
+      <Essentials cost={a.price + (solving ? 0 : fee)} costNote={fee ? solving ? 'plus the fee' : 'including the fee' : a.mortgage ? 'down payment' : undefined}
+        monthly={work && !solving ? net(a) : a.income} monthlyNote={!a.mortgage ? undefined : work && !solving ? 'after its loan' : 'before its loan'}
+        risk={stories[a.name]?.[1]} />
       {(!work || solving || !possible) && <Terms deal={deal} feeTo={game.referral ? game.players[game.roller].name : undefined} solving={solving} />}
       {!work ? <p>Viewing only. {game.players[game.active].name} is deciding. What would you want to check?</p>
         : !possible ? <>
@@ -354,7 +357,6 @@ export function DealSheet({ game, work, buy, bank, chat }: {
           <Alternatives game={game} deal={deal} />
         </> : solving ? <Working work={work} deal={deal} /> :
           <Reveal game={game} deal={deal} work={work} />}
-      <small>{stories[a.name]?.[1]}</small>
     </Review>
   )
 }

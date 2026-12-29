@@ -691,6 +691,28 @@ header {
     max-width: 470px;
   }
 }
+/* On a wide screen the dream stands beside the form, so starting a game needs no scrolling. */
+@media (min-width: 900px) and (min-height: 660px) {
+  .sheet.setup:has(.dreams) {
+    position: relative;
+    align-content: start;
+    width: min(100%, 980px);
+    min-height: 640px;
+    padding-right: 568px;
+  }
+  .setup .dreams {
+    position: absolute;
+    top: 28px;
+    right: 28px;
+    width: 510px;
+  }
+  .setup .dreams .wakes {
+    aspect-ratio: 1.7;
+  }
+  .setup .dream-rail .wakes {
+    aspect-ratio: auto;
+  }
+}
 /* A phone on its side: name on the left, choices on the right. */
 @media (max-height: 520px) and (orientation: landscape) {
   .landing > header {

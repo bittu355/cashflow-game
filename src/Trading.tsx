@@ -12,7 +12,7 @@ import {
 import type { Contract } from './exchange'
 import { accounts, changes, finances, money } from './game'
 import type { Game, Move, Player } from './game'
-import { Change, Line, Review, SaleResult } from './Review'
+import { Change, Essentials, Line, Review, SaleResult } from './Review'
 import { EntryPreview } from './Worksheet'
 
 type Choice = { game: Game; move: (action: Move) => void }
@@ -93,7 +93,7 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
     <Review title={company.name} className="ticker" decision={decision}
       trigger={
         <>
-          <span><b>{company.symbol}</b><small>{units ? `${units} owned` : company.type}</small></span>
+          <span><b>{company.symbol}</b><small>{units ? `${units} owned` : company.type} · {income ? `${money(income)}/mo` : 'no income'}</small></span>
           <span className={diff < 0 ? 'sale-loss' : 'sale-gain'}><Trend values={q.history} /></span>
           <span className="outlay">
             <b>{money(q.price)}</b>
@@ -105,6 +105,9 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
         </>
       }
     >
+      <p>{drawer ? 'Only you can buy at this price.' : `Sell at this price or keep your units. ${game.players[game.roller].name} drew this card, so only they can buy.`}</p>
+      <Essentials label="Price" cost={q.price} costNote="for one unit" monthly={income} monthlyNote={income ? 'for each unit' : 'you only gain if the price rises'}
+        risk={`The price moves. It trades between ${money(min)} and ${money(max)}, so one unit could lose ${money(Math.max(0, q.price - min))}.`} />
       <div className="quote-strip">
         <strong>{company.symbol} {money(q.price)}</strong>
         <Trend values={q.history} />
@@ -176,17 +179,10 @@ function Ticket({ game, move, security }: Choice & { security: number }) {
 
 export function Trading({ game, move }: Choice) {
   if (game.featured === undefined) return null
-  const drawer = game.active === game.roller
-  const { name, prices } = issuers[game.featured]
-  const q = game.quotes[game.featured]
-  const [low, high] = [prices[0], prices.at(-1)!].map((price) => price / (q.split ? 2 : 1))
-  const income = dividend(game.featured, q)
   return (
     <section className="trading" aria-label="Exchange">
       {game.settlements?.[game.active] && <p className="response">{game.settlements[game.active]}</p>}
-      <b>{drawer ? 'Only you can buy at this price' : 'Sell at this price or keep your units'}</b>
       <Ticket key={game.featured} game={game} move={move} security={game.featured} />
-      <small>{!drawer && `${game.players[game.roller].name} drew this card, so only they can buy. `}{name} trades between {money(low)} and {money(high)}. {income ? `Each unit pays ${money(income)} a month.` : 'It pays no monthly income.'}</small>
     </section>
   )
 }

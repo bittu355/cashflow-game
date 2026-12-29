@@ -176,6 +176,23 @@ test('a tall phone shows the board, the story and every choice at once', async (
   expect(await page.locator('.tile span').first().evaluate(el => parseFloat(getComputedStyle(el, '::after').fontSize))).toBeGreaterThanOrEqual(10)
 })
 
+test('a story is never hidden behind the buttons, even with a share price or a buyer to answer', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const share = createGame([{ name: 'Ana', job: 0, dream: 0 }])
+  share.decks.small = [small.length]
+  const buyer = createGame([{ name: 'Ana', job: 0, dream: 0 }])
+  Object.assign(buyer.players[0], { position: 5, assets: [large[3]] })
+  buyer.decks.market = [6]
+  const games = [play(play(share, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first), play(buyer, { type: 'roll' }, first)]
+  for (const g of games) {
+    await resume(page, g)
+    await expect(page.locator('.story-copy p')).toBeVisible()
+    expect(await page.evaluate(() => document.querySelector('.story-copy p')!.getBoundingClientRect().bottom
+      - document.querySelector('.dock')!.getBoundingClientRect().top)).toBeLessThan(13)
+  }
+})
+
 test('a long landing scrolls the player and cash below the phone cutout', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -470,7 +487,7 @@ test('Work it out keeps the answer out of the markup, checks guesses privately a
   expect(await page.locator('.actions').innerHTML()).not.toMatch(hiddenAnswer)
   await activate(page.locator('.offer'))
   expect(await dialog.innerHTML()).not.toMatch(hiddenAnswer)
-  await expect(dialog.getByText('$735')).toBeVisible()
+  await expect(dialog.getByLabel('Deal terms').getByText('$735')).toBeVisible()
   await expect(button(page, 'Check my numbers')).toBeDisabled()
   await page.getByLabel('Smallest bank loan').fill('4567')
   await press(page, 'Up')
@@ -702,8 +719,8 @@ test('a payday and a one-time bill show the roll net separately from regular inc
   const rolled = play(start, { type: 'roll' }, (limit) => (limit === 6 ? 2 : 0))
   await resume(page, rolled)
   await expect(page.locator('.landing-label')).toHaveText('Rolled 3 · Spending')
-  await expect(page.locator('.roll-heading')).toContainText('+$1,030 cash')
-  await expect(page.locator('.receipt')).toContainText('Repair the roof')
+  await expect(page.locator('.roll-heading')).toContainText('-$600')
+  await expect(page.locator('.receipt')).toContainText('One time · Repair the roof-$600Cash after both$4,760')
   await activate(page.getByText('See what changed'))
   await press(page, 'View statements')
   await expect(page.locator('.assets .posted strong')).toHaveText('$4,760')
@@ -1264,13 +1281,15 @@ test('on a share card only the drawer can buy, while another owner sells at the 
   g.players[1].assets = [stockLot(2, g.quotes[2], 20)]
   await resume(page, play(play(g, { type: 'roll' }, first), { type: 'draw', size: 'small' }, first))
   const exchange = page.getByRole('region', { name: 'Exchange' })
-  await expect(exchange).toContainText('Only you can buy at this price')
+  await activate(exchange.getByRole('button', { name: /SUN/ }))
+  await expect(page.getByRole('dialog')).toContainText('Only you can buy at this price')
+  await press(page, 'Back')
   await press(page, 'Pass on trading')
   await expect(page.getByText('Pass to Ben')).toBeVisible()
   await press(page, 'I’m ready')
-  await expect(exchange).toContainText('Sell at this price or keep your units')
-  await expect(exchange).toContainText('Ana drew this card, so only they can buy')
   await activate(exchange.getByRole('button', { name: /SUN/ }))
+  await expect(page.getByRole('dialog')).toContainText('Sell at this price or keep your units')
+  await expect(page.getByRole('dialog')).toContainText('Ana drew this card, so only they can buy')
   await expect(button(page, 'Buy')).toBeDisabled()
   await press(page, 'All')
   await expect(page.getByRole('dialog')).toContainText('Loss on sale')
@@ -1291,11 +1310,11 @@ test('a share card previews the order and a partial sale keeps the remaining div
   await fixedRolls(page)
   await activate(page.getByRole('button', { name: /Local deal/ }))
   const exchange = page.getByRole('region', { name: 'Exchange' })
-  await expect(exchange).toContainText('Only you can buy at this price')
-  await expect(exchange).toContainText('trades between $34 and $76')
   await expect(exchange.getByRole('button')).toHaveCount(1)
   const ticket = exchange.getByRole('button', { name: /MKT/ })
   await activate(ticket)
+  await expect(page.getByRole('dialog')).toContainText('Only you can buy at this price')
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'At a glance' })).toContainText('trades between $34 and $76')
   await expect(button(page, 'Contract')).toHaveCount(0)
   await page.getByLabel('Units', { exact: true }).fill('10000')
   await expect(page.getByRole('dialog')).toContainText('between 1 and 109')

@@ -35,6 +35,7 @@ import { regularOffer } from './deals'
 import { issuers } from './exchange'
 import { dealPreview } from './investments'
 import { businessAt, ownerOf, spaceName, track } from './landing'
+import { priceMood } from './listings'
 import type { Session } from './session'
 import { seatColors as colors } from './room'
 import { ChatButton } from './TableChat'
@@ -101,11 +102,13 @@ const Way = () => (
 function Circuit({
   game,
   seat,
+  gain,
   onArrive,
   roll,
 }: {
   game: Game
   seat: number
+  gain: number
   onArrive: (turn: number) => void
   roll?: (count?: number) => void
 }) {
@@ -179,14 +182,16 @@ function Circuit({
     <>
       <div className="place">
         <strong>{name}</strong>
-        <small>Turn {game.turn}{!free && ` · Market ${game.market}`}</small>
+        <small>Turn {game.turn}{!free && ` · Prices ${priceMood(game.market)}`}</small>
       </div>
       {throwing}
-      {arrived ? (
-        <div className="landing-label">Rolled {game.roll} · {spaceName(route[position])}</div>
-      ) : !free && (
-        <div className="meter" style={{ '--share': share } as CSSProperties}>
-          {game.roller !== seat && `${p.name}: `}{Math.floor(share * 100)}% free
+      {arrived && <div className="landing-label">Rolled {game.roll} · {spaceName(route[position])}</div>}
+      {!free && (
+        <div className="goal">
+          <div className="meter" style={{ '--share': share } as CSSProperties}>
+            {game.roller !== seat && `${p.name}: `}{Math.floor(share * 100)}% free
+          </div>
+          {!!gain && <b className="gained" role="status">+{gain}% closer to quitting</b>}
         </div>
       )}
     </>
@@ -578,6 +583,11 @@ export default function Board({ game, session, home }: Props) {
   const [inspect, setInspect] = useState<number | null>(null)
   const active = game.players[game.active]
   const seat = session.room?.seat ?? (active.bot ? 0 : game.active)
+  // Remember how free this seat was, so the board can celebrate each step closer.
+  const share = Math.floor(quitting(game.players[seat]).share * 100)
+  const [freed, setFreed] = useState({ seat, share, gain: 0, turn: game.turn })
+  if (freed.seat !== seat || freed.share !== share)
+    setFreed({ seat, share, gain: freed.seat === seat ? Math.max(0, share - freed.share) : 0, turn: game.turn })
   const work = useDealWork(game, seat, session.workItOut && !active.bot)
   const selected = inspect ?? seat
   const player = game.players[selected]
@@ -697,6 +707,7 @@ export default function Board({ game, session, home }: Props) {
           key={`${game.turn}-${game.roll}-${track(game.players[game.roller]).name}`}
           game={game}
           seat={seat}
+          gain={game.roller === seat && game.turn - freed.turn <= game.players.length ? freed.gain : 0}
           onArrive={setArrival}
           roll={
             mine &&

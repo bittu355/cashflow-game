@@ -51,6 +51,7 @@ function lesson(game: Game) {
     case 'Charity': return ['Choose your pace', 'Donate and people owe you favours: you choose your dice. Or end your turn and keep the cash.']
     case 'Spending': return ['Check the bill', game.finance ? 'Cash is already deducted. Credit returns it but adds monthly interest.' : 'This bill changes cash now. Check the receipt, then end your turn.']
     case 'Market': return ['Read the market', 'Check whether this affects an investment you own. If not, end your turn.']
+    case 'Downsized': return ['You lost a month', 'You paid one month of expenses and sit out two turns. This is what savings are for.']
     default: return ['Check your receipt', 'Compare cash before and after the roll. Finances shows any ongoing monthly changes.']
   }
 }
