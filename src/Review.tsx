@@ -751,7 +751,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
   return (
     <article ref={card} className="postcard" data-mood={other ? undefined : mood} aria-label="Landing story">
       <div className="scene">
-        <Wakes src={`/${game.story?.scene ?? 'market'}.webp`} share={player.freeAt === null ? 0 : 1} />
+        <Wakes src={`/${game.story?.scene ?? 'market'}.webp`} />
         <div className={`roll-heading ${direction}`}>
           <b>
             {other ? `${player.name} rolled` : 'Rolled'} {game.roll} · {spaceName(space)}
@@ -761,6 +761,7 @@ export function Receipt({ game, seat, showChange }: { game: Game; seat: number; 
         {!itemised && details}
       </div>
       <div className="story-copy">
+        {currentStory(game)?.text.startsWith('Nell, the agent') && <img className="nell" src="/nell.webp" alt="" />}
         <h3>{game.story?.title ?? spaceName(space)}</h3>
         {game.bid && <b>{game.bid.buyer}</b>}
         <p>{currentStory(game)?.text ?? game.news}</p>

@@ -6,7 +6,7 @@ import {
 import { phrases, reasons, messageLimit } from './chat'
 import type { ChatPage, Message } from './chat'
 import { Piece } from './Art'
-import { seatColors } from './room'
+import { coinOf } from './room'
 import type { Snapshot } from './room'
 import type { TableFeed } from './useTableChat'
 import './chat.css'
@@ -42,7 +42,7 @@ function Controls({ room, feed, page, selection, back }: Props & {
         <h3>People at the table</h3>
         {room.profiles.map((p, i) => i !== room.seat && (
           <button key={i} className="chat-person" onClick={() => setChosen({ seat: i })}>
-            <Piece seat={i} color={seatColors[i]} size={30} />
+            <Piece seat={i} coin={coinOf(room.game?.players ?? room.profiles, i)} size={34} />
             {p.name} {page.blocked.includes(i) && '(blocked)'} <ChevronRight size={17} />
           </button>
         ))}
@@ -105,7 +105,7 @@ function Transcript({ room, feed, page, select }: Props & { page: ChatPage; sele
       <li key={m.seq}>
         {bookmark && <div className="chat-mark">{m.turn ? `Turn ${m.turn}` : 'Lobby'}{m.card && ` / ${m.card}`}</div>}
         <div className={`chat-line${group ? ' start' : ''}`}>
-          {group && <Piece seat={m.seat} color={seatColors[m.seat]} size={32} />}
+          {group && <Piece seat={m.seat} coin={coinOf(room.game?.players ?? room.profiles, m.seat)} size={34} />}
           <div>
             {group && <b>{name}{room.seat === m.seat && ' (you)'} <time>{time.format(m.time)}</time></b>}
             <p dir="auto">{m.text}</p>

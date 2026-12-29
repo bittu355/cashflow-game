@@ -7,9 +7,9 @@ import {
   createGame, creditRate, dreams, headStart, jobs, loanStep, money, profileSchema, rescueRate, taxRate,
 } from './game'
 import type { Profile } from './game'
-import { DreamArt, Logo, Hall } from './Art'
+import { DreamArt, Logo, Piece } from './Art'
 import { propertyFee } from './listings'
-import { roomCode, tableNames, type OpenRoom } from './room'
+import { coinOf, coins, roomCode, tableNames, type OpenRoom } from './room'
 import { onlineReady, openRooms, paces, useSession } from './session'
 import type { Session } from './session'
 import { sound } from './audio'
@@ -113,10 +113,25 @@ function DreamPicker({ dream, set, quick }: { dream: number; set: (index: number
         {dreams.map((d, i) => (
           <label key={d.id}>
             <input type="radio" name="dream" value={i} checked={i === dream} onChange={() => set(i)} aria-label={d.name} />
-            <DreamArt dream={i} paid={i === dream ? 3 : 0} />
+            <DreamArt dream={i} />
           </label>
         ))}
       </div>
+    </fieldset>
+  )
+}
+
+function CoinPicker({ coin, set, taken }: { coin: number; set: (coin: number) => void; taken: number[] }) {
+  return (
+    <fieldset className="coins">
+      <legend>Choose a token</legend>
+      {coins.map((name, i) => (
+        <label key={name}>
+          <input type="radio" name="coin" value={i} checked={i === coin} disabled={taken.includes(i)} onChange={() => set(i)}
+            aria-label={`${name[0].toUpperCase()}${name.slice(1)}${taken.includes(i) ? ', taken' : ''}`} />
+          <img src={`/icons/${name}.webp`} alt="" />
+        </label>
+      ))}
     </fieldset>
   )
 }
@@ -136,10 +151,13 @@ function Setup({ mode, session, back, initialCode = '' }: {
   const [name, setName] = useState('')
   const [job, setJob] = useState(-1)
   const [dream, setDream] = useState(() => Math.floor(Math.random() * dreams.length))
+  const [wanted, setWanted] = useState(() => mode === 'online' ? Math.floor(Math.random() * coins.length) : 0)
   const [confirm, setConfirm] = useState(false)
+  const taken = profiles.map((p) => p.token!)
+  const coin = taken.includes(wanted) ? coins.findIndex((_, i) => !taken.includes(i)) : wanted
   const rejoin = join && session.ticket?.code === code
   const fallback = join ? 'Guest' : `Player ${profiles.length + 1}`
-  const current = { name: name.trim() || fallback, job, dream }
+  const current = { name: name.trim() || fallback, job, dream, token: coin }
   const more = mode === 'local' && profiles.length + 1 < count
   const maxBots = mode === 'solo' ? 5 : 6 - count
   function chooseRoom(next: string, quickGame?: boolean) {
@@ -246,6 +264,8 @@ function Setup({ mode, session, back, initialCode = '' }: {
         {mode === 'online' && <datalist id="table-names">{tableNames.map(alias => <option key={alias} value={alias} />)}</datalist>}
       </label>
       {mode === 'online' && <small>Choose a nickname, not your real name. Live tables use the suggested names or give you an animal.</small>}
+      <CoinPicker coin={coin} set={setWanted} taken={taken} />
+      {mode === 'online' && join && <small>If someone at the table has this token, you get the next free one.</small>}
       {!join && !profiles.length && (
         <div className="pace" role="group" aria-label="Game length">
           {(['quick', 'full'] as const).map((kind) => (
@@ -347,6 +367,7 @@ function Waiting({ session }: { session: Session }) {
             </div>
             {room.profiles.map((p, i) => (
               <div className="lobby-player" key={p.name}>
+                <Piece seat={i} coin={coinOf(room.profiles, i)} size={44} />
                 <b>{p.name} {room.seat === i && '(you)'}</b>
                 <small>{i === 0 && 'Host · '}{dreams[p.dream].name}</small>
               </div>
@@ -394,7 +415,7 @@ function Guide({ close }: { close: () => void }) {
       <h3>1. Escape the Matrix</h3>
       <p>You start with a job. Roll to move. Each Payday you pass pays what is left of your salary after bills. Tap a space to see what happens there.</p>
       <p>Every second space is a Deal. Pick a local deal ({money(5000)} or less) or a major deal ({money(6000)} or more down) before you see it. Then buy it, offer it to someone else for a fee, or pass.</p>
-      <p>Rent, interest, dividends and business payouts keep coming when you stop working. When they pay for your whole life, <b>you can quit</b>. The closer you get, the more you see through the city to the code behind it.</p>
+      <p>Rent, interest, dividends and business payouts keep coming when you stop working. When they pay for your whole life, <b>you can quit</b>. The closer you get, the brighter the sky over the city.</p>
       <h3>2. Live in the Real World</h3>
       <p>Your salary stops, but you keep everything else: your investments, your bills and your debts. Roll two dice along the road. Each <b>Payout</b> you pass pays twelve months of whatever is left after bills. In a slump it can be a loss.</p>
       <p>Buy real businesses. Each has sales, costs, a loan and a manager. News moves their sales, and costs move only half as far, so a thin margin can vanish. Life happens too.</p>
@@ -543,7 +564,6 @@ export function App() {
         if (cue) sound.cue(cue)
       }}
     >
-      {!playing && !practising && <Hall />}
       <header>
         {playing && (
           <button className="icon" aria-label={practising ? 'Back to practice' : 'Save and return to menu'}
@@ -574,8 +594,9 @@ export function App() {
         <div className="menu">
           <div className="title">
             <h1><span className="unseen">Red Pill</span><Logo /></h1>
-            <p>Escape the Matrix</p>
+            <img src="/hero.webp" alt="Escape the Matrix" />
           </div>
+          <div className="cast">{[0, 1, 2, 3, 4, 5].map((i) => <Piece key={i} seat={i} size={64} />)}</div>
           <div className="modes">
             {(s.hasSave || s.hasResult) && (
               <button className="resume" onClick={() => s.setMode('local')}>

@@ -42,7 +42,7 @@
 .roll {
   min-height: 60px;
   font-size: 21px;
-  font-weight: 650;
+  font-weight: 800;
 }
 .dice-options,
 .decks {
@@ -55,7 +55,7 @@
 }
 .decks button {
   flex: 1;
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: var(--key);
   min-width: 0;
   min-height: 68px;
   display: grid;
@@ -76,7 +76,7 @@
 .decks b {
   align-self: end;
   font-size: 18px;
-  font-weight: 650;
+  font-weight: 800;
   line-height: 1.1;
 }
 .decks small {
@@ -87,13 +87,18 @@
 .decks button {
   color: var(--on-pick);
   background: var(--pick);
-  box-shadow: none;
+  text-shadow: none;
+  box-shadow: var(--key);
+}
+.decks button + button {
+  background: var(--gold);
 }
 /* Red moves you closer to the way out. Ending a turn only moves the clock. */
 .primary.next {
   color: var(--on-pick);
   background: var(--pick);
-  box-shadow: none;
+  text-shadow: none;
+  box-shadow: var(--key);
 }
 .in-transit {
   text-align: center;
@@ -105,7 +110,7 @@
 .progress-report .row:first-child b {
   font-size: 1.35em;
   line-height: 1.1;
-  font-weight: 650;
+  font-weight: 800;
 }
 .progress-report progress {
   display: block;
@@ -124,7 +129,6 @@ fieldset + .progress-report {
 .crossing h3 {
   margin: 0;
   font-size: 44px;
-  font-stretch: 125%;
   letter-spacing: -0.045em;
 }
 .panel-body .crossing p {
@@ -157,21 +161,20 @@ fieldset + .progress-report {
 }
 .pill b {
   font-size: 19px;
-  font-weight: 600;
-  font-stretch: 112%;
+  font-weight: 700;
   line-height: 1.1;
 }
 .pill b::before {
   content: '';
   display: block;
-  width: min(33cqw, 190px);
+  width: min(29cqw, 170px);
   aspect-ratio: 1.32;
   margin: 0 auto 4px;
-  background: url('/pill-blue.webp') center / contain no-repeat;
+  background: url('/pill-blue.svg') center / contain no-repeat;
   transition: translate 0.3s cubic-bezier(0.3, 0, 0.2, 1);
 }
 .pill.quit b::before {
-  background-image: url('/pill-red.webp');
+  background-image: url('/pill-red.svg');
 }
 .pill span {
   padding: 3px 4px 0;
@@ -184,7 +187,7 @@ fieldset + .progress-report {
   display: block;
   color: var(--ink);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
 }
 @media (hover: hover) {
   .pill:hover b::before {
@@ -220,7 +223,7 @@ fieldset + .progress-report {
   border-radius: 30px;
   overflow: hidden;
   background: var(--raise);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: var(--key);
 }
 .dream-step > span {
   display: flex;
@@ -233,8 +236,8 @@ fieldset + .progress-report {
   font-size: 16px;
   line-height: 1.2;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--edge) calc(var(--share) * 100%), transparent 0);
-  box-shadow: inherit;
+  background: linear-gradient(90deg, var(--teal) calc(var(--share) * 100%), transparent 0);
+  box-shadow: var(--key);
 }
 .dream-step.ready > span {
   color: var(--on-block);
@@ -254,7 +257,7 @@ fieldset + .progress-report {
   min-height: 40px;
 }
 .dream-card {
-  box-shadow: 0 0 0 1px var(--edge);
+  box-shadow: 0 0 0 2.5px var(--ink);
   margin: 16px 0 6px;
   overflow: hidden;
   background: var(--raise);
@@ -282,7 +285,7 @@ fieldset + .progress-report {
   padding: 0;
   list-style: none;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--muted);
 }
 .stages li {
@@ -342,7 +345,7 @@ fieldset + .progress-report {
 /* What just happened */
 .postcard {
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--edge);
+  box-shadow: 0 0 0 2.5px var(--ink);
   background: var(--raise);
   border-radius: 16px;
 }
@@ -358,7 +361,6 @@ fieldset + .progress-report {
   position: relative;
 }
 .scene img {
-  filter: var(--film);
   display: block;
   width: 100%;
   aspect-ratio: 3.75;
@@ -377,7 +379,7 @@ fieldset + .progress-report {
 }
 .roll-heading strong {
   font-size: 21px;
-  font-weight: 650;
+  font-weight: 800;
   line-height: 1.2;
 }
 .roll-heading strong small {
@@ -386,34 +388,22 @@ fieldset + .progress-report {
   color: inherit;
   font-size: 13px;
 }
-.postcard {
-  --film: grayscale(1) sepia(0.7) hue-rotate(86deg) saturate(1.25) brightness(0.92);
-}
-[data-free='true'] .postcard {
-  --film: grayscale(1) contrast(1.06);
-}
-/* A payday glows, a bill burns. You should know which it was before you read a word. */
+[data-free='true'] /* A payday glows, a bill burns. You should know which it was before you read a word. */
 .postcard[data-mood='pay'] {
-  --film: grayscale(1) sepia(1) hue-rotate(78deg) saturate(2.1) brightness(1.12);
-  box-shadow: 0 0 0 1px var(--gain), 0 0 34px -10px var(--gain);
+
+  box-shadow: 0 0 0 4px var(--gold), 0 0 0 6px var(--ink);
 }
 .postcard[data-mood='bill'] {
-  --film: grayscale(1) sepia(1) hue-rotate(-34deg) saturate(2.6) brightness(0.8);
-  box-shadow: 0 0 0 1px var(--loss);
-}
-.postcard[data-mood='bill'] .rain {
-  display: none;
-}
-.postcard[data-mood='news'] {
-  --film: grayscale(1) contrast(1.1);
+
+  box-shadow: 0 0 0 4px var(--red), 0 0 0 6px var(--ink);
 }
 .postcard[data-mood='pay'] .roll-heading strong {
-  color: #04100a;
-  background: #a9f7bf;
+  color: var(--ink);
+  background: var(--gold);
 }
 .postcard[data-mood='bill'] .roll-heading strong {
   color: #fff;
-  background: #b3202c;
+  background: var(--red);
 }
 @media (prefers-reduced-motion: no-preference) {
   .postcard[data-mood='pay'] .roll-heading strong {
@@ -442,7 +432,7 @@ fieldset + .progress-report {
   border-radius: 20px;
 }
 .roll-heading.up strong {
-  color: #9df3b7;
+  color: #a9efbf;
 }
 .roll-heading.down strong {
   color: #ffb4a8;
@@ -590,7 +580,7 @@ fieldset + .progress-report {
   line-height: 1.22;
   background: var(--raise);
   border-radius: 16px;
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: var(--key);
 }
 .ticker small {
   font-size: 13px;
@@ -657,7 +647,7 @@ fieldset + .progress-report {
 }
 @media (max-width: 900px) {
   .dock {
-    bottom: calc(58px + var(--bottom));
+    bottom: calc(75px + var(--bottom));
   }
   .scene img {
     aspect-ratio: 4.6;
@@ -738,4 +728,25 @@ fieldset + .progress-report {
     position: static;
     flex-shrink: 0;
   }
+}
+
+.nell {
+  float: left;
+  width: 86px;
+  height: 104px;
+  margin: 0 12px -12px -4px;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.postcard:has(.nell) .scene .wakes {
+  display: none;
+}
+.postcard:has(.nell) .scene {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 8px 0;
+}
+.postcard:has(.nell) :is(.roll-heading, .receipt.plain) {
+  position: static;
 }

@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import {
-  Baby, Blocks, BriefcaseBusiness, CalendarCheck, ChartNoAxesCombined, CircleDollarSign, Croissant,
-  Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Dices, HandHeart, Heart, History, Hotel, Landmark, Laptop,
-  Map, MountainSnow, Newspaper, Package, ShoppingBag, Smile, Star, Store, Sun, Tent, Truck, UserRoundMinus,
-  Utensils, Wallet, Warehouse,
-} from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import {
   availableCredit,
   canSell,
@@ -29,7 +24,7 @@ import {
   rates,
 } from './game'
 import type { Game, Move, Player } from './game'
-import { City, DreamArt, Piece } from './Art'
+import { City, DieFace, DreamArt, Icon, Piece } from './Art'
 import { moveTiming, sound } from './audio'
 import { regularOffer } from './deals'
 import { issuers } from './exchange'
@@ -37,7 +32,7 @@ import { dealPreview } from './investments'
 import { businessAt, ownerOf, spaceName, track } from './landing'
 import { priceMood } from './listings'
 import type { Session } from './session'
-import { seatColors as colors } from './room'
+import { coinOf, colorsOf } from './room'
 import { ChatButton } from './TableChat'
 import { Actions } from './Decisions'
 import { DecisionReceipt } from './DecisionReceipt'
@@ -54,29 +49,19 @@ import type { Sector } from './world'
 import './board.css'
 
 const tiles = {
-  Deal: BriefcaseBusiness,
-  Payday: CircleDollarSign,
-  Charity: HandHeart,
-  Market: ChartNoAxesCombined,
-  Baby,
-  Spending: ShoppingBag,
-  Downsized: UserRoundMinus,
-  Year: CalendarCheck,
-  Business: Store,
-  Life: Heart,
-  News: Newspaper,
+  Deal: 'deal', Payday: 'payday', Charity: 'give', Market: 'market', Baby: 'arrival', Spending: 'spend',
+  Downsized: 'laidoff', Year: 'payout', Business: 'business', Life: 'life', News: 'news',
 }
-const places: Record<string, [icon: typeof Store, short: string]> = {
-  'Corner bakery': [Croissant, 'Bakery'], 'Co-working floor': [Laptop, 'Desks'], 'Boutique hotel': [Hotel, 'Hotel'],
-  'Nursery school': [Blocks, 'Nursery'], 'Climbing gym': [MountainSnow, 'Climbing'], 'Dental practice': [Smile, 'Dentist'],
-  'Self-storage park': [Warehouse, 'Storage'], 'Courier depot': [Truck, 'Courier'], 'Packaging plant': [Package, 'Packaging'],
-  'Solar farm': [Sun, 'Solar'], 'Farm restaurant': [Utensils, 'Farm food'], 'Forest campsite': [Tent, 'Campsite'],
+const places: Record<string, [icon: string, short: string]> = {
+  'Corner bakery': ['bakery', 'Bakery'], 'Co-working floor': ['desks', 'Desks'], 'Boutique hotel': ['hotel', 'Hotel'],
+  'Nursery school': ['nursery', 'Nursery'], 'Climbing gym': ['climbing', 'Climbing'], 'Dental practice': ['dentist', 'Dentist'],
+  'Self-storage park': ['storage', 'Storage'], 'Courier depot': ['courier', 'Courier'], 'Packaging plant': ['packaging', 'Packaging'],
+  'Solar farm': ['solar', 'Solar'], 'Farm restaurant': ['farmfood', 'Farm food'], 'Forest campsite': ['campsite', 'Campsite'],
 }
-const dice = [Dices, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6]
 const shortNames: Partial<Record<keyof typeof tiles, string>> = {
   Spending: 'Spend', Downsized: 'Laid off', Charity: 'Give', Baby: 'Arrival',
 }
-const tabs = { Board: Map, Finances: Wallet, Bank: Landmark, History }
+const tabs = { Board: 'board', Finances: 'finances', Bank: 'bank', History: 'history' }
 type Props = { game: Game; session: Session; home: () => void }
 type Tab = keyof typeof tabs
 type Action = (move: Move) => void
@@ -160,15 +145,14 @@ function Circuit({
     </div>
   ) : roll ? (
     <button className="die" onClick={() => roll()} aria-label="Roll on board">
-      <Dices aria-hidden="true" />
+      <span className="dice">{Array.from({ length: diceChoices(p)[0] }, (_, i) => <DieFace key={i} value={i ? 3 : 5} />)}</span>
       <span className="tap-hint">{diceChoices(p)[0] === 2 ? 'Roll 2 dice' : 'Tap to roll'}</span>
     </button>
   ) : (
     <div className={`die ${game.roll ? 'toss' : ''}`}>
       {game.roll ? game.dice.map((value, i) => {
-        const Die = dice[value]
-        return <Die key={i} aria-label={`Die ${i + 1}: ${value}`} />
-      }) : <Dices aria-label="Ready to roll" />}
+        return <DieFace key={i} value={value} label={`Die ${i + 1}: ${value}`} />
+      }) : <DieFace value={5} label="Ready to roll" />}
     </div>
   )
   const middle = tile !== null ? (
@@ -208,7 +192,7 @@ function Circuit({
         {free && <Way />}
         {route.map((type, i) => {
           const place = free ? businessAt(i) : undefined
-          const [Icon, short] = place ? places[place.name] : [tiles[type], shortNames[type] ?? spaceName(type)]
+          const [icon, short] = place ? places[place.name] : [tiles[type], shortNames[type] ?? spaceName(type)]
           const holder = place ? ownerOf(game, place.name) : -1
           const label = place?.name ?? spaceName(type)
           const seats = here(i)
@@ -226,11 +210,11 @@ function Circuit({
               data-landed={arrived && position === i}
               onClick={() => setTile(tile === i ? null : i)}
             >
-              <Icon aria-hidden="true" />
+              <Icon name={icon} />
               <span data-short={short}>{place ? short : spaceName(type)}</span>
-              {holder >= 0 && <i className="owner-flag" style={{ background: colors[holder] }}>{holder + 1}</i>}
+              {holder >= 0 && <i className="owner-flag" style={{ background: colorsOf(game.players)[holder] }}>{holder + 1}</i>}
               {!!seats.length && <div className="pawns">
-                <Piece key={front} seat={front} color={colors[front]} />
+                <Piece key={front} seat={front} coin={coinOf(game.players, front)} />
                 {seats.length > 1 && <i>+{seats.length - 1}</i>}
               </div>}
             </button>
@@ -303,6 +287,7 @@ function Statement({ game, seat, move }: { game: Game; seat: number; move?: Acti
     </>
   )
 }
+const debtIcons: Record<string, string> = { credit: 'bank', card: 'card', store: 'store', consumer: 'spend', education: 'education', vehicle: 'vehicle', home: 'home' }
 function Repay({ game, player: p, move }: { game: Game; player: Player; move?: Action }) {
   const [repay, setRepay] = useState(loanStep)
   const f = finances(p)
@@ -319,8 +304,8 @@ function Repay({ game, player: p, move }: { game: Game; player: Player; move?: A
           <Review
             key={debt}
             title={debts[debt]}
-            className="quiet"
-            trigger={`${debts[debt]} · ${money(balance)}`}
+            className="quiet debt"
+            trigger={<><Icon name={debtIcons[debt]} /><span>{debts[debt]}</span><b>{money(balance)}</b><ChevronRight size={18} /></>}
             decision={
               move && p.cash >= payment
                 ? { label: `Repay ${money(payment)}`, run: () => move(debt === 'credit' ? { type: 'repay', debt, amount: payment } : { type: 'repay', debt }) }
@@ -449,7 +434,7 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
     <section className="sheet passport" aria-label="Profession card">
       <DreamArt dream={p.dream} paid={0} />
       <div className="identity">
-        <Piece seat={view} color={colors[view]} size={34} />
+        <Piece seat={view} coin={coinOf(game.players, view)} size={64} />
         <div>
           <small>{p.name}, you are {/^[AEIOU]/.test(j.name) ? 'an' : 'a'}</small>
           <h2>{j.name}</h2>
@@ -471,10 +456,9 @@ function Opening({ game, seat, session }: { game: Game; seat: number; session: S
           <div className="opening-rolls">
             <b>Opening roll</b>
             {game.players.map((player, i) => {
-              const Die = dice[game.opening[i]]
               return (
                 <button key={i} aria-label={`View ${player.name}, rolled ${game.opening[i]}`} aria-pressed={i === view} onClick={() => setView(i)}>
-                  <Die size={22} color={colors[i]} />
+                  <Piece seat={i} coin={coinOf(game.players, i)} size={30} /><DieFace value={game.opening[i]} />
                   <span>{player.name}</span>
                   {highest === game.opening[i] && <Star size={15} fill="currentColor" />}
                 </button>
@@ -513,11 +497,11 @@ function Businesses({ game, seat, move }: { game: Game; seat: number; move?: Act
         const a = businessAt(i)
         if (!a) return null
         const owner = ownerOf(game, a.name)
-        const Icon = places[a.name][0]
+        const icon = places[a.name][0]
         return <div className={`place-row ${a.sector}`} key={a.name}>
-          <Icon size={22} />
+          <Icon name={icon} />
           <span><b>{a.name}</b><small>{money(trading(game, a).profit - interest(a))} a month</small></span>
-          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong className="held"><i style={{ background: colors[owner] }} />{game.players[owner].name}</strong>}
+          {owner < 0 ? <strong>{money(a.price)}<small>down</small></strong> : <strong className="held"><i style={{ background: colorsOf(game.players)[owner] }} />{game.players[owner].name}</strong>}
         </div>
       })}
       <p>The bank does not lend to people without a salary. You can still pay off what you owe.</p>
@@ -562,7 +546,7 @@ function Ending({ game, seat, session, home }: Props & { seat: number }) {
           </li>)}</ol>
         </details>}
         {game.players.length > 1 && <p>{game.reason}</p>}
-        <FinalStatements game={game} colors={colors} />
+        <FinalStatements game={game} />
         {session.chat && <ChatButton feed={session.chat} />}
         {local && <button className="primary" onClick={() => {
           // Same people, same dreams and the same kind of game. Only the jobs and the cards are new.
@@ -681,7 +665,7 @@ export default function Board({ game, session, home }: Props) {
   if (handoff) {
     return (
       <section className="sheet handoff" data-free={active.freeAt !== null}>
-        <Piece seat={seat} size={92} color={colors[seat]} />
+        <Piece seat={seat} coin={coinOf(game.players, seat)} size={150} />
         <h2>Pass to {active.name}</h2>
         {previous.lastChange && previous.lastChange.turn >= game.turn - 1 && (
           <details className="final-sheets">
@@ -722,7 +706,7 @@ export default function Board({ game, session, home }: Props) {
       </div>
       <section className="panel">
         <div className="identity">
-          <Piece seat={selected} color={colors[selected]} size={34} />
+          <Piece seat={selected} coin={coinOf(game.players, selected)} size={48} />
           <div>
             <h2>{player.name}</h2>
             <small>
@@ -734,7 +718,7 @@ export default function Board({ game, session, home }: Props) {
           <Cash key={selected} amount={player.cash} />
         </div>
         {multiplayer && (
-          <Players game={game} colors={colors} turn={turn} seat={seat} session={session}
+          <Players game={game} turn={turn} seat={seat} session={session}
             chat={session.chat && <ChatButton feed={session.chat} board={() => open('Board')} />}
             inspect={(i) => open('Finances', loanStep, i)}
             returnToBoard={turnDue ? () => open('Board') : undefined} />
@@ -750,12 +734,12 @@ export default function Board({ game, session, home }: Props) {
         <nav>
           {(Object.keys(tabs) as Tab[]).map((name) => {
             const register = name === 'Bank' && game.players[seat].freeAt !== null
-            const Icon = register ? Store : tabs[name]
+            const icon = register ? 'business' : tabs[name]
             return (
               <button key={name} aria-pressed={tab === name} onClick={() => open(name)}
                 className={turnDue && name === 'Board' ? 'turn-due' : undefined}
                 aria-description={turnDue && name === 'Board' ? turn : undefined}>
-                <Icon />
+                <Icon name={icon} />
                 {register ? 'Business' : name}
               </button>
             )

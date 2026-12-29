@@ -18,7 +18,6 @@
   outline: none;
 }
 .practice > img {
-  filter: var(--still);
   width: 100%;
   display: block;
   aspect-ratio: 3.75;
@@ -111,7 +110,6 @@
   margin-left: auto;
 }
 .case-list img {
-  filter: var(--still);
   width: 58px;
   height: 48px;
   object-fit: cover;

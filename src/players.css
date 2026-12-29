@@ -4,7 +4,8 @@
   justify-content: space-between;
   width: 100%;
   grid-column: 1 / -1;
-  background: var(--block);
+  gap: 6px;
+  padding: 6px var(--side) 8px;
   color: var(--on-block);
   flex-shrink: 0;
   --focus: var(--lit);
@@ -17,17 +18,28 @@
   min-height: 44px;
 }
 .show-players {
-  flex-shrink: 0;
+  flex: 1;
+  justify-content: flex-start;
+  color: var(--ink);
+  background: var(--teal);
+  border-radius: 14px;
+  box-shadow: var(--key);
 }
 .player-strip > [role='status'] {
-  color: var(--on-block);
+  align-content: center;
+  min-height: 44px;
+  padding-left: 13px;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--raise);
+  box-shadow: var(--key);
   font-size: 14px;
   font-weight: 700;
   text-align: right;
   padding-right: 13px;
 }
 .player-strip > [role='status']:has(button) {
-  padding-right: 0;
+  padding: 0;
   background: var(--red);
   color: var(--on-red);
 }
@@ -45,16 +57,15 @@
 .player-row {
   display: block;
   width: 100%;
-  border: 1px solid var(--edge);
+  border: 2.5px solid var(--ink);
   background: var(--raise);
-  border-radius: 14px;
+  border-radius: 18px;
   text-align: left;
   padding: 12px 14px;
   overflow-wrap: anywhere;
 }
 .player-row.featured {
-  border-color: var(--accent);
-  background: var(--wash);
+  box-shadow: inset 0 0 0 4px var(--gold);
 }
 .player-name,
 .player-totals {
@@ -63,7 +74,7 @@
   gap: 7px;
 }
 .player-name b {
-  font: 600 18px/1.1 var(--face);
+  font: 800 19px/1.1 var(--face);
 }
 .player-name div {
   margin-right: auto;
@@ -94,7 +105,7 @@
 .player-totals b,
 .player-row .row b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 800;
 }
 .player-row progress {
   display: block;
@@ -167,4 +178,24 @@ nav button.turn-due::after {
 }
 .seat-away p {
   margin: 0;
+}
+.player-free {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0 59px;
+}
+.free-bar {
+  flex: 1;
+  order: -1;
+  padding: 1px 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  background: linear-gradient(90deg, var(--teal) calc(var(--share) * 100%), var(--wash) 0);
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+}
+.player-row > .player-free + small {
+  margin: 4px 0 0 59px;
 }

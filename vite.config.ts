@@ -42,8 +42,8 @@ export default defineConfig(({ mode }) => ({
         name: 'Red Pill',
         short_name: 'Red Pill',
         description: 'Escape the Matrix, run real businesses and pay for your dream.',
-        theme_color: '#000000',
-        background_color: '#000000',
+        theme_color: '#39273a',
+        background_color: '#39273a',
         icons: [
           {
             src: 'pwa-192x192.png',

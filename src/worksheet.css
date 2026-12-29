@@ -32,7 +32,7 @@
 }
 .worksheet {
   container-type: inline-size;
-  --incoming: var(--gain);
+  --incoming: var(--ink);
   --outgoing: var(--on-cost);
   --left-page: var(--income);
   --right-page: var(--cost);
@@ -46,8 +46,8 @@
 }
 .book {
   background: var(--raise);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -103,18 +103,18 @@
 .account + .account {
   color: var(--outgoing);
   --tint: var(--right-page);
-  border-left: 1px solid var(--line);
+  border-left: 2.5px solid var(--ink);
 }
 .account-title {
   background: var(--tint);
   padding: 14px 15px;
-  border-top: 1px solid currentColor;
+  border-block: 2.5px solid var(--ink);
 }
 .account-title h4 {
   display: flex;
   gap: 7px;
   align-items: center;
-  font: 600 22px/1.15 var(--face);
+  font: 800 24px/1.15 var(--face);
   letter-spacing: -0.04em;
   margin: 0;
 }
@@ -182,13 +182,13 @@
   }
 }
 .book-result {
-  background: var(--block);
-  color: var(--on-block);
+  background: var(--raise);
+  color: var(--ink);
   padding: 13px 16px;
 }
 .book-result strong {
-  font: 600 22px var(--face);
-  color: var(--lit);
+  font: 800 24px var(--face);
+  color: inherit;
 }
 .book-result small {
   font-size: 14px;
@@ -197,7 +197,7 @@
 }
 .book-result em {
   font-style: normal;
-  color: var(--lit);
+  color: var(--accent);
   font-weight: 700;
 }
 .book-math {
@@ -218,7 +218,7 @@
   margin: 10px 0;
 }
 .account-help dt {
-  font-weight: 650;
+  font-weight: 800;
 }
 .account-help dd {
   margin: 0;
@@ -427,7 +427,7 @@
 .final-sheets > summary {
   padding: 14px 0;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 800;
   color: var(--accent);
 }
 .entry-preview > div {

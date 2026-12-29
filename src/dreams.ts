@@ -34,7 +34,7 @@ export const dreams = [
     id: 'farm', name: 'A rescue farm', price: 190000, monthly: 2000,
     why: 'Somewhere for the old, the slow and the unwanted to lie in the sun.',
     stages: ['Buy the farm', 'Build the barn and the clinic', 'Hire a vet and fill the feed store'],
-    ending: 'The first animal to arrive is a blind donkey called Kevin. He walks the fence once, finds the sunny corner and lies down.',
+    ending: 'The first animal to arrive is a blind sheep called Kevin. He walks the fence once, finds the sunny corner and lies down.',
   },
   {
     id: 'forest', name: 'A forest that stays', price: 270000, monthly: 700,

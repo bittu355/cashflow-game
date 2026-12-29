@@ -200,9 +200,8 @@ trying the cases.
 
 ### The Matrix
 
-The city in the middle of the board looks real until you start to see
-through it: the more of your bills your investments cover, the more of it
-turns to code, from the ground up.
+It is night over the city in the middle of the board. The sun comes up as
+your investments cover more of your bills.
 
 - **Board:** roll one die around 24 spaces, or two in a quick game. Every second space is a Deal.
   The others are three Paydays, three Spending and three Market spaces,
@@ -622,15 +621,16 @@ one matches and exists.
 Run `npm run art` to redraw everything, or one picture by name, such as
 `node scenes.mjs carwash`. `art.mjs` makes the logo and app icons,
 `scenes.mjs` the everyday cards, `businesses.mjs` the places outside the Matrix
-and `renders.mjs` the capsules, the city and the eight dreams from shaders in `art/`. People are
-drawn once, in `poster-kit.mjs`. `renders.mjs` needs a graphics card.
+People are
+drawn once, in `poster-kit.mjs`. The city, the menu
+picture, the six tokens, the board icons and the dreams come from the retro
+arcade concept images. They were enlarged and cut out once, and only the
+finished files in `public` and `public/icons` are kept.
 
-There are two worlds and one accent. Inside is black and screen green,
-outside is plain white, and both are token sets at the top of
-`src/styles.css`. Red is kept for the way out: the next move, progress to
-freedom, and the first player. `.wakes` in `src/art.css` lays code over a
-picture on screen, and `src/hall.ts` draws the corridor on the menu. The
-marks in `src/glyphs.ts` are original.
+The look is a toy box: cream card, thick ink and chunky keys. The colours
+and the `--key` edge are at the top of `src/styles.css`. It is night until
+you quit and daylight after. Each player picks a token, and the number on
+its rim is the seat.
 Before distribution, verify the application ID (`com.bittu355.capitalbay`),
 store branding, release version and signing identities, configure the
 live room origin, publish privacy disclosures and test on physical devices.

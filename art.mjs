@@ -2,14 +2,14 @@
 import sharp from 'sharp'
 import { readFile, writeFile } from 'node:fs/promises'
 
-// One red capsule in the dark, drawn as shapes so it stays sharp at any size.
-await writeFile('public/mark.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
-<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5e"/><stop offset=".22" stop-color="#e3172a"/><stop offset=".66" stop-color="#a90515"/><stop offset="1" stop-color="#ff4d49"/></linearGradient>
-<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
-<radialGradient id="b" cy=".62"><stop offset="0" stop-color="#12331f"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#b)"/><g transform="rotate(-30 256 256)"><rect x="76" y="170" width="360" height="172" rx="86" fill="url(#g)"/><path d="M252 162h98a94 94 0 0 1 0 188h-98z" fill="url(#g)"/><path d="M252 162v188" stroke="#5e000a" stroke-width="5" opacity=".7"/><rect x="118" y="186" width="122" height="17" rx="8.5" fill="url(#s)"/><rect x="266" y="179" width="112" height="18" rx="9" fill="url(#s)"/></g></svg>\n`)
+// One toy capsule against the night, and the two capsules of the big choice, in the same ink.
+const pill = (c, low) => `<rect x="70" y="164" width="372" height="184" rx="92" fill="#f7e3bd"/><path d="M256 164h94a92 92 0 0 1 0 184h-94z" fill="${c}"/><path d="M75 278a92 92 0 0 0 87 70H350a92 92 0 0 0 87-70q-24 36-70 36H146q-50 0-71-36z" fill="${low}"/><path d="M142 200h84M286 198h66" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".85" fill="none"/><path d="M256 166V346" stroke="#2b1a1e" stroke-width="13"/><rect x="70" y="164" width="372" height="184" rx="92" fill="none" stroke="#2b1a1e" stroke-width="15"/>`
+const svg = (box, art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${art}</svg>\n`
+await writeFile('public/mark.svg', svg('0 0 512 512', `<rect width="512" height="512" rx="112" fill="#39273a"/><g fill="#f5b93a"><circle cx="96" cy="96" r="7"/><circle cx="398" cy="78" r="9"/><circle cx="442" cy="396" r="6"/><circle cx="120" cy="420" r="8"/></g><g transform="rotate(-30 256 256)">${pill('#e5514c', '#2b1a1e2e')}</g>`))
+await writeFile('public/pill-red.svg', svg('56 90 400 332', `<g transform="rotate(-22 256 256)">${pill('#e5514c', '#2b1a1e2e')}</g>`))
+await writeFile('public/pill-blue.svg', svg('56 90 400 332', `<g transform="rotate(22 256 256) scale(-1 1) translate(-512 0)">${pill('#3f8fc4', '#2b1a1e2e')}</g>`))
 const mark = await readFile('public/mark.svg')
-const base = '#000'
+const base = '#39273a'
 const icon = async (file, size, ratio = 1, background = base) => {
   const input = await sharp(mark, { density: 1200 })
     .resize(Math.round(size * ratio))

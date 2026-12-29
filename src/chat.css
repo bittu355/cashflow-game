@@ -15,19 +15,21 @@
 }
 .table-talk b {
   background: var(--lit);
-  color: #04100a;
+  color: #2b1a1e;
   border-radius: 16px;
   font-size: 13px;
   padding: 1px 6px;
 }
 .player-strip .table-talk {
-  color: var(--on-block);
-  background: var(--block);
-  margin-right: auto;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 14px;
+  box-shadow: var(--key);
+  min-height: 44px;
 }
 .player-strip .table-talk b {
-  color: #04100a;
-  background: #a9f7bf;
+  color: #fff1d1;
+  background: #2b1a1e;
 }
 .player-strip:has(.table-talk) {
   container-type: inline-size;

@@ -1,14 +1,14 @@
 // Landing scenes: one picture for each thing a card can be about.
 import sharp from 'sharp'
-import { beanie, bun, cap, circle, grad, graded, group, hair, path, person, pine, rect, repeat } from './poster-kit.mjs'
+import { beanie, bun, cap, circle, grad, graded, group, hair, inked, path, person, pine, rect, repeat } from './poster-kit.mjs'
 
-const ink = '#14204a',
-  foam = '#fff6e3',
+const ink = '#2b1a1e',
+  foam = '#fbeccb',
   gold = '#ffcf3d',
   amber = '#f2a72e',
-  coral = '#ee4130',
+  coral = '#e5514c',
   brick = '#c9362a',
-  teal = '#2f55b4',
+  teal = '#3f8fc4',
   aqua = '#9cc3f5',
   leaf = '#23875c',
   lime = '#7cc06a',
@@ -20,7 +20,7 @@ const rnd = (max) => (seed = (seed * 16807) % 2147483647) % max
 const only = process.argv.slice(2)
 async function paint(name, art) {
   if (only.length && !only.includes(name)) return
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 128" width="1440" height="384">${art}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 128" width="1440" height="384">${inked(art)}</svg>`
   await graded(sharp(Buffer.from(svg)).flatten()).webp({ quality: 90 }).toFile(`public/${name}.webp`)
 }
 const rr = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
@@ -459,7 +459,7 @@ await paint(
     repeat(12, (i) => rect(i * 40, 104, 20, 24, i % 2 ? '#c7bca5' : '#e3dac6')) +
     rr(120, 8, 150, 22, 4, coral) +
     label(195, 23.5, 'LAUNDROMAT', 12, foam) +
-    repeat(5, (i) => washer(22 + i * 52, 104, i === 2 ? '#fff6e3' : '#eef4f1')) +
+    repeat(5, (i) => washer(22 + i * 52, 104, i === 2 ? '#fbeccb' : '#eef4f1')) +
     rect(18, 50, 266, 4, ink) +
     circle(100, 40, 3, '#ffffff99') +
     circle(108, 33, 4.5, '#ffffff99') +
@@ -1034,7 +1034,7 @@ await paint(
   `<defs>${grad('sky', ['#04142e', '#0e2953'])}</defs>` +
     rect(0, 0, 480, 128, 'url(#sky)') +
     repeat(46, () => circle(rnd(480), rnd(40), 0.5 + rnd(8) / 10, foam)) +
-    circle(420, 20, 12, '#fff6e3') +
+    circle(420, 20, 12, '#fbeccb') +
     circle(426, 16, 11, '#071b3b') +
     shops(true) +
     rect(0, 28, 480, 80, '#04142ea6') +

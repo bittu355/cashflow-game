@@ -49,6 +49,8 @@ export const profileSchema = z.object({
     .regex(/^[\p{L}\p{M}\p{N} .'-]+$/u),
   job: z.int().min(-1).lt(jobs.length),
   dream: z.int().min(0).lt(dreams.length),
+  // The character on this player's coin. Missing in games saved before players could choose one.
+  token: z.int().min(0).max(5).optional(),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type Accounts = Record<
@@ -167,6 +169,15 @@ export const moveSchema = z.discriminatedUnion('type', [
 ])
 export type Move = z.infer<typeof moveSchema>
 export type Random = (limit: number) => number
+export function claimTokens(players: { token?: number }[]) {
+  const taken = new Set<number>()
+  const kept = players.map(({ token }) => token === undefined || taken.has(token) ? undefined : (taken.add(token), token))
+  return kept.map((token, seat) => {
+    const free = token ?? (taken.has(seat) ? [0, 1, 2, 3, 4, 5].find((n) => !taken.has(n))! : seat)
+    taken.add(free)
+    return free
+  })
+}
 // A quick game starts closer to the exit.
 export const headStart = 15000
 const random: Random = (limit) => Math.floor(Math.random() * limit)
@@ -180,6 +191,8 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
     while (seats.some((p) => p.name.toLowerCase() === nickname.toLowerCase())) nickname += '.'
     seats.push({ name: nickname, job: -1, dream: dreamsLeft[rng(dreamsLeft.length)] })
   }
+  // First come, first served. Everyone else, bots included, gets a character nobody has taken.
+  const coins = claimTokens(seats)
   const available = jobs.map((_, i) => i).filter((i) => !seats.some((p) => p.job === i))
   const quotes = initialMarket()
   const players = seats.map((profile, i) => {
@@ -188,6 +201,7 @@ export function createGame(profiles: Profile[], bots = 0, rng = random, lab = fa
     const { savings, education, vehicle, home, card, store } = jobs[parsed.job]
     const p: Player = {
       ...parsed,
+      token: coins[i],
       education,
       vehicle,
       home,
