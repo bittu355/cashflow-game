@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createGame, finances, play } from '../src/game.ts'
+import { botMove, createGame, finances, play } from '../src/game.ts'
 import { incomeScenario, purchasePreview, salePreview, stories } from '../src/investments.ts'
 import { marketDeck, smallDeck } from '../src/landing.ts'
 import { groups, large, small } from '../src/listings.ts'
@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs'
 import { issuers } from '../src/exchange.ts'
 import * as tales from '../src/tales.ts'
 import { leads, owners } from '../src/tales.ts'
-import { pictureName } from '../src/pictures.ts'
+import { pictureKey, pictureName } from '../src/pictures.ts'
 
 const game = () => createGame([{ name: 'Ana', job: 0, dream: 0 }])
 const first = () => 0
@@ -273,4 +273,19 @@ test('every story in the game has its own picture', () => {
     'the-storm-takes-a-corner', 'the-partners-buy-you-out', 'a-big-order-lands')
     .filter((name) => !existsSync(new URL(`../public/stories/${name}.webp`, import.meta.url)))
   assert.deepEqual(missing, [])
+})
+
+test('no landing in whole games is ever without its picture', () => {
+  const missing = new Set<string>()
+  for (let run = 1; run <= 60; run++) {
+    let seed = run * 7919
+    const rng = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+    let g = createGame([{ name: 'Ana', job: run % 17, dream: run % 8 }], run % 6, rng, run % 4 === 0, run % 2 === 0)
+    for (let i = 0; i < 2500 && g.winner === null; i++) {
+      g = play(g, botMove(g), rng)
+      const name = pictureKey(g)
+      if (name && !existsSync(new URL(`../public/stories/${name}.webp`, import.meta.url))) missing.add(name)
+    }
+  }
+  assert.deepEqual([...missing], [])
 })

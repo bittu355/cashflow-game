@@ -29,13 +29,12 @@
   display: grid;
   place-items: center;
   color: #2b1a1e;
-  font-size: 1em;
-  background: #f7e3bd;
-}
-.piece i::first-line {
-  font-size: 0.6em;
+  font-size: 0.55em;
   font-style: normal;
   font-weight: 800;
+  line-height: 1;
+  background: #f7e3bd;
+  border-width: 0.136em;
 }
 .piece b {
   position: absolute;

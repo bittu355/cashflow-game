@@ -15,5 +15,6 @@ export function pictureKey(g: Game) {
     return !wanted || wanted.kind === 'Business' ? 'buyer-business' : wanted.special === 'land' ? 'buyer-land'
       : groups.multi(wanted) || groups.apartments(wanted) ? 'buyer-flats' : 'buyer-home'
   }
+  if (story.title.endsWith(' got here first')) return 'taken'
   return / (splits in two|combines shares)$/.test(story.title) ? 'split' : pictureName(story.title)
 }
