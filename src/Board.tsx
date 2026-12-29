@@ -119,7 +119,16 @@ function Circuit({
   const arrived = game.roll > 0 && step === game.roll
   const picture = game.roll ? pictureKey(game) : undefined
   // Fetch it while the token is still moving, so it is there on landing.
-  useEffect(() => { if (picture) new Image().src = `/stories/${picture}.webp` }, [picture])
+  useEffect(() => {
+    if (!picture) return
+    const url = `/stories/${picture}.webp`
+    new Image().src = url
+    // On a first visit it can arrive before the service worker is listening, so keep a copy for playing offline.
+    void navigator.serviceWorker?.ready.then(async () => {
+      const kept = await caches.open('stories')
+      if (!await kept.match(url)) await kept.add(url)
+    }).catch(() => {})
+  }, [picture])
   const told = arrived && tile === null && !!picture
   const { share } = quitting(p)
   const here = (i: number) => game.players.flatMap((player, j) =>

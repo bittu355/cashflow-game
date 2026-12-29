@@ -126,6 +126,7 @@ test('the installed shell restores the same story and decisions without a connec
   await activate(page.getByRole('button', { name: /Local deal/ }))
   const title = await page.locator('.postcard h3').innerText()
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate(async () => !!await caches.match('/stories/snacks-on-both-platforms.webp'))).toBe(true)
   await page.context().setOffline(true)
   await page.reload()
   await press(page, 'Resume local game')
